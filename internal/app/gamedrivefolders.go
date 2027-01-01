@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
@@ -154,7 +155,7 @@ func (a *App) gameDriveUsable(id, dir string) error {
 	} else if s != nil {
 		return fmt.Errorf("it overlaps src:%s (%s)", s.Label, s.Root)
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fileop.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	probe, err := os.MkdirTemp(dir, ".archo-tmp-")

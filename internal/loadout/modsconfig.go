@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/zeebo/xxh3"
+
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 // ModsConfig is the parsed Config/ModsConfig.xml together with its raw bytes, so a rewrite
@@ -214,16 +216,16 @@ func WriteFile(path string, data []byte) (backup string, err error) {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return "", err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := fileop.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return backup, err
 	}
 	tmp := path + ".rimarcho.tmp"
 	if err := writeSync(tmp, data); err != nil {
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return backup, err
 	}
-	if err := os.Rename(tmp, path); err != nil {
-		os.Remove(tmp)
+	if err := fileop.Rename(tmp, path); err != nil {
+		fileop.Remove(tmp)
 		return backup, err
 	}
 	return backup, nil
@@ -234,6 +236,7 @@ func writeSync(path string, data []byte) error {
 	if err != nil {
 		return err
 	}
+	fileop.Done("create", path)
 	if _, err := f.Write(data); err != nil {
 		f.Close()
 		return err
@@ -242,5 +245,6 @@ func writeSync(path string, data []byte) error {
 		f.Close()
 		return err
 	}
+	fileop.Done("write", path)
 	return f.Close()
 }

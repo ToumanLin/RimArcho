@@ -20,6 +20,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/fsscan"
 	"github.com/ToumanLin/RimArcho/internal/identity"
@@ -1187,7 +1188,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 		return nil, err
 	}
 	o.begin()
-	if err := a.applyLinksIn(o.parent(), mods, r.Links); err != nil {
+	if err := a.linkPack(o, e, mods, name, r); err != nil {
 		return nil, err
 	}
 	// First run: seed settings with the same rules as --like (10 §3 step 4).
@@ -1212,6 +1213,15 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	return r, err
 }
 
+// linkPack changes Mods/ for the pack. The run is recorded before the first link: the next
+// RimArcho puts the Game Config's links back when this one ends before the game starts (09 §3).
+func (a *App) linkPack(o *opRun, e *env.Environment, mods, name string, r *PackLaunch) error {
+	if err := a.recordPackRun(e, mods, name, r.Plan.Method, r.Links, true); err != nil {
+		return fmt.Errorf("pack %s: recording the run: %w", name, err)
+	}
+	return a.applyLinksIn(o.parent(), mods, r.Links)
+}
+
 // startPack starts the pack's game and records the run: when its game is gone, the Game
 // Config's links come back (09 §3, packrun.go).
 func (a *App) startPack(e *env.Environment, mods, name, dir string, r *PackLaunch, ps packState) (started bool, err error) {
@@ -1221,13 +1231,15 @@ func (a *App) startPack(e *env.Environment, mods, name, dir string, r *PackLaunc
 	if err := a.startGame(r.Plan); err != nil {
 		return false, err
 	}
-	if err := a.recordPackRun(e, mods, name, r.Plan.Method, r.Links); err != nil {
+	if err := a.recordPackRun(e, mods, name, r.Plan.Method, r.Links, false); err != nil {
 		// the left links stay a finding (pack.links-left) with archo pack unlink as its fix
 		log.Printf("pack %s: recording the run: %v", name, err)
 	}
 	ps.LastPlayed = a.Now().UTC()
 	b, _ := json.Marshal(ps)
-	os.WriteFile(filepath.Join(dir, "state.json"), b, 0o644)
+	if err := writeWhole(filepath.Join(dir, "state.json"), b); err != nil {
+		log.Printf("pack %s: recording when it was played: %v", name, err)
+	}
 	// A pack's launch has no plan; its fingerprint is the pack's list (09 §1).
 	return true, a.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: e.ID, GameID: e.GameID, UserDataRoot: r.UserData, EnvName: e.Name, Started: a.Now().UTC(), Method: "pack:" + name,
 		Command: r.Plan.Command(), Fingerprint: TokenFingerprint(r.Tokens)})
@@ -1426,17 +1438,17 @@ func writePackModsConfig(st *LoadoutState, p *Pack, r *PackLaunch) error {
 		version = p.Game
 	}
 	var orig []byte
-	if b, err := os.ReadFile(r.ModsConfig); err == nil {
-		orig = b
+	if c, err := loadout.ReadModsConfig(r.ModsConfig); err == nil {
+		orig = c.Raw // one cut off in the middle, as an older RimArcho could leave it, is written anew
 	}
 	data, err := loadout.Render(orig, version, r.Tokens, known)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(r.ModsConfig), 0o755); err != nil {
+	if err := fileop.MkdirAll(filepath.Dir(r.ModsConfig), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(r.ModsConfig, data, 0o644)
+	return writeWhole(r.ModsConfig, data)
 }
 
 // ---- export, import, remove ----

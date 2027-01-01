@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -140,20 +141,29 @@ func seedSettingsWith(from, to string, config, mods bool) ([]string, error) {
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
+		// A new Config/ gets its name once it is complete: a copy cut short would count as a
+		// data folder that has its settings, and the rest would never come.
+		cfg := filepath.Join(to, "Config")
+		place := cfg
+		if _, err := os.Lstat(cfg); errors.Is(err, os.ErrNotExist) {
+			place = cfg + ".rimarcho-tmp"
+			if err := fileop.RemoveAll(place); err != nil {
+				return nil, err
+			}
+		}
 		for _, f := range ents {
 			if !f.Type().IsRegular() || strings.EqualFold(f.Name(), "ModsConfig.xml") || !strings.EqualFold(filepath.Ext(f.Name()), ".xml") ||
 				!mods && (isModSettingsName(f.Name()) || ownPath("Config/"+f.Name())) {
 				continue
 			}
-			cfg := filepath.Join(to, "Config")
-			if err := os.MkdirAll(cfg, 0o755); err != nil {
+			if err := fileop.MkdirAll(place, 0o755); err != nil {
 				return copied, err
 			}
 			fi, err := f.Info()
 			if err != nil {
 				return copied, err
 			}
-			err = copyFile(filepath.Join(from, "Config", f.Name()), filepath.Join(cfg, f.Name()), fi)
+			err = copyFile(filepath.Join(from, "Config", f.Name()), filepath.Join(place, f.Name()), fi)
 			if errors.Is(err, os.ErrExist) {
 				continue
 			}
@@ -162,8 +172,13 @@ func seedSettingsWith(from, to string, config, mods bool) ([]string, error) {
 			}
 			copied = append(copied, f.Name())
 		}
+		if place != cfg && len(copied) > 0 {
+			if err := renameFresh(fileop.Rename, place, cfg); err != nil {
+				return nil, err
+			}
+		}
 	}
-	if err := os.MkdirAll(to, 0o755); err != nil {
+	if err := fileop.MkdirAll(to, 0o755); err != nil {
 		return copied, err
 	}
 	if !mods {

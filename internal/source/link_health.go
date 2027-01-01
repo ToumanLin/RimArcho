@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 type TargetState string
@@ -180,7 +182,13 @@ func (l *LinkInfo) verify() error {
 }
 
 // RemoveLinkChecked removes exactly the inspected entry, never its destination.
-func RemoveLinkChecked(l *LinkInfo) error { return removeLinkChecked(l) }
+func RemoveLinkChecked(l *LinkInfo) error {
+	err := removeLinkChecked(l)
+	if err == nil {
+		fileop.Done("unlink", l.Path)
+	}
+	return err
+}
 
 func VerifyLink(l *LinkInfo) error { return l.verify() }
 

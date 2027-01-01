@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"log"
@@ -13,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -265,7 +267,7 @@ func (a *App) startGame(p *LaunchPlan) error {
 		prev := restore
 		restore = func() {
 			console.Close()
-			os.Remove(p.Console)
+			fileop.Remove(p.Console)
 			prev()
 		}
 	}
@@ -305,23 +307,74 @@ type logRotation struct{ path, prev, kept string }
 func rotatePlayerLog(path string) (*logRotation, error) {
 	dir := filepath.Dir(path)
 	r := &logRotation{path: path, prev: filepath.Join(dir, "Player-prev.log"), kept: filepath.Join(dir, "Player-prev.log.rimarcho-kept")}
+	if err := r.recover(); err != nil {
+		return nil, err
+	}
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		return nil, nil
 	} else if err != nil {
 		return nil, err
 	}
-	// A kept log left by an interrupted launch is older than Player-prev.log.
-	if err := os.Remove(r.kept); err != nil && !os.IsNotExist(err) {
+	// A kept log a started game left is older than Player-prev.log.
+	if err := fileop.Remove(r.kept); err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
-	if err := os.Rename(r.prev, r.kept); err != nil && !os.IsNotExist(err) {
+	if err := fileop.Rename(r.prev, r.kept); err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
-	if err := os.Rename(path, r.prev); err != nil {
-		_ = os.Rename(r.kept, r.prev)
+	if err := fileop.Rename(path, r.prev); err != nil {
+		_ = fileop.Rename(r.kept, r.prev)
 		return nil, err
 	}
 	return r, nil
+}
+
+// recover puts both logs back where a RimArcho that ended before its game started left them:
+// moved on, with no log of a game in their place. Without it the next launch would push out
+// the last game's log.
+func (r *logRotation) recover() error {
+	fi, err := os.Stat(r.path)
+	if err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	kept := exists(r.kept)
+	if err == nil {
+		if !onlyConsoleHeader(r.path, fi.Size()) {
+			if kept && !exists(r.prev) {
+				return fileop.Rename(r.kept, r.prev)
+			}
+			return nil
+		}
+		if err := fileop.Remove(r.path); err != nil {
+			return err
+		}
+	} else if !kept {
+		return nil // the game's first log, or the player took it away
+	}
+	if err := fileop.Rename(r.prev, r.path); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	if kept {
+		return fileop.Rename(r.kept, r.prev)
+	}
+	return nil
+}
+
+// onlyConsoleHeader: the console log openConsoleLog made, to which no game wrote a line.
+func onlyConsoleHeader(path string, size int64) bool {
+	if size == 0 {
+		return true
+	}
+	if size > 64<<10 {
+		return false
+	}
+	b, err := os.ReadFile(path)
+	if err != nil || !bytes.HasPrefix(b, []byte("=== Waylith log ===\n")) {
+		return false
+	}
+	_, after, ok := bytes.Cut(b, []byte("\nCommand:   "))
+	_, rest, _ := bytes.Cut(after, []byte("\n"))
+	return ok && len(bytes.TrimSpace(rest)) == 0
 }
 
 // undo puts both logs back after a failed launch.
@@ -329,15 +382,15 @@ func (r *logRotation) undo() {
 	if r == nil {
 		return
 	}
-	if err := os.Rename(r.prev, r.path); err == nil {
-		_ = os.Rename(r.kept, r.prev)
+	if err := fileop.Rename(r.prev, r.path); err == nil {
+		_ = fileop.Rename(r.kept, r.prev)
 	}
 }
 
 // done forgets the older log once the game started.
 func (r *logRotation) done() {
 	if r != nil {
-		_ = os.Remove(r.kept)
+		_ = fileop.Remove(r.kept)
 	}
 }
 
@@ -510,7 +563,7 @@ func (a *App) writeAppID(p *LaunchPlan) error {
 	if p.AppID == "" || fileExists(p.AppID) {
 		return nil
 	}
-	if err := os.WriteFile(p.AppID, []byte(env.WorkshopAppID), 0o644); err != nil {
+	if err := writeWhole(p.AppID, []byte(env.WorkshopAppID)); err != nil {
 		return fmt.Errorf("cannot write %s (the game would restart through Steam without it): %w", p.AppID, err)
 	}
 	return a.Store.SetMeta(appIDMeta(filepath.Dir(p.AppID)), "1")
@@ -570,7 +623,7 @@ func (p *LaunchPlan) useConsoleLog(gameRoot string, waylith bool) {
 // command line, which says whose run it is, 03 §6.3) and the console hook beside it.
 func (a *App) openConsoleLog(p *LaunchPlan) (*os.File, error) {
 	dir := filepath.Dir(p.Console)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fileop.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
 	hook, err := gametest.UTF8ConsoleEnv(dir)
@@ -582,6 +635,7 @@ func (a *App) openConsoleLog(p *LaunchPlan) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
+	fileop.Done("create", p.Console)
 	version := strings.TrimSpace(env.ReadGameVersion(p.consoleGame))
 	version = consoleVersionRev.ReplaceAllString(version, `${1}.${2}`)
 	// The command as Waylith's own header writes it: the game's RimWorld.dll and the arguments.
@@ -591,6 +645,7 @@ func (a *App) openConsoleLog(p *LaunchPlan) (*os.File, error) {
 		f.Close()
 		return nil, err
 	}
+	fileop.Done("write", p.Console)
 	return f, nil
 }
 

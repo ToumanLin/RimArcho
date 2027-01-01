@@ -20,11 +20,15 @@ import (
 // undo and redo have to give back.
 type opsWorld struct {
 	opsList
-	e     *testkit.Env
-	other *app.App // another process on the same home: the command line beside the window
-	st    *app.LoadoutState
-	trace []string
-	kind  string // the step under way
+	e *testkit.Env
+	// other and third are other processes on the same home, the command line and an AI client's
+	// server beside the window. third reads nothing until it is its turn.
+	other, third *app.App
+	opened       map[*app.App]int // the step number each was opened at
+	stepNo       int
+	st           *app.LoadoutState
+	trace        []string
+	kind         string // the step under way
 
 	copies   []*opsCopy
 	away     opsList  // the list that is not open
@@ -58,7 +62,7 @@ type opsCopy struct {
 
 func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 	e := testkit.New(tb)
-	w := &opsWorld{e: e, kind: "start", wrote: true, opsList: opsList{name: store.DefaultPlanName, saved: map[int]*opsState{}}}
+	w := &opsWorld{e: e, kind: "start", opened: map[*app.App]int{e.App: 0}, wrote: true, opsList: opsList{name: store.DefaultPlanName, saved: map[int]*opsState{}}}
 	active := []string{"ludeon.rimworld"}
 	var home []string
 	for i, m := range mods {
@@ -105,7 +109,7 @@ func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 	e.AddEnv(true)
 	_, err := e.App.Scan(false)
 	w.must(err)
-	w.other = w.session()
+	w.other, w.third = w.session(), w.session()
 	w.trace = append(w.trace, "installed: "+strings.Join(home, " ")+"; enabled: "+strings.Join(active, " "))
 	w.now = w.read()
 	w.file, w.saved[1] = w.now.Pkgs, w.now
@@ -118,7 +122,21 @@ func (w *opsWorld) session() *app.App {
 	a, err := w.e.ChildApp()
 	w.must(err)
 	w.e.T.Cleanup(func() { a.Close() })
+	w.opened[a] = w.stepNo
 	return a
+}
+
+// mark is s as a step of the history: who made it, and when.
+func (w *opsWorld) mark(s *opsState) *opsState {
+	x := *s
+	w.stepNo++
+	x.by, x.step = w.e.App, w.stepNo
+	return &x
+}
+
+// elsewhere: another process made step s since this one opened.
+func (w *opsWorld) elsewhere(s *opsState) bool {
+	return s.by != w.e.App && s.step > w.opened[w.e.App]
 }
 
 func opsCopies(n int) string {
@@ -248,9 +266,9 @@ func init() { // the table names String and parseOpsRun's readers, which read it
 		{"undo", 10, func(w *opsWorld, _ opsStep) { w.back(false) }}, {"redo", 6, func(w *opsWorld, _ opsStep) { w.back(true) }},
 		{"save", 5, opSave}, {"reopen", 2, opReopen}, {"load-version", 3, opLoadVersion},
 		{"gone", 4, opGone}, {"outside", 4, opOutside},
-		{"other-process", 3, func(w *opsWorld, _ opsStep) {
+		{"other-process", 6, func(w *opsWorld, _ opsStep) {
 			w.trace = append(w.trace, "go on in the other process")
-			w.e.App, w.other = w.other, w.e.App
+			w.e.App, w.other, w.third = w.other, w.third, w.e.App
 		}},
 		{"jump", 3, opJump}, {"other-list", 3, opOtherList}, {"export", 2, opExport}, {"import", 3, opImport}, {"drop-into", 3, opDropInto},
 	}
@@ -945,7 +963,7 @@ func opJump(w *opsWorld, s opsStep) {
 	w.must(err)
 	cur := w.now
 	for range n {
-		*to = append(*to, cur)
+		*to = append(*to, w.mark(cur))
 		cur = (*from)[len(*from)-1]
 		*from = (*from)[:len(*from)-1]
 	}
@@ -1114,7 +1132,7 @@ func opOutside(w *opsWorld, s opsStep) {
 	}
 	w.sameGroups(before, after)
 	if loaded {
-		w.undo, w.redo = append(w.undo, before), nil
+		w.undo, w.redo = append(w.undo, w.mark(before)), nil
 	}
 	if after.Versions > before.Versions {
 		vs, err := w.e.App.Store.Versions(w.st.Plan.ID)

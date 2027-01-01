@@ -768,7 +768,7 @@ func (a *App) editPlan(p *store.Plan, ws *store.Workspace, before, after loadout
 	if ws.OriginKind == "checkout" {
 		ws.OriginKind = "edited"
 	}
-	return a.Store.EditWorkspace(ws, before.Encode(), op, nil)
+	return a.editWorkspace(ws, before.Encode(), op, nil)
 }
 
 // MonitorForNewPlan applies the default to a plan just created (07 §1.5): no install, no

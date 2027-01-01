@@ -93,14 +93,7 @@ func New(t testing.TB) *Env {
 	// here, after every later cleanup and before the temp dir is removed: on a slow runner
 	// it still had archo.db open ("being used by another process").
 	t.Cleanup(e.analyses.wait)
-	e.Steam = filepath.Join(root, "Steam")
-	e.Game = filepath.Join(e.Steam, "steamapps", "common", "RimWorld")
-	e.Workshop = filepath.Join(e.Steam, "steamapps", "workshop", "content", env.WorkshopAppID)
-	e.SteamCMD = filepath.Join(root, "steamcmd", "steamapps", "workshop", "content", env.WorkshopAppID)
-	e.UserData = filepath.Join(root, "AppData", "LocalLow", "Ludeon Studios", "RimWorld by Ludeon Studios")
-	e.ModsConfig = filepath.Join(e.UserData, "Config", "ModsConfig.xml")
-	e.Home = filepath.Join(root, "ArchoHome")
-	e.RecycleBin = filepath.Join(root, "RecycleBin")
+	e.layout()
 	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64.exe"), "")
 	// The executable Steam's default launch entry starts (09 §2 "Steam's launch entry"),
 	// so a Steam launch of the fixture goes through Steam; a real 1.6 game lacks it.
@@ -118,6 +111,28 @@ func New(t testing.TB) *Env {
 	e.WriteFile(filepath.Join(e.Home, "archo.db"), string(emptySchema(t)))
 	e.Open()
 	return e
+}
+
+// Join is the fixture at root for another process: a test binary that a test started again,
+// beside the one that made the fixture or after it. Nothing is written until the caller does.
+func Join(t testing.TB, root string) *Env {
+	t.Helper()
+	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	t.Cleanup(e.analyses.wait)
+	e.layout()
+	return e
+}
+
+func (e *Env) layout() {
+	root := e.Root
+	e.Steam = filepath.Join(root, "Steam")
+	e.Game = filepath.Join(e.Steam, "steamapps", "common", "RimWorld")
+	e.Workshop = filepath.Join(e.Steam, "steamapps", "workshop", "content", env.WorkshopAppID)
+	e.SteamCMD = filepath.Join(root, "steamcmd", "steamapps", "workshop", "content", env.WorkshopAppID)
+	e.UserData = filepath.Join(root, "AppData", "LocalLow", "Ludeon Studios", "RimWorld by Ludeon Studios")
+	e.ModsConfig = filepath.Join(e.UserData, "Config", "ModsConfig.xml")
+	e.Home = filepath.Join(root, "ArchoHome")
+	e.RecycleBin = filepath.Join(root, "RecycleBin")
 }
 
 var schemaOnce struct {
@@ -179,6 +194,13 @@ func (e *Env) ChildApp() (*app.App, error) {
 	seed := [32]byte{'c', 'h', 'i', 'l', 'd'}
 	binary.LittleEndian.PutUint64(seed[8:], e.children.Add(1))
 	return e.openApp(seed)
+}
+
+// OwnIDs gives the Apps of a Join a stream of IDs no other process on the fixture draws from.
+func (e *Env) OwnIDs(name string) {
+	var b [8]byte
+	copy(b[:], name)
+	e.children.Store(binary.LittleEndian.Uint64(b[:]))
 }
 
 func (e *Env) openApp(seed [32]byte) (*app.App, error) {

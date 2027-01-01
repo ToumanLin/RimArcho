@@ -149,6 +149,13 @@ func (s *Store) PeekStep(planID int64, stack string) (*Step, error) {
 	return &x, err
 }
 
+// NewestStep is the id of the step added last to any list's undo or redo stack; 0 without one.
+func (s *Store) NewestStep() int64 {
+	var id int64
+	s.DB.QueryRow(`SELECT COALESCE(MAX(id), 0) FROM workspace_undo`).Scan(&id)
+	return id
+}
+
 // Steps lists a stack, newest first.
 func (s *Store) Steps(planID int64, stack string) ([]Step, error) {
 	rows, err := s.DB.Query(`SELECT id, entries, mod_groups, op, staging FROM workspace_undo WHERE plan_id=? AND stack=? ORDER BY id DESC`, planID, stack)

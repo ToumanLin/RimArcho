@@ -29,7 +29,8 @@ import (
 //     (07 §2.6).
 //
 // undo, redo: each gives back exactly the state before or after its step (07 §3.1), and undoing
-// everything gives the first state. save-round-trip: a save changes nothing but the version and
+// everything gives the first state. another's-step-is-said: an undo that takes back what another
+// RimArcho made while this one was open says so. save-round-trip: a save changes nothing but the version and
 // the file, and reading the file again finds no change (07 §4.1, §4.3). scan: a Mod that goes or
 // comes back changes no order, no group and no history (07 §4.2). The rules of single steps are
 // with the steps.
@@ -45,6 +46,9 @@ type opsState struct {
 	File                 string // ModsConfig.xml
 	g                    loadout.Groups
 	world                string // the copies on disk then
+	// by and step say who added the step that keeps this state, and when (mark).
+	by   *app.App
+	step int
 }
 
 // visible is what undo has to bring back.
@@ -173,7 +177,7 @@ func (w *opsWorld) edit(x opsEdit) (ok bool) {
 	if w.edits++; x.quiet || w.edits%2 == 0 { // another process wrote: the action reads the list again itself
 		w.must(w.other.Store.SetMeta("listops", fmt.Sprint(w.edits)))
 	}
-	err := x.call()
+	err := w.asProcess(x.call)
 	after := w.read()
 	w.now = after
 	if err != nil {
@@ -193,7 +197,7 @@ func (w *opsWorld) edit(x opsEdit) (ok bool) {
 	want := before.Undo
 	if changed {
 		want = min(want+1, store.UndoLimit)
-		w.undo, w.redo = append(w.undo, before), nil
+		w.undo, w.redo = append(w.undo, w.mark(before)), nil
 	}
 	if after.Undo != want || after.Redo != len(w.redo) {
 		w.fail("one-step", "changed: %v; undo %d → %d, redo %d → %d", changed, before.Undo, after.Undo, before.Redo, after.Redo)
@@ -205,6 +209,18 @@ func (w *opsWorld) edit(x opsEdit) (ok bool) {
 		x.check(before, after)
 	}
 	return true
+}
+
+// asProcess makes every third call as the window does: it takes the home's lock before the
+// session that edits, and lends it that lock.
+func (w *opsWorld) asProcess(call func() error) error {
+	if w.edits%3 != 0 {
+		return call()
+	}
+	l, err := app.LockWorkspace(w.e.App.Home, nil)
+	w.must(err)
+	defer l.Bind(w.e.App)()
+	return call()
 }
 
 func without(l, drop []string) []string {
@@ -250,7 +266,7 @@ func (w *opsWorld) back(redo bool) {
 	}
 	w.trace = append(w.trace, name)
 	before := w.now
-	_, _, err := w.e.App.UndoRedo(redo)
+	r, _, err := w.e.App.UndoRedo(redo)
 	after := w.read()
 	w.now = after
 	w.say("\n      %s", w.shown())
@@ -265,8 +281,11 @@ func (w *opsWorld) back(redo bool) {
 	}
 	want := (*from)[len(*from)-1]
 	*from = (*from)[:len(*from)-1]
-	*to = append(*to, before)
+	*to = append(*to, w.mark(before))
 	w.same(name, want, after)
+	if r.Elsewhere != w.elsewhere(want) {
+		w.fail("another's-step-is-said", "%s took back a step of another process: %v, and said %v", name, w.elsewhere(want), r.Elsewhere)
+	}
 	if after.Undo != len(w.undo) || after.Redo != len(w.redo) || before.File != after.File || before.Versions != after.Versions {
 		w.fail(name, "stacks %d and %d, want %d and %d; or a file or version changed", after.Undo, after.Redo, len(w.undo), len(w.redo))
 	}

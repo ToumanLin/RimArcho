@@ -301,10 +301,18 @@ func settingsWarnings(ws []string, copies []app.SettingsCarry) []string {
 	return ws
 }
 
-// UndoRedo steps the workspace back or forward.
+// UndoRedo steps the workspace back or forward. A change another RimArcho process made while
+// this one was open is not taken back without a word (07 §3.1).
 func UndoRedo(a *app.App, redo bool) (string, error) {
-	if _, _, err := a.UndoRedo(redo); err != nil {
+	r, _, err := a.UndoRedo(redo)
+	if err != nil {
 		return "", err
+	}
+	if r.Elsewhere && redo {
+		return T("Redid a change another RimArcho process made"), nil
+	}
+	if r.Elsewhere {
+		return T("Undid a change another RimArcho process made"), nil
 	}
 	if redo {
 		return T("Redid the change"), nil

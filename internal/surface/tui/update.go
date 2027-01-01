@@ -641,10 +641,10 @@ func (m *model) listEditKey(s string) tea.Cmd {
 	case "H":
 		return m.chooseHistory()
 	case "u", "ctrl+z":
-		m.act(T("Undid the last change"), "undo")
+		m.undoRedo("undo")
 		return m.requestDetail()
 	case "ctrl+r", "ctrl+y":
-		m.act(T("Redid the change"), "redo")
+		m.undoRedo("redo")
 		return m.requestDetail()
 	case "L":
 		return m.goLaunch() // Start first, as in the window (16 §2.5)

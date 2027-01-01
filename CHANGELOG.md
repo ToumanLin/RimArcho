@@ -22,6 +22,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: switching a Mod to another copy could move it, when it stood between a group and a Mod outside that group.
 - Fixed: the preview of "complete dependencies" could leave its notes about groups in the open list, and the next edit kept them.
 - Fixed: after a Mod's folder was deleted, a change made in the game could add an undo step that did nothing.
+- Fixed: when RimArcho ended in the middle of starting the game (a crash, or the computer restarting), the next start could go wrong:
+  - RimArcho could take its own ModsConfig.xml for a change made outside it, and refuse to start the game until you answered.
+  - An unfinished link could not be repaired, and the game could not be started any more.
+  - The list's Mods could stay out of the game's Mods folder after a pack, so a game started from Steam loaded the pack's Mods.
+  - A pack could be left with half a ModsConfig.xml and never start again, or play without the settings it should have copied.
+  - The log of your last game could be lost.
+- Undo in the window and in the terminal now says so when it takes back a change another RimArcho made, such as `archo` in a terminal or an AI client.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
 - Faster: "Can it run" shows its result sooner. It no longer waits for the index that only Game log reads, which was the longest step of every third slow check players reported (38 seconds at the median, up to 3 minutes). The index is now built in the background afterwards, and from what the check has already read instead of opening every Mod's files again. If your newest log needs it, its errors join the page a moment later.
 - Faster on a busy computer: a check you are looking at no longer waits behind every other program. While "Can it run" is open in the window you are using, the check runs at normal priority with all its threads; when you leave the page or the window it goes back to the background. With other programs taking 90 % of the processor, opening "Can it run" after an edit gave its result in about half the time. While RimWorld runs, every check stays in the background, also one you started yourself.

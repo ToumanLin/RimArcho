@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -140,7 +141,7 @@ func EnsureModsDir(mods string) error {
 	if fi, err := os.Stat(game); err != nil || !fi.IsDir() {
 		return fmt.Errorf("cannot create %s: the game folder %s is not there", mods, game)
 	}
-	if err := os.Mkdir(mods, 0o755); err != nil && !os.IsExist(err) {
+	if err := fileop.Mkdir(mods, 0o755); err != nil && !os.IsExist(err) {
 		return fmt.Errorf("cannot create the game's Mods folder %s: %v", mods, err)
 	}
 	return nil

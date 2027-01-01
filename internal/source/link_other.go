@@ -5,6 +5,8 @@ package source
 import (
 	"os"
 	"path/filepath"
+
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 // IsLink reports whether p is a symbolic link.
@@ -32,7 +34,11 @@ func CreateLink(link, target string) error {
 	if err != nil {
 		return err
 	}
-	return os.Symlink(abs, link)
+	err = os.Symlink(abs, link)
+	if err == nil {
+		fileop.Done("link", link)
+	}
+	return err
 }
 
 // RemoveLink deletes a symbolic link itself, never its target.

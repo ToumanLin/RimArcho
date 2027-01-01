@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -530,17 +531,17 @@ func writeCopy(src, dst string) error {
 		return err
 	}
 	tmp := dst + ".rimarcho-tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		os.Remove(tmp)
+	if err := fileop.WriteFile(tmp, b, 0o644); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	_ = os.Chtimes(tmp, fi.ModTime(), fi.ModTime())
 	if _, err := os.Lstat(dst); err == nil {
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return fmt.Errorf("%s appeared meanwhile; left as it is", filepath.Base(dst))
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
+	if err := fileop.Rename(tmp, dst); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	return nil

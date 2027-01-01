@@ -501,6 +501,9 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	if err := a.finishGameWrite(e.UserDataRoot, mcs, h, now); err != nil {
+		return err
+	}
 	// A game without a current list gets its own first (07 §1.4) before the list this
 	// session has open counts: a new Game Config's copied ModsConfig.xml is its first list,
 	// never an outside change of the open one (VM 2026-12-03).
@@ -665,6 +668,9 @@ type EditResult struct {
 	Notes   []string
 	// LeftOut: what a batch enable could not enable, each with the reason (Enable).
 	LeftOut []LeftOut
+	// Elsewhere: an undo or redo of a step another RimArcho process made while this one was
+	// open (07 §3.1); the surfaces say so.
+	Elsewhere bool
 }
 
 // previewEdit runs f on the open plan as edit would and reports the result without storing
@@ -737,7 +743,7 @@ func (a *App) editOrigin(op string, staged *string, origin func(ws *store.Worksp
 			origin(&ws)
 		}
 		// History keeps stored identities; before is localized to the current game.
-		if err := a.Store.EditWorkspace(&ws, st.WS.Entries, op, staged); err != nil {
+		if err := a.editWorkspace(&ws, st.WS.Entries, op, staged); err != nil {
 			return nil, err
 		}
 		st.WS, st.List = &ws, after
@@ -1458,7 +1464,7 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 		}
 		return nil, "", errors.New("nothing to undo")
 	}
-	before := st.List
+	before, elsewhere := st.List, a.stepFromElsewhere(step)
 	ws := *st.WS
 	ws.Entries, ws.Groups, ws.Updated = step.Entries, step.Groups, a.Now().UTC()
 	if ws.OriginKind == "checkout" {
@@ -1468,12 +1474,13 @@ func (a *App) UndoRedo(redo bool) (*EditResult, string, error) {
 	if err := a.Store.RestoreStep(&ws, st.WS.Entries, from, to, *step); err != nil {
 		return nil, "", err
 	}
+	a.ownStep(st.Plan.ID, to)
 	st.WS, st.List, st.Groups = &ws, st.readList(step.Entries), loadout.DecodeGroups(step.Groups)
 	changes := loadout.Diff(before, st.List, st.LineageOf)
 	if !redo {
 		changes = loadout.Undone(loadout.Diff(st.List, before, st.LineageOf))
 	}
-	return &EditResult{State: st, Before: before, Changes: changes}, step.Op, nil
+	return &EditResult{State: st, Before: before, Changes: changes, Elsewhere: elsewhere}, step.Op, nil
 }
 
 // SaveResult describes a write to the game: archo save, or the writing part of a launch
@@ -1672,6 +1679,10 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	a.forgetPackRun(mods)
 	st.op.wrote = true
 	span = perftrace.Span("Write-file")
+	begun := newGameWrite(st, r, data, a.Now().UTC(), len(creditFrom) > 0)
+	if err := a.beginGameWrite(st.Ix.Env.UserDataRoot, begun); err != nil {
+		return nil, err
+	}
 	if r.Backup, err = loadout.WriteFile(st.FilePath, data); err != nil {
 		return nil, err
 	}
@@ -1679,7 +1690,7 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	r.Settings = carryModSettings(settings, nil)
 	span()
 	span = perftrace.Span("Write-record")
-	if err := a.recordGameWrite(st, r, data, len(creditFrom) > 0); err != nil {
+	if err := a.recordGameWrite(st, r, begun); err != nil {
 		return nil, err
 	}
 	span()
@@ -1859,36 +1870,35 @@ func newSaveResult(st *LoadoutState, dryRun, launch bool, moved []DuplicateMove,
 	return r, data, nil
 }
 
+// newGameWrite is the write of data, the list's ModsConfig.xml, before it happens.
+func newGameWrite(st *LoadoutState, r *SaveResult, data []byte, now time.Time, credit bool) *begunWrite {
+	b := &begunWrite{Hash: loadout.Hash(data), Plan: st.Plan.ID, Env: st.Ix.Env.ID, InRun: st.savedInRun, Credit: credit}
+	if r.Unchanged {
+		b.N = st.Latest.N
+		return b
+	}
+	note := ""
+	if r.Source == "undo" {
+		note = fmt.Sprintf("restored v%d", st.WS.OriginVersion)
+	}
+	b.Version = &store.Version{Created: now, Source: r.Source, Entries: st.List.Encode(), Groups: st.WS.Groups, GameVersion: r.NewVersion, Note: note}
+	return b
+}
+
 // recordGameWrite records a written ModsConfig.xml: the plan's new version, the write
 // record and, unless it is a credit handoff, the workspace and the current plan.
-func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, credit bool) error {
+func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, begun *begunWrite) error {
 	e := st.Ix.Env
 	now := a.Now().UTC()
-	n := 0
-	if r.Unchanged {
-		n = st.Latest.N
-	} else {
-		note := ""
-		if r.Source == "undo" {
-			note = fmt.Sprintf("restored v%d", st.WS.OriginVersion)
-		}
-		var err error
-		if n, err = a.Store.AddVersion(st.Plan.ID, &store.Version{Created: now, Source: r.Source, Entries: st.List.Encode(), Groups: st.WS.Groups, GameVersion: r.NewVersion, Note: note}); err != nil {
-			return err
-		}
+	n, _, err := a.recordBegunWrite(e.UserDataRoot, begun, now)
+	if err != nil {
+		return err
+	}
+	if !r.Unchanged {
 		r.Version = n
 	}
-	// The write record is per user data folder and names the writer (07 §4.3).
-	h := loadout.Hash(data)
-	if err := a.Store.SetModsConfigStateAt(e.UserDataRoot, &store.ModsConfigState{Written: h, Seen: h, WrittenAt: now,
-		WriterPlan: st.Plan.ID, WriterVersion: n, WriterEnv: e.ID}); err != nil {
-		return err
-	}
-	if err := a.markWriteInRun(e.UserDataRoot, now, st.savedInRun); err != nil {
-		return err
-	}
-	if credit {
-		return nil
+	if begun.Credit {
+		return a.Store.DeleteMeta(begunWriteKey(e.UserDataRoot))
 	}
 	if err := a.settleReset(st.Plan.ID, e.UserDataRoot); err != nil {
 		return err
@@ -1904,7 +1914,7 @@ func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, cred
 		}
 	}
 	a.OpenPlan, a.PlanName = 0, ""
-	return nil
+	return a.Store.DeleteMeta(begunWriteKey(e.UserDataRoot))
 }
 
 // ParseVersionRef resolves "v3", "3" or "workspace" (0) in the environment's current plan.

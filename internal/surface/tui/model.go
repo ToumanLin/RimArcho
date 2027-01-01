@@ -447,6 +447,24 @@ func (m *model) act(okText string, argv ...string) bool {
 	return false
 }
 
+// undoRedo runs cmd, undo or redo, and says when the change was another process's (07 §3.1).
+func (m *model) undoRedo(cmd string) {
+	out, code := m.run(cmd)
+	elsewhere := strings.Contains(out, cmds.MadeElsewhere)
+	switch {
+	case code != cmds.ExitOK:
+		m.say(sayFail, m.humanize(firstLine(out)))
+	case cmd == "redo" && elsewhere:
+		m.say(sayOK, T("Redid a change another RimArcho process made"))
+	case cmd == "redo":
+		m.say(sayOK, T("Redid the change"))
+	case elsewhere:
+		m.say(sayOK, T("Undid a change another RimArcho process made"))
+	default:
+		m.say(sayOK, T("Undid the last change"))
+	}
+}
+
 // humanize replaces instance references by mod names and drops the "error: " prefix.
 func (m *model) humanize(s string) string { return view.Humanize(m.st, s) }
 

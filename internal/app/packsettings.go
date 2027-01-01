@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -243,23 +244,23 @@ func (a *App) collectSettings(st *LoadoutState) *PackSettings {
 
 // writeNewFile writes data to dst (absent) through a temporary file.
 func writeNewFile(dst string, data []byte, mod time.Time) error {
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	if err := fileop.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
 	}
 	tmp := dst + ".rimarcho-tmp"
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
-		os.Remove(tmp)
+	if err := fileop.WriteFile(tmp, data, 0o644); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	if !mod.IsZero() {
 		_ = os.Chtimes(tmp, mod, mod)
 	}
 	if _, err := os.Lstat(dst); err == nil {
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return fmt.Errorf("%s appeared meanwhile; left as it is", filepath.Base(dst))
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
+	if err := fileop.Rename(tmp, dst); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	return nil

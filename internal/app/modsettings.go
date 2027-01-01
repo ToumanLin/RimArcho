@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -363,7 +364,7 @@ func carryModSettings(job settingsJob, check func(path string) error) []Settings
 	if len(plan) == 0 {
 		return nil
 	}
-	if err := os.MkdirAll(job.write, 0o755); err != nil {
+	if err := fileop.MkdirAll(job.write, 0o755); err != nil {
 		for i := range plan {
 			plan[i].Err = err.Error()
 		}
@@ -398,17 +399,17 @@ func copySettingsFile(job settingsJob, c SettingsCarry, check func(path string) 
 		return err
 	}
 	tmp := dst + ".rimarcho-tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
-		os.Remove(tmp)
+	if err := fileop.WriteFile(tmp, b, 0o644); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	_ = os.Chtimes(tmp, fi.ModTime(), fi.ModTime())
 	if _, err := os.Lstat(dst); err == nil && keep {
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return nil
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		os.Remove(tmp)
+	if err := fileop.Rename(tmp, dst); err != nil {
+		fileop.Remove(tmp)
 		return err
 	}
 	return nil
@@ -433,8 +434,8 @@ func copyHugsLib(from, to string) ([]string, error) {
 		return nil, err
 	}
 	tmp := dst + ".rimarcho-tmp"
-	os.RemoveAll(tmp)
-	if err := os.MkdirAll(tmp, 0o755); err != nil {
+	fileop.RemoveAll(tmp)
+	if err := fileop.MkdirAll(tmp, 0o755); err != nil {
 		return nil, err
 	}
 	var copied []string
@@ -447,13 +448,13 @@ func copyHugsLib(from, to string) ([]string, error) {
 			err = copyFile(filepath.Join(from, "HugsLib", e.Name()), filepath.Join(tmp, e.Name()), fi)
 		}
 		if err != nil {
-			os.RemoveAll(tmp)
+			fileop.RemoveAll(tmp)
 			return nil, err
 		}
 		copied = append(copied, "HugsLib/"+e.Name())
 	}
-	if err := os.Rename(tmp, dst); err != nil {
-		os.RemoveAll(tmp)
+	if err := fileop.Rename(tmp, dst); err != nil {
+		fileop.RemoveAll(tmp)
 		return nil, err
 	}
 	return copied, nil

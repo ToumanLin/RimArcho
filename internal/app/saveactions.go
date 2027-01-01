@@ -15,6 +15,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 )
@@ -412,12 +413,15 @@ func copyFileExcl(src, dst string) error {
 	if err != nil {
 		return err
 	}
+	fileop.Done("create", dst)
 	if _, err := io.Copy(out, in); err != nil {
 		out.Close()
-		os.Remove(dst)
+		fileop.Remove(dst)
 		return err
 	}
-	return out.Close()
+	err = out.Close()
+	fileop.Done("write", dst)
+	return err
 }
 
 // SaveFilesResult is the preview or result of backing up or recycling saves.
@@ -657,27 +661,28 @@ func (a *App) TrashSaves(saves []*Save, yes bool, token string) (*SaveFilesResul
 // the folder to its time name (-2, -3… when a backup has it), so a copy cut short never
 // looks like a backup.
 func writeLaunchCopy(root, stamp, save string, info launchCopyInfo, r *LaunchCopyResult) error {
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	if err := fileop.MkdirAll(root, 0o755); err != nil {
 		return err
 	}
 	stage, err := os.MkdirTemp(root, launchCopyStaging+stamp+"-")
 	if err != nil {
 		return err
 	}
-	fail := func(err error) error { os.RemoveAll(stage); return err }
+	fileop.Done("mkdir", stage)
+	fail := func(err error) error { fileop.RemoveAll(stage); return err }
 	to := filepath.Join(stage, info.File)
 	if err := copyFileExcl(save, to); err != nil {
 		return fail(err)
 	}
 	os.Chtimes(to, info.ModTime, info.ModTime)
 	b, _ := json.MarshalIndent(info, "", "  ")
-	if err := os.WriteFile(filepath.Join(stage, launchCopyMarker), b, 0o644); err != nil {
+	if err := fileop.WriteFile(filepath.Join(stage, launchCopyMarker), b, 0o644); err != nil {
 		return fail(err)
 	}
 	dir := filepath.Join(root, stamp)
 	for n := 2; ; n++ {
 		if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
-			if err := os.Rename(stage, dir); err != nil {
+			if err := fileop.Rename(stage, dir); err != nil {
 				return fail(err)
 			}
 			r.Dir = dir
@@ -694,7 +699,7 @@ func pruneLaunchCopies(root string, keep int) int {
 		for _, de := range ents {
 			if de.IsDir() && strings.HasPrefix(de.Name(), launchCopyStaging) {
 				if fi, err := de.Info(); err == nil && time.Since(fi.ModTime()) > time.Hour {
-					os.RemoveAll(filepath.Join(root, de.Name()))
+					fileop.RemoveAll(filepath.Join(root, de.Name()))
 				}
 			}
 		}
@@ -702,7 +707,7 @@ func pruneLaunchCopies(root string, keep int) int {
 	n := 0
 	copies := launchCopies(root)
 	for i := keep; i < len(copies); i++ {
-		if err := os.RemoveAll(copies[i].dir); err != nil {
+		if err := fileop.RemoveAll(copies[i].dir); err != nil {
 			log.Printf("launch: deleting an old automatic save copy: %v", err)
 			continue
 		}

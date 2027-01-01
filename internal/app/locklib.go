@@ -10,6 +10,7 @@ import (
 	"syscall"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -179,12 +180,12 @@ func (a *App) moveToLibrary(st *LoadoutState, m *store.Mod, dryRun bool) (result
 			return nil, fmt.Errorf("Couldn't write .rimarcho/origin.json in %s. Nothing was moved: %w", from, err)
 		}
 		undoOrigin = func() {
-			os.Remove(filepath.Join(from, filepath.FromSlash(scan.OriginFile)))
+			fileop.Remove(filepath.Join(from, filepath.FromSlash(scan.OriginFile)))
 			removeIfEmpty(filepath.Join(from, ".rimarcho"))
 		}
 	}
 	if !r.Copied {
-		err = os.Rename(from, r.To)
+		err = fileop.Rename(from, r.To)
 		if errors.Is(err, syscall.EXDEV) {
 			r.Copied = true
 		}
@@ -199,7 +200,7 @@ func (a *App) moveToLibrary(st *LoadoutState, m *store.Mod, dryRun bool) (result
 	if err := a.Store.RelocateInstance(m.ID, src.ID, filepath.Base(r.To), r.To); err != nil {
 		var back error
 		if !r.Copied {
-			back = os.Rename(r.To, from)
+			back = fileop.Rename(r.To, from)
 		} else {
 			back = removeTree(r.To) // RimArcho's own copy; the original is untouched
 		}
@@ -258,30 +259,30 @@ func (a *App) copyMove(from, to string) error {
 // that points outside the folder stops the copy.
 func copyChecked(from, to string) error {
 	tmp := to + ".archo-tmp"
-	os.RemoveAll(tmp)
+	fileop.RemoveAll(tmp)
 	res := &CopyResult{keepAll: true}
 	if err := copyTree(from, from, tmp, "", res); err != nil {
-		os.RemoveAll(tmp)
+		fileop.RemoveAll(tmp)
 		return err
 	}
 	if len(res.Skipped) > 0 {
-		os.RemoveAll(tmp)
+		fileop.RemoveAll(tmp)
 		return fmt.Errorf("%s has links that point outside it (%s); move it yourself", from, strings.Join(res.Skipped, ", "))
 	}
 	a1, err1 := treeSizes(from)
 	a2, err2 := treeSizes(tmp)
 	if err1 != nil || err2 != nil || len(a1) != len(a2) {
-		os.RemoveAll(tmp)
+		fileop.RemoveAll(tmp)
 		return fmt.Errorf("Copy of %s is incomplete. Nothing was moved.", from)
 	}
 	for p, n := range a1 {
 		if a2[p] != n {
-			os.RemoveAll(tmp)
+			fileop.RemoveAll(tmp)
 			return fmt.Errorf("Copy of %s differs at %s. Nothing was moved.", from, p)
 		}
 	}
-	if err := renameFresh(os.Rename, tmp, to); err != nil {
-		os.RemoveAll(tmp)
+	if err := renameFresh(fileop.Rename, tmp, to); err != nil {
+		fileop.RemoveAll(tmp)
 		return err
 	}
 	return nil

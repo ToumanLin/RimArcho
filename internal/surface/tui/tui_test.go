@@ -942,6 +942,43 @@ func TestLoadExternalAtOnce(t *testing.T) {
 	}
 }
 
+// 07 §3.1: u and ctrl+r say when the change they step over was made by another RimArcho
+// process while the terminal was open, and say nothing of it for the terminal's own.
+func TestUndoSaysAnotherProcessMadeIt(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	m := direct(t, e, 120, 30)
+	other, err := e.ChildApp()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer other.Close()
+	before := activeNames(t, e)
+	if _, err := other.Enable([]string{"pkg:tester.b"}, app.Placement{}); err != nil {
+		t.Fatal(err)
+	}
+	press(m, "u")
+	if want := T("Undid a change another RimArcho process made"); m.status != want || activeNames(t, e) != before {
+		t.Fatalf("undo: status %q, want %q; list %q, want %q", m.status, want, activeNames(t, e), before)
+	}
+	updatePage(m, tea.KeyMsg{Type: tea.KeyCtrlR})
+	if want := T("Redid the change"); m.status != want {
+		t.Fatalf("redo of its own undo: status %q, want %q", m.status, want)
+	}
+	if _, _, err := other.UndoRedo(false); err != nil {
+		t.Fatal(err)
+	}
+	updatePage(m, tea.KeyMsg{Type: tea.KeyCtrlR})
+	if want := T("Redid a change another RimArcho process made"); m.status != want {
+		t.Fatalf("redo: status %q, want %q", m.status, want)
+	}
+	m.run("disable", "pkg:tester.b")
+	press(m, "u")
+	if want := T("Undid the last change"); m.status != want {
+		t.Fatalf("undo of its own: status %q, want %q", m.status, want)
+	}
+}
+
 // The status and task record both retain a scan's Monitor error.
 func TestScanMonitorWarning(t *testing.T) {
 	e, _ := fixture(t)

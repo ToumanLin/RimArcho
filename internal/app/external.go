@@ -127,7 +127,7 @@ func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Works
 	}
 	st.Notices = append(st.Notices, note)
 	ws.Updated = now
-	return a.Store.EditWorkspace(ws, stored, "external", nil)
+	return a.editWorkspace(ws, stored, "external", nil)
 }
 
 // holdReset records an outside change (c) that opened, renewed or ended the plan's

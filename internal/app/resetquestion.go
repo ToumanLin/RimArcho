@@ -402,7 +402,11 @@ func (a *App) settleReset(plan int64, root string) error {
 // (07 §4.3): the handoff's write would otherwise record that list as RimArcho's own, and
 // the change — or the reset question — would never reach its list.
 func (a *App) creditResetOpen(st *LoadoutState, rec *store.ModsConfigState) (*ResetError, error) {
-	if h := loadout.Hash(st.File.Raw); !bytes.Equal(h, rec.Seen) {
+	h := loadout.Hash(st.File.Raw)
+	if err := a.finishGameWrite(st.Ix.Env.UserDataRoot, rec, h, a.Now().UTC()); err != nil {
+		return nil, err
+	}
+	if !bytes.Equal(h, rec.Seen) {
 		if bytes.Equal(h, rec.Written) {
 			rec.Seen = h
 		} else if err := a.attributeExternal(st, rec, h, a.Now().UTC()); err != nil {

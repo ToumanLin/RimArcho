@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -131,11 +132,26 @@ func writeResident(s *ResidentSession) error {
 // for up to two seconds.
 func renameRead(from, to string) error {
 	for end := time.Now().Add(2 * time.Second); ; time.Sleep(10 * time.Millisecond) { // not scheduled: waits for a reader to close the file
-		err := os.Rename(from, to)
+		err := fileop.Rename(from, to)
 		if err == nil || !os.IsPermission(err) && !sharingViolation(err) || time.Now().After(end) {
 			return err
 		}
 	}
+}
+
+// writeWhole writes a file whole or not at all: a RimArcho that ends in between leaves the one
+// before.
+func writeWhole(path string, data []byte) error {
+	tmp := path + ".rimarcho-tmp"
+	if err := fileop.WriteFile(tmp, data, 0o644); err != nil {
+		_ = fileop.Remove(tmp)
+		return err
+	}
+	if err := renameRead(tmp, path); err != nil {
+		_ = fileop.Remove(tmp)
+		return err
+	}
+	return nil
 }
 
 // touchResident marks the session used now (the idle timeout counts from here).
