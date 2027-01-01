@@ -92,7 +92,7 @@ func TestRule16PerfWithoutSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.Label != "Without Part A" || len(v.Rows) != 1 || v.Rows[0].Name != "More" || !v.Rows[0].On || v.Rows[0].Named || v.Family == nil || v.Family.Name != "Part B" || v.Family.On || !v.Family.Named {
+	if v.Ask != "How much faster without Part A?" || v.With != "5 Mods" || v.Out != "3 Mods" || v.Mod.Lib == "" || v.Rows[0].Mods[0].Lib == "" || len(v.Rows) != 1 || v.Rows[0].Name != "More" || !v.Rows[0].On || v.Rows[0].Named || v.Family == nil || v.Family.Name != "Part B" || v.Family.On || !v.Family.Named {
 		t.Errorf("setup %+v, family %+v", v, v.Family)
 	}
 	if len(v.Notes) != 1 || !strings.HasPrefix(v.Notes[0], "The list has changed since this report") {
@@ -103,7 +103,7 @@ func TestRule16PerfWithoutSetup(t *testing.T) {
 		t.Errorf("ticked the other way: %+v, %v", v, err)
 	}
 	spec.B = app.PerfSideSpec{Without: []string{"x.gone"}}
-	if v, err = view.PerfWithoutOf(e.App, spec, from); err != nil || v.Label != "" || v.Notes[len(v.Notes)-1] != "Gone Mod is not in this list" {
+	if v, err = view.PerfWithoutOf(e.App, spec, from); err != nil || v.Ask != "" || v.Notes[len(v.Notes)-1] != "Gone Mod is not in this list" {
 		t.Errorf("a Mod that is gone: %+v, %v", v, err)
 	}
 

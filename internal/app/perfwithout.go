@@ -15,12 +15,16 @@ import (
 // PerfWithoutMod is one Mod of the plan that the side leaves out or could.
 type PerfWithoutMod struct {
 	ID, Name string
+	// Lib is its copy in the library, whose preview picture stands for it.
+	Lib string
 	// Out: the side runs without it.
 	Out bool
 }
 
 // PerfWithout is what leaving Mods out of a plan comes to.
 type PerfWithout struct {
+	// Listed is how many Mods the plan has.
+	Listed int
 	// Asked are the Mods named, as far as the plan has them; Gone the ones it does not have.
 	Asked []PerfWithoutMod
 	Gone  []string
@@ -45,7 +49,7 @@ func (w *PerfWithout) OutIDs() (ids []string) {
 
 // leaveOut reads what leaving out without, but keeping keep, comes to in st's list.
 func (a *App) leaveOut(st *LoadoutState, without, keep []string) (*PerfWithout, error) {
-	w := &PerfWithout{}
+	w := &PerfWithout{Listed: len(st.List)}
 	byPkg := map[string]*store.Mod{}
 	var list []*store.Mod
 	for _, e := range st.List {
@@ -64,7 +68,7 @@ func (a *App) leaveOut(st *LoadoutState, without, keep []string) (*PerfWithout, 
 		case !asked[m.ID]:
 			asked[m.ID] = true
 			ids = append(ids, m.ID)
-			w.Asked = append(w.Asked, PerfWithoutMod{m.PackageID, m.DisplayName(), true})
+			w.Asked = append(w.Asked, PerfWithoutMod{m.PackageID, m.DisplayName(), m.ID, true})
 		}
 	}
 	if len(ids) == 0 {
@@ -86,11 +90,11 @@ func (a *App) leaveOut(st *LoadoutState, without, keep []string) (*PerfWithout, 
 	needs := map[string]bool{}
 	for _, m := range d.Of(ids) { // with the kept ones, so that they can be taken out again
 		needs[m.ID] = true
-		w.Needs = append(w.Needs, PerfWithoutMod{m.PackageID, m.DisplayName(), out[m.ID]})
+		w.Needs = append(w.Needs, PerfWithoutMod{m.PackageID, m.DisplayName(), m.ID, out[m.ID]})
 	}
 	for _, m := range list {
 		if m.ID != ids[0] && !needs[m.ID] && sameFamily(m, st.Ix.ByID[ids[0]]) {
-			w.Family = append(w.Family, PerfWithoutMod{m.PackageID, m.DisplayName(), asked[m.ID]})
+			w.Family = append(w.Family, PerfWithoutMod{m.PackageID, m.DisplayName(), m.ID, asked[m.ID]})
 		}
 	}
 	return w, nil

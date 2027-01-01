@@ -142,20 +142,28 @@ test("the setup asks for what was chosen: one run, two sides in turn, several sa
   assert.equal(p.query(".perf-about").textContent, "About 42 min");
   const kind = (i) => p.screen.querySelectorAll(".perf-kind")[i].onclick();
   kind(1);
-  assert.equal(p.screen.querySelectorAll(".perf-order .perf-tag").map((t) => t.textContent).join(""), "ABBAAB");
-  const same = p.screen.querySelectorAll(".perf-pick.same");
-  assert.equal(same.length, 3, "side B starts as side A");
-  same[1].onclick();
+  const B = () => JSON.parse(JSON.stringify(asked.at(-1).b)), side = (x) => p.screen.querySelectorAll(".perf-side." + x + " .perf-choose");
+  await flush();
+  assert.deepEqual(B(), { env: "", plan: "plan:Light", save: "" }, "the lists differ, and only they");
+  assert.deepEqual([side("a").length, side("b").length, p.screen.querySelectorAll(".perf-same .perf-choose").length], [1, 1, 2]);
+  // side B's list taken for A: the two change places
+  side("a")[0].onclick();
   choose("Light");
   await flush();
-  assert.deepEqual(JSON.parse(JSON.stringify(asked.at(-1).b)), { env: "", plan: "plan:Light", save: "" });
-  // another Game Config: side A's list is named, or it would be that one's current list
-  p.screen.querySelectorAll(".perf-pick").find((b) => b.textContent === "Light").onclick();
-  choose("Same as A");
-  p.screen.querySelectorAll(".perf-pick.same")[2].onclick();
-  choose("two");
+  assert.deepEqual([asked.at(-1).a.plan, B().plan], ["plan:Light", "plan:Main"]);
+  await p.press("Save file");
   await flush();
-  assert.equal(asked.at(-1).b.plan, "plan:Main");
+  assert.deepEqual(B(), { env: "", plan: "", save: "C:/s2.rws" }, "one thing differs at a time");
+  // another Game Config: side A's list is named, or it would be that one's current list
+  await p.press("Game Config");
+  await flush();
+  assert.deepEqual(B(), { env: "two", plan: "plan:Light", save: "" });
+  await p.press("All of these");
+  assert.equal(side("b").length, 3);
+  side("b")[1].onclick();
+  choose("s1");
+  await flush();
+  assert.deepEqual(B(), { env: "two", plan: "plan:Light", save: "C:/s1.rws" });
   kind(2);
   await flush();
   assert.deepEqual([asked.at(-1).times, ...asked.at(-1).saves], [1, "C:/s1.rws", "C:/s2.rws", "C:/s3.rws"], "oldest first");
@@ -201,7 +209,8 @@ test("the running page shows the order and every finished run, and gives way to 
 test("a Mod's row opens the comparison without it, filled in, and its ticks change side B", async () => {
   const asked = [], outs = [], menus = [];
   const mods = [{ id: "s.a", name: "Part A", share: 0.08, patchPart: 1, tip: "", canLeave: true }, { id: "m", name: "Archo Monitor", share: 0.01, patchPart: 0, tip: "" }];
-  let out = { label: "Without Part A", rows: [{ ids: ["f.more"], name: "More", note: "Needs it", on: true }], family: { ids: ["s.b", "s.c"], name: "Part B, Part C", note: "", on: false, named: true }, notes: ["The list has changed"] };
+  const mod = (name) => ({ name, lib: "" });
+  let out = { ask: "Faster without Part A?", mod: mod("Part A"), with: "9 Mods", out: "7 Mods", rows: [{ ids: ["f.more"], mods: [mod("More")], name: "More", note: "Needs it", on: true }], family: { ids: ["s.b", "s.c"], mods: [mod("Part B"), mod("Part C")], name: "Part B, Part C", note: "", on: false, named: true }, notes: ["The list has changed"] };
   const p = await pages({ PerfSetup: async () => setup(), PerfEstimate: async (s) => { asked.push(JSON.parse(JSON.stringify(s))); return { text: "", note: "" }; },
     PerfWithout: async (ref, s) => { outs.push([ref, JSON.parse(JSON.stringify(s.b))]); return out; },
     PerfPage: async () => ({ ref: "r", id: "r", kind: "single", name: "r", again: { kind: "single", a: { env: "main", plan: "plan:Main", save: "s2" }, times: 1, deep: true },
@@ -219,13 +228,16 @@ test("a Mod's row opens the comparison without it, filled in, and its ticks chan
   await flush();
   assert.deepEqual([asked.at(-1).kind, asked.at(-1).times, asked.at(-1).a, asked.at(-1).b], ["compare", 3, { env: "main", plan: "plan:Main", save: "C:/s2.rws" }, { without: ["s.a"], env: "", plan: "", save: "" }]);
   assert.equal(outs.at(-1)[0], "r");
-  assert.ok(p.named("Without Part A") && p.screen.textContent.includes("The list has changed"));
+  assert.equal(p.query(".perf-q").textContent, "Faster without Part A?");
+  assert.equal(p.screen.querySelectorAll(".perf-kind").length, 0, "the question is chosen already");
+  assert.deepEqual(["a", "b"].map((x) => p.query(".perf-side." + x).querySelector("small").textContent), ["9 Mods", "7 Mods"]);
+  assert.ok(p.screen.textContent.includes("The list has changed"));
   const tick = async (i, on) => { const b = p.screen.querySelectorAll(".perf-out input")[i]; b.checked = on; b.onchange(); await flush(); };
-  await tick(1, false);
+  await tick(0, false);
   assert.deepEqual([outs.at(-1)[1].without, outs.at(-1)[1].keep], [["s.a"], ["f.more"]], "a Mod that needs it, put back");
-  await tick(0, true);
+  await tick(1, true);
   assert.deepEqual(outs.at(-1)[1].without, ["s.a", "s.b", "s.c"], "the other parts go as one");
-  out = { label: "", rows: [], notes: ["Part A is not in this list"] };
+  out = { ask: "", rows: [], notes: ["Part A is not in this list"] };
   await tick(0, false);
   assert.ok(p.screen.textContent.includes("Part A is not in this list"));
   assert.equal(p.screen.querySelectorAll(".perf-out").length, 0);

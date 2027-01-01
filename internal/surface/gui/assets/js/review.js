@@ -17,6 +17,7 @@ import { wireSeparator } from "./separator.js";
 import { choiceControl } from "./choices.js";
 import { openLibraryInstance } from "./librarylink.js";
 import { tagColors, tagCSS } from "./tagcolor.js";
+import { initials } from "./modpic.js";
 
 // page: the review shown; colony: the colony asked for ("" all); q: the find box; by: how
 // the map is grouped (kind, tags, main); sel: the Mod picked (its copy, modId); names: the
@@ -382,7 +383,6 @@ function drawColonyCards() {
 // A Mod's tile: its picture and name, so it is known without picking it, in a grid of one
 // size, the Mods that add most first. The bar under the picture is how much the saves
 // show, in steps that can be told apart: nothing (amber), some, most, all (green).
-const initials = (name) => (String(name).match(/[\p{L}\p{N}]+/gu) || []).slice(0, 2).map((w) => [...w][0].toUpperCase()).join("");
 function shade(m, mode) {
   if (mode !== "meet") return m.part === 0 ? "unused" : "used";
   if (m.part === 0) return "none";

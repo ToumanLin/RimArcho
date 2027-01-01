@@ -12,8 +12,12 @@ import (
 
 // PerfWithoutView is what side B leaves out, for the setup page.
 type PerfWithoutView struct {
-	// Label names B's list; "" when nothing is left out after all.
-	Label string `json:"label"`
+	// Ask is the question the comparison answers; "" when nothing is left out after all.
+	Ask string `json:"ask"`
+	// Mod is the Mod asked about; With and Out say how many Mods each side runs.
+	Mod  PerfModPic `json:"mod"`
+	With string     `json:"with"`
+	Out  string     `json:"out"`
 	// Rows are the Mods that go with the one asked about: each can be put back. Family is one
 	// row for the other parts of the same Mod.
 	Rows   []PerfWithoutRow `json:"rows"`
@@ -22,13 +26,20 @@ type PerfWithoutView struct {
 	Notes []string `json:"notes,omitempty"`
 }
 
+// PerfModPic is a Mod as its preview picture: Lib is its copy in the library.
+type PerfModPic struct {
+	Name string `json:"name"`
+	Lib  string `json:"lib"`
+}
+
 // PerfWithoutRow is a tick: on, B runs without IDs.
 type PerfWithoutRow struct {
-	IDs  []string `json:"ids"`
-	Name string   `json:"name"`
-	Note string   `json:"note"`
-	Tip  string   `json:"tip,omitempty"`
-	On   bool     `json:"on"`
+	IDs  []string     `json:"ids"`
+	Mods []PerfModPic `json:"mods"`
+	Name string       `json:"name"`
+	Note string       `json:"note"`
+	Tip  string       `json:"tip,omitempty"`
+	On   bool         `json:"on"`
 	// Named: the spec names them in Without; otherwise they go because they need it.
 	Named bool `json:"named,omitempty"`
 }
@@ -61,7 +72,9 @@ func PerfWithoutOf(a *app.App, spec app.PerfSpec, from *app.PerfReport) (*PerfWi
 	if len(w.Asked) == 0 {
 		return v, nil
 	}
-	v.Label = perfWithoutName([]string{w.Asked[0].Name})
+	pic := func(m app.PerfWithoutMod) PerfModPic { return PerfModPic{m.Name, m.Lib} }
+	v.Ask, v.Mod = Tf("How much faster without %s?", w.Asked[0].Name), pic(w.Asked[0])
+	v.With, v.Out = Plural(w.Listed, "Mod"), Plural(w.Listed-len(w.OutIDs()), "Mod")
 	family := map[string]bool{}
 	if len(w.Family) > 0 {
 		f := &PerfWithoutRow{Note: T("Parts of the same Mod"), Named: true, On: true}
@@ -69,17 +82,18 @@ func PerfWithoutOf(a *app.App, spec app.PerfSpec, from *app.PerfReport) (*PerfWi
 		for _, m := range w.Family {
 			family[m.ID] = true
 			f.IDs, all, f.On = append(f.IDs, m.ID), append(all, m.Name), f.On && m.Out
+			f.Mods = append(f.Mods, pic(m))
 		}
 		f.Name, f.Tip = perfFew(all), strings.Join(all, "\n")
 		v.Family = f
 	}
 	for _, m := range w.Asked[1:] {
 		if !family[m.ID] {
-			v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Name: m.Name, On: true, Named: true})
+			v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Mods: []PerfModPic{pic(m)}, Name: m.Name, On: true, Named: true})
 		}
 	}
 	for _, m := range w.Needs {
-		v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Name: m.Name, Note: T("Needs it"), On: m.Out})
+		v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Mods: []PerfModPic{pic(m)}, Name: m.Name, Note: T("Needs it"), On: m.Out})
 	}
 	return v, nil
 }
