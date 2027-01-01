@@ -2850,11 +2850,11 @@
    "t": " new error"
   }
  ],
- "Starts the game %d times, on a copy of the save": [
+ "%d game launches · Uses a copy of the save": [
   {
    "a": 0,
-   "f": " times",
-   "t": " time"
+   "f": " game launches",
+   "t": " game launch"
   }
  ],
  "%d reports deleted": [
@@ -2864,11 +2864,32 @@
    "t": " report"
   }
  ],
- "%d runs to go": [
+ "%d runs left": [
   {
    "a": 0,
    "f": " runs",
    "t": " run"
+  }
+ ],
+ "%d dependent Mods kept": [
+  {
+   "a": 0,
+   "f": " dependent Mods",
+   "t": " dependent Mod"
+  }
+ ],
+ "%d dependent Mods also disabled": [
+  {
+   "a": 0,
+   "f": " dependent Mods",
+   "t": " dependent Mod"
+  }
+ ],
+ "%d error types only without it. The save may depend on it.": [
+  {
+   "a": 0,
+   "f": " error types",
+   "t": " error type"
   }
  ],
  "%d kinds of error": [

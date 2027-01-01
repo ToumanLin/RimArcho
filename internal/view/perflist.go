@@ -94,7 +94,7 @@ func perfRow(a *app.App, s app.PerfSummary, top float64) PerfRow {
 		if r.Bars[0].Frac > 0 {
 			r.Result = Tf("%s ticks/s", perfNum(s.Sides[0].TPS))
 		} else {
-			r.Result = T("Nothing measured")
+			r.Result = T("No measurement")
 		}
 	}
 	if s.Done < s.Asked {
@@ -124,6 +124,8 @@ func perfWhat(s app.PerfSummary) string {
 		return a.Plan + " / " + b.Plan
 	case a.Save != b.Save:
 		return a.Save + " / " + b.Save
+	case len(s.Without) > 0:
+		return perfWithoutName(s.Without)
 	}
 	if s.Changed {
 		return T("Mods or their versions")
@@ -141,25 +143,25 @@ func perfResult(c app.PerfChange) (text, level string) {
 	case "same":
 		return T("No difference found"), "ok"
 	case "unsure":
-		return T("One run cannot tell"), ""
+		return T("Not enough runs"), ""
 	case "target":
 		return T("Not comparable"), ""
 	}
-	return T("Nothing measured"), "warn"
+	return T("No measurement"), "warn"
 }
 
 func perfTrendText(verdict string) (text, level string) {
 	switch verdict {
 	case "down":
-		return T("Slower and slower"), "warn"
+		return T("Getting slower"), "warn"
 	case "up":
-		return T("Faster and faster"), "ok"
+		return T("Getting faster"), "ok"
 	case "same":
-		return T("No steady change"), "ok"
+		return T("No clear trend"), "ok"
 	case "unsure":
-		return T("Too few runs to tell"), ""
+		return T("Not enough runs"), ""
 	}
-	return T("Nothing measured"), "warn"
+	return T("No measurement"), "warn"
 }
 
 // PerfPage is one report as its page: One, Compare or Growth by its kind. Ref opens it again
@@ -206,6 +208,8 @@ type PerfCompareView struct {
 	Mods   []PerfModPair   `json:"mods,omitempty"`
 	More   int             `json:"more,omitempty"` // timed Mods not in Mods
 	Errors []PerfErrorItem `json:"errors,omitempty"`
+	// Cost: what the Mods B leaves out were charged, and what leaving them out saved.
+	Cost []PerfCostBar `json:"cost,omitempty"`
 }
 
 // PerfSideView names a side: Label what it has of its own, Facts everything it ran with.
@@ -282,6 +286,9 @@ func PerfPageOf(a *app.App, st *app.LoadoutState, r *app.PerfReport, ref string)
 	p.fill(a, r, names, mod)
 	if r.ID != "" && !r.Opened {
 		p.Again = perfAgain(r)
+		if p.One != nil && len(r.Sides[0].Without) == 0 {
+			perfCanLeave(p.One.Mods, r.Sides[0])
+		}
 	}
 	return p
 }
@@ -289,7 +296,15 @@ func PerfPageOf(a *app.App, st *app.LoadoutState, r *app.PerfReport, ref string)
 // perfAgain is the setup of r, with its Game Configs, lists and saves by name.
 func perfAgain(r *app.PerfReport) *app.PerfSpec {
 	side := func(s app.PerfSide) app.PerfSideSpec {
-		return app.PerfSideSpec{Env: s.Env, Plan: "plan:" + s.Plan, Save: s.Save}
+		spec := app.PerfSideSpec{Env: s.Env, Plan: "plan:" + s.Plan, Save: s.Save, Keep: s.Keep}
+		for _, m := range s.Without {
+			spec.Without = append(spec.Without, m.ID)
+		}
+		return spec
+	}
+	if r.Kind == app.PerfSingle && len(r.Sides[0].Without) > 0 { // side B alone: its list exists only beside A's
+		b := side(r.Sides[0])
+		return &app.PerfSpec{Kind: app.PerfCompare, A: app.PerfSideSpec{Env: b.Env, Plan: b.Plan, Save: b.Save}, B: b, Times: max(r.Times, 1), Deep: r.Deep}
 	}
 	spec := &app.PerfSpec{Kind: r.Kind, A: side(r.Sides[0]), Times: max(r.Times, 1), Deep: r.Deep}
 	switch r.Kind {
@@ -374,6 +389,9 @@ func perfSideFacts(a *app.App, s app.PerfSide) []LagFact {
 		save = joinFacts(save, perfWhen(a, s.SavedAt))
 	}
 	plan := s.Plan
+	if len(s.Without) > 0 {
+		plan = joinFacts(plan, perfWithoutName(perfModNames(s.Without, nil)))
+	}
 	if n := len(s.Mods); n > 0 {
 		plan = joinFacts(plan, Plural(n, "Mod"))
 	}
@@ -392,6 +410,9 @@ func perfSideLabel(r *app.PerfReport, i int) string {
 	}
 	if s.Save != o.Save || r.Apart && len(parts) == 0 {
 		parts = append(parts, s.Save)
+	}
+	if len(s.Without) > 0 {
+		parts = append(parts, perfWithoutName(perfModNames(s.Without, nil)))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -491,7 +512,7 @@ func perfModPair(m app.PerfModChange, names map[string]string, top float64) Perf
 	case "down":
 		p.Level = "ok"
 	case "unsure":
-		tip = append(tip, T("One run cannot tell"))
+		tip = append(tip, T("Not enough runs"))
 	default:
 		tip = append(tip, T("No difference found"))
 	}
@@ -514,27 +535,36 @@ func perfRunsNote(c app.PerfChange, apart bool) string {
 	return n
 }
 
-func perfCompareFindings(r *app.PerfReport, c *app.PerfComparison, v *PerfCompareView, names map[string]string) []PerfFinding {
-	var out []PerfFinding
-	s3, s1 := c.Speed(app.PerfSpeed3), c.Speed(app.PerfSpeed1)
-	note := perfRunsNote(s3, r.Apart)
+// perfSpeed3Finding is a comparison's first sentence.
+func perfSpeed3Finding(s3 app.PerfChange, note string) PerfFinding {
 	switch s3.Verdict {
 	case "up":
-		out = append(out, PerfFinding{"ok", Tf("B is %s faster at speed 3", pctText(s3.Change)), note})
+		return PerfFinding{"ok", Tf("B is %s faster at speed 3", pctText(s3.Change)), note}
 	case "down":
-		out = append(out, PerfFinding{"bad", Tf("B is %s slower at speed 3", pctText(-s3.Change)), note})
+		return PerfFinding{"bad", Tf("B is %s slower at speed 3", pctText(-s3.Change)), note}
 	case "same":
-		out = append(out, PerfFinding{"ok", T("No difference found at speed 3"), note})
+		return PerfFinding{"ok", T("No difference found at speed 3"), note}
 	case "unsure":
 		this := Tf("This time B was %s faster", pctText(s3.Change))
 		if s3.Change < 0 {
 			this = Tf("This time B was %s slower", pctText(-s3.Change))
 		}
-		out = append(out, PerfFinding{"info", T("With one run on a side, a change cannot be told from noise"), joinFacts(this, note)})
+		return PerfFinding{"info", T("With one run on a side, a change cannot be told from noise"), joinFacts(this, note)}
 	case "target":
-		out = append(out, PerfFinding{"info", T("The game aimed at another speed on each side, so the speeds do not compare"), Tf("A %s, B %s ticks/s", perfNums(s3.A), perfNums(s3.B))})
-	default:
-		out = append(out, PerfFinding{"warn", T("One side has no finished run, so there is nothing to compare"), ""})
+		return PerfFinding{"info", T("The game aimed at another speed on each side, so the speeds do not compare"), Tf("A %s, B %s ticks/s", perfNums(s3.A), perfNums(s3.B))}
+	}
+	return PerfFinding{"warn", T("One side has no finished run, so there is nothing to compare"), ""}
+}
+
+func perfCompareFindings(r *app.PerfReport, c *app.PerfComparison, v *PerfCompareView, names map[string]string) []PerfFinding {
+	var out []PerfFinding
+	s3, s1 := c.Speed(app.PerfSpeed3), c.Speed(app.PerfSpeed1)
+	note := perfRunsNote(s3, r.Apart)
+	if c.Without != nil {
+		out, v.Cost = perfWithoutFindings(c, names, note)
+	}
+	if len(out) == 0 {
+		out = append(out, perfSpeed3Finding(s3, note))
 	}
 	switch s1.Verdict {
 	case "up":
@@ -550,14 +580,16 @@ func perfCompareFindings(r *app.PerfReport, c *app.PerfComparison, v *PerfCompar
 		}
 		return ""
 	}
-	if n := c.NewErrors(1); n > 0 {
+	if n := c.NewErrors(1); n > 0 && c.Without != nil {
+		out = append(out, PerfFinding{"info", Tf("%d error types only without it. The save may depend on it.", n), joinFacts(T("original save unchanged"), first(1))})
+	} else if n > 0 {
 		out = append(out, PerfFinding{"bad", Tf("Only B has %d kinds of error", n), first(1)})
 	}
 	if n := c.NewErrors(0); n > 0 {
 		out = append(out, PerfFinding{"ok", Tf("Only A has %d kinds of error", n), first(0)})
 	}
 	for _, m := range c.Mods {
-		if m.Verdict != "up" && m.Verdict != "down" {
+		if m.Verdict != "up" && m.Verdict != "down" || c.Without != nil && !m.InB { // left out on purpose: no finding
 			continue
 		}
 		p := perfModPair(m, names, 0)
@@ -568,7 +600,7 @@ func perfCompareFindings(r *app.PerfReport, c *app.PerfComparison, v *PerfCompar
 		out = append(out, f)
 		break
 	}
-	if f := perfDiffFinding(c.Diff); f.Text != "" {
+	if f := perfDiffFinding(c.Diff); f.Text != "" && c.Without == nil {
 		out = append(out, f)
 	}
 	return out

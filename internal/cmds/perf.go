@@ -1,6 +1,7 @@
 package cmds
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"os"
@@ -31,6 +32,8 @@ func init() {
 			{Name: "plan-b", Value: "<plan>", Help: "side B's list"},
 			{Name: "save-b", Value: "<save>", Help: "side B's save"},
 			{Name: "env-b", Value: "<name>", Help: "side B's Game Config"},
+			{Name: "without", Value: "<packageId>", Multi: true, Help: "side B is the list without this Mod and the Mods that need it; the list itself is not changed"},
+			{Name: "keep", Value: "<packageId>", Multi: true, Help: "with --without: leave this Mod in although it needs one that is left out"},
 			{Name: "times", Value: "<n>", Help: "runs a side (default 1; 3 or 5 can tell a change from noise)"},
 			{Name: "deep", Help: "also time every Mod's Harmony patches and own methods (about a minute and a half more a run)"},
 			{Name: "name", Value: "<name>", Help: "the report's name"},
@@ -56,8 +59,8 @@ func init() {
 // perfSpec is the setup the words of `perf run` name.
 func perfSpec(args *Args) (app.PerfSpec, error) {
 	s := app.PerfSpec{Kind: app.PerfSingle, A: app.PerfSideSpec{Env: args.Str("env"), Plan: args.Str("plan"), Save: args.Pos[0]},
-		B: app.PerfSideSpec{Env: args.Str("env-b"), Plan: args.Str("plan-b"), Save: args.Str("save-b")}, Deep: args.Bool("deep"), Name: args.Str("name")}
-	two := args.Bool("compare") || s.B != (app.PerfSideSpec{})
+		B: app.PerfSideSpec{Env: args.Str("env-b"), Plan: args.Str("plan-b"), Save: args.Str("save-b"), Without: args.List("without"), Keep: args.List("keep")}, Deep: args.Bool("deep"), Name: args.Str("name")}
+	two := args.Bool("compare") || !s.B.IsZero()
 	switch {
 	case two && len(args.Pos) > 1:
 		return s, &UsageError{Msg: "a comparison has one save (and --save-b); several saves are a growth report"}
@@ -88,7 +91,7 @@ func perfRunCmd(c *Ctx, args *Args) (*render.Doc, error) {
 	if args.Bool("estimate") {
 		d, root := render.New("performance run: " + render.Plural(runs, "run"))
 		root.KV("time", perfAbout(total))
-		return d, nil
+		return d, c.perfWithoutDoc(root, spec)
 	}
 	h := app.PerfHooks{Progress: c.progressCtx()}
 	if args.Bool("timeout") {
@@ -108,6 +111,42 @@ func perfRunCmd(c *Ctx, args *Args) (*render.Doc, error) {
 		return perfJSON(r)
 	}
 	return perfDocOf(c, r, r.ID), nil
+}
+
+// perfWithoutDoc says which Mods side B leaves out, and which other parts of them stay.
+func (c *Ctx) perfWithoutDoc(root *render.Node, spec app.PerfSpec) error {
+	if len(spec.B.Without) == 0 {
+		return nil
+	}
+	side := spec.B
+	side.Env, side.Plan = cmp.Or(side.Env, spec.A.Env), cmp.Or(side.Plan, spec.A.Plan)
+	w, err := c.App.PerfWithoutOf(side)
+	if err != nil {
+		return err
+	}
+	n := root.Section("B runs without")
+	for _, m := range w.Asked {
+		n.Add(m.ID + " " + m.Name)
+	}
+	for _, m := range w.Needs {
+		if m.Out {
+			n.Add(m.ID + " " + m.Name + "  needs it (--keep " + m.ID + " leaves it in)")
+		}
+	}
+	for _, id := range w.Gone {
+		n.Add(id + "  is not in the list")
+	}
+	var f *render.Node
+	for _, m := range w.Family {
+		if m.Out {
+			continue
+		}
+		if f == nil {
+			f = root.Section("other parts of the same Mod, which stay in B (--without takes one out)")
+		}
+		f.Add(m.ID + " " + m.Name)
+	}
+	return nil
 }
 
 func perfAbout(d time.Duration) string {
@@ -247,6 +286,9 @@ func perfSideWord(r *app.PerfReport, i int) string {
 
 func perfCompareDoc(root *render.Node, r *app.PerfReport) {
 	c := app.ComparePerf(r)
+	if w := c.Without; w != nil {
+		perfWithoutResultDoc(root, c)
+	}
 	n := root.Section("result")
 	for _, s := range []struct{ speed, label string }{{app.PerfSpeed3, "speed 3"}, {app.PerfSpeed1, "speed 1"}} {
 		ch := c.Speed(s.speed)
@@ -294,6 +336,34 @@ func perfCompareDoc(root *render.Node, r *app.PerfReport) {
 		}
 	}
 	d.Truncate(20, "--json")
+}
+
+// perfWithoutResultDoc answers the question of a comparison without a Mod first: what it
+// really cost beside what it was charged.
+func perfWithoutResultDoc(root *render.Node, c *app.PerfComparison) {
+	w, ch := c.Without, c.Speed(app.PerfSpeed3)
+	names := func(l []app.PerfListMod) string {
+		var out []string
+		for _, m := range l {
+			out = append(out, cmp.Or(m.Name, m.ID))
+		}
+		return strings.Join(out, ", ")
+	}
+	said := perfVerdictText(ch)
+	if ch.Verdict == "up" || ch.Verdict == "down" {
+		said = fmt.Sprintf("%+.0f ticks/s, %+.2f ms a tick at speed 3 (the runs do not overlap)", w.TPS, -w.SavedMs)
+	}
+	n := root.Section("without " + names(w.Mods))
+	n.KV("measured", said)
+	if w.Charged {
+		n.KV("charged to it", fmt.Sprintf("%.1f%% of the main thread's time, %.2f ms a tick (this includes work it does for the game)", 100*w.Share, w.ChargedMs))
+	}
+	if len(w.Also) > 0 {
+		n.KV("also left out, as they need it", names(w.Also))
+	}
+	if len(w.Kept) > 0 {
+		n.KV("left in although they need it", names(w.Kept))
+	}
 }
 
 func orDash(s string) string {

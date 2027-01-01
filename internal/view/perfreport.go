@@ -33,6 +33,9 @@ type PerfReport struct {
 	ModCount    int          `json:"modCount,omitempty"`
 	Others      int          `json:"others,omitempty"`
 	OthersShare float64      `json:"othersShare,omitempty"`
+	// ModsNote says once what a Mod's share includes; ModsTip the rest.
+	ModsNote string `json:"modsNote,omitempty"`
+	ModsTip  string `json:"modsTip,omitempty"`
 	// Facts: the analysis itself (Mods in the list, methods timed, load time, peak memory).
 	Facts []LagFact `json:"facts,omitempty"`
 	// Steam: the Mods that asked for Steam in vain (LagView.Steam).
@@ -135,6 +138,8 @@ type PerfModRow struct {
 	PerCallUs float64 `json:"perCallUs"`
 	Top       string  `json:"top,omitempty"`
 	Tip       string  `json:"tip"`
+	// CanLeave: the list can be compared with itself without this Mod.
+	CanLeave bool `json:"canLeave,omitempty"`
 	// Spikes (record v2): frames in which one of its methods ran over 1 ms and 5 times its
 	// usual; MaxMs its slowest run in one frame. HasSpikes false before v2.
 	HasSpikes bool    `json:"hasSpikes,omitempty"`
@@ -227,6 +232,7 @@ func perfRunView(a *app.App, last, prev *app.LagResult, names map[string]string,
 	if c := p.Cost; c != nil && c.TotalMs > 0 {
 		r.Split = perfSplit(c)
 		r.ModCount = c.ModCount
+		r.ModsNote, r.ModsTip = T("Shares include game code run by the Mod"), perfShareTip()
 		shown := 0.0
 		for i, m := range c.Mods {
 			// the costliest, then any Mod that spikes often however little time it takes

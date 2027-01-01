@@ -454,7 +454,10 @@ func (d *Dependents) missing(off map[string]bool) map[string][]string {
 }
 
 // Of is DependentsOf(ids) for this state.
-func (d *Dependents) Of(ids []string) []*store.Mod {
+func (d *Dependents) Of(ids []string) []*store.Mod { return d.OfBut(ids, nil) }
+
+// OfBut is Of with the instances in keep left enabled, whatever they then lack.
+func (d *Dependents) OfBut(ids []string, keep map[string]bool) []*store.Mod {
 	off := map[string]bool{}
 	for _, id := range ids {
 		off[id] = true
@@ -463,7 +466,7 @@ func (d *Dependents) Of(ids []string) []*store.Mod {
 	for {
 		now, more := d.missing(off), false
 		for _, m := range d.active {
-			if off[m.ID] {
+			if off[m.ID] || keep[m.ID] {
 				continue
 			}
 			for _, p := range now[m.ID] {

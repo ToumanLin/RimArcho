@@ -59,10 +59,15 @@ func perfText(p *PerfPage, r *app.PerfReport) string {
 	line(p.Name)
 	line(T("RimWorld performance report") + ", " + p.Lead + " (RimArcho)")
 	line("")
-	for _, f := range p.allFindings() {
+	for i, f := range p.allFindings() {
 		line("- " + f.Text)
 		if f.Note != "" {
 			line("  " + f.Note)
+		}
+		if i == 0 && p.Compare != nil {
+			for _, x := range p.Compare.Cost {
+				line("  " + x.Label + ": " + x.Text)
+			}
 		}
 	}
 	head := func(s string) { line(""); line(s) }
@@ -80,13 +85,13 @@ func perfText(p *PerfPage, r *app.PerfReport) string {
 			line("  " + s.Tip + ": " + s.Result)
 		}
 		if len(c.Mods) > 0 {
-			head(T("Mods whose time changed most") + " (" + T("ms per tick") + "):")
+			head(T("Largest Mod changes") + " (" + T("ms per tick") + "):")
 			for _, m := range c.Mods {
 				line("  " + m.Delta + "  " + strings.ReplaceAll(m.Tip, "\n", "; "))
 			}
 		}
 		if len(c.Errors) > 0 {
-			head(T("Errors only one side has") + ":")
+			head(T("One-sided errors") + ":")
 			for _, e := range c.Errors {
 				line("  " + e.Tag + "  " + joinFacts(e.Mods, e.Text, "("+e.Runs+")"))
 			}
@@ -117,6 +122,9 @@ func perfOneText(o *PerfReport, line, head func(string)) {
 		head(T("Main thread time") + ":")
 		for _, s := range o.Split {
 			line("  " + s.Tip)
+		}
+		if len(o.Mods) > 0 {
+			line("  " + o.ModsTip)
 		}
 		for _, m := range o.Mods {
 			line("  " + strings.ReplaceAll(m.Tip, "\n", "; "))
@@ -190,8 +198,8 @@ type perfDocPoint struct {
 func perfHTML(p *PerfPage) ([]byte, error) {
 	d := perfDoc{PerfPage: p, Findings: p.allFindings(), T: map[string]string{
 		"lang": Lang(), "report": T("RimWorld performance report"), "speed": T("Speed reached"), "ticks": T("ticks/s"), "fps": T("fps"),
-		"speeds": T("Speed"), "dot": T("ticks/s, a dot for each run"), "mods": T("Mods whose time changed most"), "tick": T("ms per tick"),
-		"time": T("Main thread time"), "share": T("Share of time"), "errors": T("Errors only one side has"), "speed3": T("Speed 3"),
+		"speeds": T("Speed"), "dot": T("ticks/s · 1 dot per run"), "mods": T("Largest Mod changes"), "tick": T("ms per tick"),
+		"time": T("Main thread time"), "share": T("Share of time"), "errors": T("One-sided errors"), "speed3": T("Speed 3"),
 		"private": T("No user name, file paths or save contents are in this file."),
 	}}
 	n := len(p.Growth)
@@ -242,7 +250,7 @@ main{max-width:920px;margin:0 auto;padding:28px 16px}h1{font-size:22px;margin:0;
 svg{width:100%;height:auto}svg text{font-size:12px;fill:var(--fg)}svg .m{fill:var(--muted)}
 </style></head><body><main>
 <h1>{{.Name}}</h1><div class="m">{{.T.report}} · {{.Lead}}</div>
-<section class="c">{{range .Findings}}<div class="f"><i class="{{.Level}}">{{mark .Level}}</i><div>{{.Text}}{{if .Note}}<small>{{.Note}}</small>{{end}}</div></div>{{end}}</section>
+<section class="c">{{range .Findings}}<div class="f"><i class="{{.Level}}">{{mark .Level}}</i><div>{{.Text}}{{if .Note}}<small>{{.Note}}</small>{{end}}</div></div>{{end}}{{with .Compare}}{{range .Cost}}<div class="r" title="{{.Tip}}"><div>{{.Label}}</div><div><span class="w{{if .B}} b{{end}}" style="width:{{pct .Frac}}"></span></div><div>{{.Text}}</div></div>{{end}}{{end}}</section>
 {{with .Compare}}
 <section class="c s">{{range $i, $s := $.Sides}}<div><div class="k"><span><b{{if $i}} class="b"{{end}}></b>{{if $i}}B{{else}}A{{end}} {{$s.Label}}</span></div>{{range $s.Facts}}<div><small>{{.K}}</small> {{.V}}</div>{{end}}</div>{{end}}</section>
 <section class="c"><h2>{{$.T.speeds}}<small>{{$.T.dot}}</small></h2>{{range .Speeds}}<div class="r" title="{{.Tip}}"><div>{{.Label}}<br><small>{{.Tip}}</small></div><div class="d">{{range .A}}<b style="left:{{pct .At}}" title="{{.Tip}}"></b>{{end}}{{range .B}}<b class="b" style="left:{{pct .At}}" title="{{.Tip}}"></b>{{end}}</div><div class="{{.Level}}">{{.Result}}</div></div>{{end}}</section>
@@ -252,7 +260,7 @@ svg{width:100%;height:auto}svg text{font-size:12px;fill:var(--fg)}svg .m{fill:va
 {{if .Line}}<section class="c"><h2>{{.T.speed3}}<small>{{.T.ticks}}</small></h2><svg viewBox="0 0 720 190" role="img"><path d="{{.Path}}" fill="none" stroke="var(--b)" stroke-width="2"/>{{range .Line}}{{if .TPS}}<circle cx="{{.X}}" cy="{{.Y}}" r="5" fill="var(--b)"><title>{{.Tip}}</title></circle><text x="{{.X}}" y="{{.LabelY}}" text-anchor="middle">{{num .TPS}}</text>{{end}}<text class="m" x="{{.X}}" y="182" text-anchor="middle">{{.Label}}</text>{{end}}</svg></section>{{end}}
 {{with .One}}
 <section class="c"><h2>{{$.T.speed}}</h2><div class="s">{{range .Stages}}<div title="{{.Tip}}"><small>{{.Label}}</small><div class="big">{{if eq .Key "paused"}}{{num .FPS}} <small>{{$.T.fps}}</small>{{else}}{{num .TPS}} <small>{{if .Target}}/ {{num .Target}} {{end}}{{$.T.ticks}}</small>{{end}}</div><span class="w b" style="width:{{pct .Frac}}"></span></div>{{end}}</div><p class="m">{{range .Facts}}{{.K}} {{.V}} &nbsp; {{end}}</p></section>
-{{if .Mods}}<section class="c"><h2>{{$.T.time}}<small>{{$.T.share}}</small></h2>{{range .Split}}<div><small>{{.Tip}}</small></div>{{end}}{{range .Mods}}<div class="r" title="{{.Tip}}"><div>{{.Name}}</div><div><span class="w b" style="width:{{pct .Share}}"></span></div><div>{{text .Share}}</div></div>{{end}}</section>{{end}}
+{{if .Mods}}<section class="c"><h2>{{$.T.time}}<small>{{$.T.share}}</small></h2>{{range .Split}}<div><small>{{.Tip}}</small></div>{{end}}<p class="m">{{.ModsTip}}</p>{{range .Mods}}<div class="r" title="{{.Tip}}"><div>{{.Name}}</div><div><span class="w b" style="width:{{pct .Share}}"></span></div><div>{{text .Share}}</div></div>{{end}}</section>{{end}}
 {{end}}
 <p class="m">{{.T.private}}</p>
 </main></body></html>

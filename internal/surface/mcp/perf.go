@@ -20,6 +20,8 @@ type PerfIn struct {
 	Saves          StrList `json:"saves,omitempty" jsonschema:"run: the save; several for a colony over time"`
 	Plan           string  `json:"plan,omitempty" jsonschema:"run: the plan (default current)"`
 	PlanB          string  `json:"plan_b,omitempty" jsonschema:"run: side B's plan"`
+	Without        StrList `json:"without,omitempty" jsonschema:"run: packageIds B leaves out, with what needs them"`
+	Keep           StrList `json:"keep,omitempty" jsonschema:"run: but not these"`
 	SaveB          string  `json:"save_b,omitempty" jsonschema:"run: side B's save"`
 	EnvB           string  `json:"env_b,omitempty" jsonschema:"run: side B's Game Config"`
 	Times          int     `json:"times,omitempty" jsonschema:"run: runs a side (default 1; 3 to tell a change from noise)"`
@@ -84,6 +86,12 @@ func perfRunArgv(in PerfIn) []string {
 		b.pos(s)
 	}
 	b.str("plan", in.Plan).str("plan-b", in.PlanB).str("save-b", in.SaveB).str("env-b", in.EnvB).str("name", in.Name).flag("deep", in.Deep)
+	for _, id := range in.Without {
+		b.str("without", id)
+	}
+	for _, id := range in.Keep {
+		b.str("keep", id)
+	}
 	if in.Times > 0 {
 		b.str("times", fmt.Sprint(in.Times))
 	}

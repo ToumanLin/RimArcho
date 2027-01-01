@@ -50,9 +50,9 @@ test("the list opens a report, and offers only what fits the ticked ones", async
   const tick = (i) => { const b = at()[i].querySelector("input"); b.checked = !b.checked; b.onchange(); };
   assert.equal(p.query(".perf-bar").hidden, true);
   tick(0); tick(1);
-  assert.ok(!p.named("Put side by side"), "a comparison has two sides already");
+  assert.ok(!p.named("Compare"), "a comparison has two sides already");
   tick(0); tick(2);
-  p.press("Put side by side");
+  p.press("Compare");
   assert.equal(p.went.at(-1), "perf:s1+s2", "the older one is A");
   await p.press("Delete");
   await flush();
@@ -73,7 +73,7 @@ test("an empty list and a failed run say so", async () => {
   await p.report.open("");
   assert.ok(p.screen.textContent.includes("No reports yet"));
   assert.ok(p.screen.textContent.includes("Colony: the game crashed"));
-  assert.ok(p.named("Run a test"));
+  assert.ok(p.named("New test"));
 });
 
 test("a single report shows its own charts, a comparison both sides, a growth report its saves", async () => {
@@ -82,7 +82,7 @@ test("a single report shows its own charts, a comparison both sides, a growth re
     { key: "3x", label: "Speed 3", tps: 150, fps: 58, target: 0, frac: 0, level: "info", tip: "", p50Ms: 17, p95Ms: 18, p99Ms: 19, maxMs: 21 },
   ];
   const compare = { a: { label: "Main", facts: [{ k: "List", v: "Main" }, { k: "Save", v: "C" }] }, b: { label: "Light", facts: [{ k: "List", v: "Light" }, { k: "Save", v: "C" }] },
-    speeds: [{ label: "Speed 3", a: [{ at: 1, tip: "A" }], b: [{ at: 0.5, tip: "B" }], result: "One run cannot tell", tip: "t" }] };
+    speeds: [{ label: "Speed 3", a: [{ at: 1, tip: "A" }], b: [{ at: 0.5, tip: "B" }], result: "Not enough runs", tip: "t" }] };
   const docs = {
     one: { ref: "one", id: "one", kind: "single", name: "Colony", lead: "today", one: { stages, steam: "X asked for Steam" }, findings: [{ level: "warn", text: "1 run failed", note: "crash" }], again: { kind: "single" } },
     cmp: { ref: "cmp", id: "cmp", kind: "compare", name: "lists", findings: [{ level: "info", text: "cannot tell" }], compare, runs: [{ tag: "A", side: 0, tip: "" }, { tag: "B", side: 1, tip: "crash", failed: true }] },
@@ -97,12 +97,12 @@ test("a single report shows its own charts, a comparison both sides, a growth re
   assert.equal(unknown.querySelector(".perf-meter"), null);
   assert.equal(unknown.querySelector(".perf-tile-foot").textContent, "58 frames per second");
   assert.ok(p.query(".perf-findings").textContent.includes("X asked for Steam") && p.query(".perf-findings").textContent.includes("1 run failed"));
-  assert.ok(p.named("Rename") && p.named("Change and run again"));
+  assert.ok(p.named("Rename") && p.named("Edit and rerun"));
   assert.equal(p.S.perfCrumb, "Colony");
 
   await p.report.open("cmp");
   assert.deepEqual(p.screen.querySelectorAll(".track i").map((x) => [x.className, x.style.left]), [["a", "100%"], ["b", "50%"]]);
-  assert.ok(p.query(".perf-pairs").textContent.includes("not timed on both sides"));
+  assert.ok(p.query(".perf-pairs").textContent.includes("missing on one side"));
   assert.equal(p.screen.querySelectorAll(".failed").length, 1);
   const links = () => p.screen.querySelectorAll(".need-away");
   links()[1].onclick();
@@ -142,24 +142,32 @@ test("the setup asks for what was chosen: one run, two sides in turn, several sa
   assert.equal(p.query(".perf-about").textContent, "About 42 min");
   const kind = (i) => p.screen.querySelectorAll(".perf-kind")[i].onclick();
   kind(1);
-  assert.equal(p.screen.querySelectorAll(".perf-order .perf-tag").map((t) => t.textContent).join(""), "ABBAAB");
-  const same = p.screen.querySelectorAll(".perf-pick.same");
-  assert.equal(same.length, 3, "side B starts as side A");
-  same[1].onclick();
+  const B = () => JSON.parse(JSON.stringify(asked.at(-1).b)), side = (x) => p.screen.querySelectorAll(".perf-side." + x + " .perf-choose");
+  await flush();
+  assert.deepEqual(B(), { env: "", plan: "plan:Light", save: "" }, "the lists differ, and only they");
+  assert.deepEqual([side("a").length, side("b").length, p.screen.querySelectorAll(".perf-same .perf-choose").length], [1, 1, 2]);
+  // side B's list taken for A: the two change places
+  side("a")[0].onclick();
   choose("Light");
   await flush();
-  assert.deepEqual(JSON.parse(JSON.stringify(asked.at(-1).b)), { env: "", plan: "plan:Light", save: "" });
-  // another Game Config: side A's list is named, or it would be that one's current list
-  p.screen.querySelectorAll(".perf-pick").find((b) => b.textContent === "Light").onclick();
-  choose("Same as A");
-  p.screen.querySelectorAll(".perf-pick.same")[2].onclick();
-  choose("two");
+  assert.deepEqual([asked.at(-1).a.plan, B().plan], ["plan:Light", "plan:Main"]);
+  await p.press("Save file");
   await flush();
-  assert.equal(asked.at(-1).b.plan, "plan:Main");
+  assert.deepEqual(B(), { env: "", plan: "", save: "C:/s2.rws" }, "one thing differs at a time");
+  // another Game Config: side A's list is named, or it would be that one's current list
+  await p.press("Game Config");
+  await flush();
+  assert.deepEqual(B(), { env: "two", plan: "plan:Light", save: "" });
+  await p.press("All");
+  assert.equal(side("b").length, 3);
+  side("b")[1].onclick();
+  choose("s1");
+  await flush();
+  assert.deepEqual(B(), { env: "two", plan: "plan:Light", save: "C:/s1.rws" });
   kind(2);
   await flush();
   assert.deepEqual([asked.at(-1).times, ...asked.at(-1).saves], [1, "C:/s1.rws", "C:/s2.rws", "C:/s3.rws"], "oldest first");
-  await p.press("Start the test");
+  await p.press("Start test");
   assert.equal(asked.at(-1)[0], "start");
   assert.equal(p.went.at(-1), "perf:run");
   assert.equal(p.S.busy.lag, true);
@@ -171,7 +179,7 @@ test("a setup to run again falls back where its list or save is gone", async () 
     PerfPage: async () => ({ ref: "r", id: "r", kind: "compare", name: "r", again: { kind: "compare", a: { env: "main", plan: "plan:Gone", save: "s2" }, b: { env: "main", plan: "plan:Light", save: "s1" }, times: 5, deep: false },
       compare: { a: { label: "", facts: [] }, b: { label: "", facts: [] }, speeds: [] } }) });
   await p.report.open("r");
-  p.press("Change and run again");
+  p.press("Edit and rerun");
   assert.equal(p.went.at(-1), "perf:setup");
   await p.report.open("setup");
   await flush();
@@ -196,4 +204,51 @@ test("the running page shows the order and every finished run, and gives way to 
   assert.equal(p.went.at(-1), "perf:kept", "the finished runs of a stopped one are kept");
   p.report.ended({ error: "no game", id: "" });
   assert.equal(p.went.at(-1), "performance");
+});
+
+test("a Mod's row opens the comparison without it, filled in, and its ticks change side B", async () => {
+  const asked = [], outs = [], menus = [];
+  const mods = [{ id: "s.a", name: "Part A", share: 0.08, patchPart: 1, tip: "", canLeave: true }, { id: "m", name: "Archo Monitor", share: 0.01, patchPart: 0, tip: "" }];
+  const mod = (name) => ({ name, lib: "" });
+  let out = { ask: "Faster without Part A?", mod: mod("Part A"), with: "9 Mods", out: "7 Mods", rows: [{ ids: ["f.more"], mods: [mod("More")], name: "More", note: "Requires this Mod", on: true }], family: { ids: ["s.b", "s.c"], mods: [mod("Part B"), mod("Part C")], name: "Part B, Part C", note: "", on: false, named: true }, notes: ["The list has changed"] };
+  const p = await pages({ PerfSetup: async () => setup(), PerfEstimate: async (s) => { asked.push(JSON.parse(JSON.stringify(s))); return { text: "", note: "" }; },
+    PerfWithout: async (ref, s) => { outs.push([ref, JSON.parse(JSON.stringify(s.b))]); return out; },
+    PerfPage: async () => ({ ref: "r", id: "r", kind: "single", name: "r", again: { kind: "single", a: { env: "main", plan: "plan:Main", save: "s2" }, times: 1, deep: true },
+      one: { stages: [], split: [{ key: "mods", label: "Mods", share: 1, tip: "" }], mods, modsNote: "A share includes more" } }) },
+  { pop: { menu: (x, y, items) => menus.push(items) } });
+  await p.report.open("r");
+  assert.equal(p.screen.querySelectorAll(".perf-mnote").length, 1, "said once, not on every row");
+  const rows = p.screen.querySelectorAll(".perf-mrow").filter((r) => r.dataset.leave);
+  assert.deepEqual(rows.map((r) => r.dataset.leave), ["s.a"]);
+  rows[0].oncontextmenu({ preventDefault() {}, clientX: 1, clientY: 1 });
+  assert.equal(menus[0].length, 1);
+  rows[0].querySelector("button").onclick();
+  assert.equal(p.went.at(-1), "perf:setup");
+  await p.report.open("setup");
+  await flush();
+  assert.deepEqual([asked.at(-1).kind, asked.at(-1).times, asked.at(-1).a, asked.at(-1).b], ["compare", 3, { env: "main", plan: "plan:Main", save: "C:/s2.rws" }, { without: ["s.a"], env: "", plan: "", save: "" }]);
+  assert.equal(outs.at(-1)[0], "r");
+  assert.equal(p.query(".perf-q").textContent, "Faster without Part A?");
+  assert.equal(p.screen.querySelectorAll(".perf-kind").length, 0, "the question is chosen already");
+  assert.deepEqual(["a", "b"].map((x) => p.query(".perf-side." + x).querySelector("small").textContent), ["9 Mods", "7 Mods"]);
+  assert.ok(p.screen.textContent.includes("The list has changed"));
+  const tick = async (i, on) => { const b = p.screen.querySelectorAll(".perf-out input")[i]; b.checked = on; b.onchange(); await flush(); };
+  await tick(0, false);
+  assert.deepEqual([outs.at(-1)[1].without, outs.at(-1)[1].keep], [["s.a"], ["f.more"]], "a Mod that needs it, put back");
+  await tick(1, true);
+  assert.deepEqual(outs.at(-1)[1].without, ["s.a", "s.b", "s.c"], "the other parts go as one");
+  out = { ask: "", rows: [], notes: ["Part A is not in this list"] };
+  await tick(0, false);
+  assert.ok(p.screen.textContent.includes("Part A is not in this list"));
+  assert.equal(p.screen.querySelectorAll(".perf-out").length, 0);
+});
+
+test("a comparison without a Mod shows what it was charged beside what was saved", async () => {
+  const side = { label: "", facts: [] };
+  const p = await pages({ PerfPage: async () => ({ ref: "c", id: "c", kind: "compare", name: "c", findings: [{ level: "ok", text: "Without X: faster" }, { level: "info", text: "more" }],
+    compare: { a: side, b: side, speeds: [], cost: [{ label: "Attributed time", text: "4 ms", frac: 1, tip: "" }, { label: "Actual saving", text: "1 ms", frac: 0.25, b: true, tip: "" }] } }) });
+  await p.report.open("c");
+  const list = p.query(".perf-findings").children;
+  assert.equal(list[1].className, "perf-cost", "right under the answer");
+  assert.deepEqual(list[1].querySelectorAll("i").map((x) => [x.className, x.style.width]), [["a", "100%"], ["b", "25%"]]);
 });

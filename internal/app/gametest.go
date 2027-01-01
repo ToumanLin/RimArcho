@@ -28,6 +28,8 @@ type TestRunOptions struct {
 	// Save: a save (a list_saves reference, its name, or a .rws path) to load instead of
 	// the main menu; the run plays Ticks (default 4000) after the load (20 §2).
 	Save string
+	// Without: packageIds left out of Plan on purpose, which the save may use (19 §10.1).
+	Without []string
 	// Ticks: in a map or save run, play this many ticks, then stop (20 §2).
 	Ticks int
 	// Probe: a probe Mod folder to add to the tested list (map mode implied, 20 §3);
@@ -228,7 +230,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	e := st.Ix.Env
 	c := &testRunSetup{st: st, o: o, stopped: stopped}
 	if o.Save != "" {
-		if c.save, err = a.testRunSave(st, o.Save); err != nil {
+		if c.save, err = a.testRunSave(st, o.Save, o.Without...); err != nil {
 			return nil, err
 		}
 		if c.o.Ticks == 0 {

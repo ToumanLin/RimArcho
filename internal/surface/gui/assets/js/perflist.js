@@ -10,6 +10,7 @@ import { held } from "./press.js";
 import { copy } from "./fields.js";
 import * as pop from "./popups.js";
 import { tag } from "./perfcompare.js";
+import { modPic } from "./modpic.js";
 
 let ui = null;
 export function initPerfList(u) { ui = u; }
@@ -56,7 +57,7 @@ function drawList(d) {
   L.rows = d.rows || [];
   for (const id of L.picked) if (!L.rows.some((r) => r.id === id)) L.picked.delete(id);
   S.perfRun = d.running || null;
-  const run = act(T("Run a test"), "play", () => setupNew());
+  const run = act(T("New test"), "play", () => setupNew());
   run.classList.add("primary", "perf-run");
   const w = page("perf-page perf-list", "", act(T("Open a report file"), "folder", fails(openFile)), run);
   if (S.lagFail) w.append(note(S.lagFail, "warn"));
@@ -71,7 +72,7 @@ function drawList(d) {
     card.setAttribute("aria-label", T("Performance reports"));
     const head = el("div", "perf-row head");
     head.setAttribute("role", "row");
-    for (const t of ["", T("Report name"), T("What was compared"), T("At speed 3"), T("Result"), T("Time"), ""]) {
+    for (const t of ["", T("Report name"), T("Compared"), T("Speed 3"), T("Result"), T("Time"), ""]) {
       const c = el("span", "", t);
       c.setAttribute("role", "columnheader");
       head.append(c);
@@ -121,7 +122,7 @@ function row(r) {
   box.onchange = () => { box.checked ? L.picked.add(r.id) : L.picked.delete(r.id); drawBar(); };
   const name = el("span", "nm"), b = el("b", "", r.name);
   name.append(b);
-  if (r.pinned) { const p = el("span", "ic pin"); p.innerHTML = icon.pin; p.title = T("Kept at the top"); name.append(p); }
+  if (r.pinned) { const p = el("span", "ic pin"); p.innerHTML = icon.pin; p.title = T("Kept on top"); name.append(p); }
   const sub = [r.sub, r.opened ? T("From a file") : ""].filter(Boolean).join(" · ");
   if (sub) name.append(el("small", "", sub));
   const ex = act(T("Export"), "export", () => exportReport(r));
@@ -150,7 +151,7 @@ function rowMenu(r, x, px, py, keys = false) {
   pop.menu(px, py, [
     { label: T("Open"), key: "enter", run: () => go(r.id) },
     { label: T("Rename"), key: "F2", run: () => rename(r, () => list()) },
-    { label: r.pinned ? T("No longer at the top") : T("Keep at the top"), run: () => pin([r.id], !r.pinned) },
+    { label: r.pinned ? T("Unpin") : T("Pin"), run: () => pin([r.id], !r.pinned) },
     { label: T("Export"), run: () => exportReport(r) },
     { sep: true },
     { label: T("Delete"), key: "Del", cls: "danger", run: () => remove([r.id]) },
@@ -166,13 +167,13 @@ function drawBar() {
   bar.hidden = !on.length;
   if (!on.length) return;
   if (on.length === 2 && on.every((r) => r.kind === "single")) {
-    const b = act(T("Put side by side"), "compare", () => go([...ids].reverse().join("+"))); // the older one is A
+    const b = act(T("Compare"), "compare", () => go([...ids].reverse().join("+"))); // the older one is A
     b.classList.add("primary");
     bar.append(b);
   }
   if (on.length === 1) bar.append(act(T("Export"), "export", () => exportReport(on[0])));
   const all = on.every((r) => r.pinned);
-  bar.append(act(all ? T("No longer at the top") : T("Keep at the top"), "pin", () => pin(ids, !all)), button(T("Delete"), "", () => remove(ids)));
+  bar.append(act(all ? T("Unpin") : T("Pin"), "pin", () => pin(ids, !all)), button(T("Delete"), "", () => remove(ids)));
 }
 
 const pin = fails(async (ids, on) => { await api.PerfPin(ids, on); L.picked.clear(); await list(); });
@@ -184,7 +185,7 @@ const remove = fails(async (ids) => {
   say("ok", ids.length === 1 ? T("Report deleted") : Tf("%d reports deleted", ids.length), fails(async () => {
     await api.PerfRestore(ids);
     if (S.screen === "performance" && !S.perfRef) await list();
-    say("ok", T("Brought back"));
+    say("ok", T("Restored"));
   }));
 });
 
@@ -202,9 +203,9 @@ export function exportReport(r) {
   const ref = r.ref || r.id, body = el("div", "perf-export");
   let form = "html";
   for (const [id, name, what] of [
-    ["html", T("Web page, one file"), T("Opens anywhere")],
-    ["data", T("Data file"), T("Others can open it in RimArcho and compare it with their own")],
-    ["text", T("Text"), T("Copied, for a forum, a Mod's author or an AI")],
+    ["html", T("Web page, one file"), T("Opens in any browser")],
+    ["data", T("Data file"), T("Opens in RimArcho for comparison")],
+    ["text", T("Text"), T("Copies to the clipboard")],
   ]) {
     const l = el("label", "perf-form"), b = el("input"), t = el("span", "t", name);
     b.type = "radio"; b.name = "perf-form"; b.checked = id === form;
@@ -228,19 +229,28 @@ export function exportReport(r) {
 
 // ---- the setup ----
 
-const kindCards = () => [["single", "play", T("See now"), T("What is slow")], ["compare", "compare", T("Compare two sides"), T("Lists, saves or Game Configs")], ["growth", "saves", T("Slower over time"), T("Several saves of one colony")]];
-const U = { d: null, spec: null, seq: 0 };
+const kindCards = () => [["single", "play", T("Single test"), T("Find what slows one save")], ["compare", "compare", T("Comparison"), T("Two lists, saves or Game Configs")], ["growth", "saves", T("Save trend"), T("Several saves of one colony")]];
+// vary: what the two sides differ in ("plan", "save", "env" or "all"); more: the options are open
+const U = { d: null, spec: null, seq: 0, out: null, outSeq: 0, vary: "", more: false };
 // runs a side, as last chosen for each kind: several saves already make a line with one run each
 const times = { single: 3, compare: 3, growth: 1 };
-let wanted = null; // the setup to open with (again)
+let wanted = null; // the setup to open with (again, without)
+let asker = ""; // the report a comparison without a Mod was asked from
 
-function setupNew() { wanted = null; U.spec = null; go("setup"); }
-export function again(spec) { wanted = spec; go("setup"); }
+function setupNew() { wanted = null; asker = ""; U.spec = null; go("setup"); }
+export function again(spec) { wanted = spec; asker = ""; go("setup"); }
+
+// without: the setup that compares report d's list with the same list without the Mod id.
+export function without(d, id) {
+  const spec = structuredClone(d.again);
+  again({ ...spec, kind: "compare", name: "", times: times.compare, b: { without: [id] } });
+  asker = d.ref;
+}
 
 export function setup(moved) {
-  return show(moved, T("Run a test"), async () => reply(await api.PerfSetup()), (d) => {
+  return show(moved, T("New test"), async () => reply(await api.PerfSetup()), (d) => {
     U.d = d;
-    if (wanted) { U.spec = fit(wanted); wanted = null; }
+    if (wanted) { U.spec = fit(wanted); wanted = null; U.out = null; }
     U.spec ||= fit(d.start);
     drawSetup();
   });
@@ -264,10 +274,40 @@ function fit(spec) {
   b.plan = planOf(b.plan) && b.plan !== s.a.plan ? b.plan : "";
   b.save = find(b.env || s.a.env, b.save)?.ref || "";
   if (b.save === s.a.save) b.save = "";
+  if (b.plan) whole(b);
   s.saves = (s.saves || []).map((x) => find(s.a.env, x)?.ref).filter(Boolean);
   s.kind ||= "single";
   s.times ||= 1;
+  U.vary = "";
   return s;
+}
+
+// kinds of thing two sides can differ in: what each has to choose from, and its name.
+const things = () => [["plan", "plan", T("List")], ["save", "saves", T("Save file")], ["env", "env", T("Game Config")]];
+function choices(key, side) {
+  if (key === "plan") return U.d.plans;
+  if (key === "env") return U.d.envs;
+  return savesOf((side === "b" && U.spec.b.env) || U.spec.a.env);
+}
+
+// vary makes the two sides differ in key alone: what else differed is the same again, and side
+// B starts with the first other choice.
+function vary(key) {
+  const { a, b } = U.spec;
+  U.vary = key;
+  if (key === "all") return;
+  for (const [k] of things()) if (k !== key) b[k] = "";
+  b[key] ||= choices(key, "b").find((x) => x.ref !== a[key])?.ref || "";
+}
+
+// settle finds what a setup's sides differ in, when the page does not know it yet.
+function settle() {
+  const { b } = U.spec, can = things().map(([k]) => k).filter((k) => choices(k, "a").length > 1);
+  if (U.vary && (U.vary === "all" || b[U.vary])) return;
+  const has = things().map(([k]) => k).filter((k) => b[k]);
+  if (has.length) U.vary = has.length > 1 ? "all" : has[0];
+  else if (can.length) vary(can.includes(U.vary) ? U.vary : can[0]);
+  else U.vary = "plan";
 }
 
 // ask is the spec as the core takes it. Another Game Config's list is named, since without a
@@ -280,8 +320,10 @@ function asked() {
   return out;
 }
 
-function drawSetup() {
+// out: read again what side B leaves out (any change of a side can change it).
+function drawSetup(out = true) {
   const d = U.d, s = U.spec;
+  if (out && !leaves()) U.out = null;
   const w = page("perf-page perf-setup", "");
   if (!d.envs.length) { w.append(note(d.why, "hint")); return put(w); }
   if (!d.saves.length) {
@@ -294,64 +336,161 @@ function drawSetup() {
     return put(w);
   }
   if (s.kind === "growth" && s.saves.length < 2) pickColony(colonies()[0]);
-  const kinds = el("div", "perf-kinds");
-  for (const [id, ic, name, what] of kindCards()) {
-    const b = el("button", "perf-kind" + (s.kind === id ? " on" : "")), i = el("span", "ic"), t = el("span", "t", name);
-    i.innerHTML = icon[ic];
-    t.append(el("small", "", what));
-    b.append(i, t);
-    b.setAttribute("aria-pressed", String(s.kind === id));
-    b.onclick = () => { times[s.kind] = s.times; s.kind = id; s.times = times[id]; drawSetup(); };
-    kinds.append(b);
+  const only = s.kind === "compare" && leaves(); // asked from a Mod's row: one question, already chosen
+  if (s.kind === "compare" && !only) settle();
+  if (!only) {
+    const kinds = el("div", "perf-kinds");
+    for (const [id, ic, name, tip] of kindCards()) {
+      const b = el("button", "perf-kind" + (s.kind === id ? " on" : "")), i = el("span", "ic");
+      i.innerHTML = icon[ic];
+      b.append(i, el("span", "t", name));
+      b.title = tip;
+      b.setAttribute("aria-pressed", String(s.kind === id));
+      b.onclick = () => { times[s.kind] = s.times; s.kind = id; s.times = times[id]; drawSetup(); };
+      kinds.append(b);
+    }
+    w.append(kinds);
   }
-  const cols = el("div", "perf-cols"), left = el("div", "perf-col"), right = el("div", "perf-col");
-  if (s.kind === "growth") left.append(growthCard());
-  left.append(whatCard());
-  right.append(howCard(), timeCard());
-  cols.append(left, right);
-  w.append(kinds, cols);
+  if (s.kind === "compare") for (const t of U.out?.notes || []) w.append(note(t, "hint"));
+  if (s.kind === "growth") w.append(growthCard());
+  if (s.kind !== "growth") w.append(only ? withoutCard() : s.kind === "compare" ? sidesCard() : sameCard());
+  w.append(startCard());
   put(w, true);
   estimate();
+  if (out && only) readOut();
 }
 
-// pick is a value as a button that opens its choices; same: side B, where it is A's.
-function pick(label, title, opts, choose, same = false) {
-  const b = el("button", "perf-pick" + (same ? " same" : "")), t = el("span", "t word-facts", label);
-  b.append(t);
-  b.title = label;
-  b.setAttribute("aria-label", title + ": " + label);
+// picker is a value as a wide button that opens its choices.
+function picker(ic, title, at, list, pick, side = "") {
+  const b = el("button", "perf-choose"), i = el("span", "ic"), t = el("span", "t"), chev = el("span", "chev");
+  i.innerHTML = icon[ic];
+  chev.innerHTML = icon.chev;
+  t.append(el("b", "", at?.name || title));
+  if (at?.note) t.append(el("small", "word-facts", at.note));
+  b.append(i, t, chev);
+  b.title = [title, at?.name, at?.note].filter(Boolean).join("\n");
+  b.setAttribute("aria-label", [side, title, at?.name].filter(Boolean).join(" · "));
   b.setAttribute("aria-haspopup", "listbox");
-  b.onclick = () => pop.pickFrom(title, T("Search"), opts, (o) => { choose(o.ref); drawSetup(); });
+  b.onclick = () => pop.pickFrom(title, T("Search"), list.map((x) => ({ ref: x.ref, label: x.name, note: x.note })), (o) => { pick(o.ref); drawSetup(); });
   return b;
 }
 
-const opts = (l, none) => [...(none ? [{ ref: "", label: T("Same as A") }] : []), ...l.map((x) => ({ ref: x.ref, label: x.name, note: x.note }))];
-const named = (x) => (x ? [x.name, x.note].filter(Boolean).join(" · ") : "");
+// choose is one thing of a side.
+function choose(key, side) {
+  const s = U.spec, [, ic, title] = things().find(([k]) => k === key);
+  const list = choices(key, side), ref = (side === "b" && s.b[key]) || s.a[key];
+  return picker(ic, title, [...list, ...choices(key, "a")].find((x) => x.ref === ref), list, (to) => {
+    const was = s.a[key];
+    if (side === "b") s.b[key] = to === was ? "" : to;
+    else {
+      s.a[key] = to;
+      // the other side's choice taken: the two change places, so that they still differ
+      if (s.b[key] === to) s.b[key] = U.vary === key && s.kind === "compare" ? was : "";
+    }
+    if (key !== "env") return;
+    const v = U.vary;
+    if (side === "a") s.saves = [];
+    U.spec = fit(s);
+    U.vary = v;
+  }, side === "b" ? "B" : "");
+}
 
-// whatCard: what runs: the save, the list and the Game Config, for a comparison in two
-// columns; what B has the same as A is quiet.
-function whatCard() {
-  const d = U.d, s = U.spec, two = s.kind === "compare", growth = s.kind === "growth";
-  const sec = el("section", "card perf-card");
-  sec.append(needHead(two ? T("The two sides") : growth ? T("All with") : T("What runs")));
-  const g = el("div", "perf-sides2" + (two ? "" : " one"));
-  if (two) g.append(el("span"), tag("A", 0), tag("B", 1));
-  const bEnv = s.b.env || s.a.env;
-  const add = (label, a, b) => { g.append(el("span", "k", label), a); if (two) g.append(b); };
-  const save = (ref) => d.saves.find((x) => x.ref === ref);
-  if (!growth) {
-    add(T("Save file"), pick(named(save(s.a.save)), T("Save file"), opts(savesOf(s.a.env)), (r) => { s.a.save = r; if (s.b.save === r) s.b.save = ""; }),
-      pick(s.b.save ? named(save(s.b.save)) : T("The same"), T("Save file"), opts(savesOf(bEnv).filter((x) => x.ref !== s.a.save), true), (r) => { s.b.save = r; }, !s.b.save));
-  }
-  add(T("List"), pick(named(planOf(s.a.plan)), T("List"), opts(d.plans), (r) => { s.a.plan = r; if (s.b.plan === r) s.b.plan = ""; }),
-    pick(s.b.plan ? named(planOf(s.b.plan)) : T("The same"), T("List"), opts(d.plans.filter((x) => x.ref !== s.a.plan), true), (r) => { s.b.plan = r; }, !s.b.plan));
-  if (d.envs.length === 1) add(T("Game Config"), el("span", "v", named(d.envs[0])), el("span", "v same", T("The same")));
-  else {
-    add(T("Game Config"), pick(named(envOf(s.a.env)), T("Game Config"), opts(d.envs), (r) => { s.a.env = r; s.saves = []; U.spec = fit(s); }),
-      pick(s.b.env ? named(envOf(s.b.env)) : T("The same"), T("Game Config"), opts(d.envs.filter((x) => x.ref !== s.a.env), true), (r) => { s.b.env = r; U.spec = fit(s); }, !s.b.env));
-  }
-  sec.append(g);
+// same are the things both sides have alike; a Game Config only where there are several.
+function same(keys) {
+  const g = el("div", "perf-same");
+  for (const k of keys) if (k !== "env" || U.d.envs.length > 1) g.append(choose(k, "a"));
+  return g;
+}
+
+function sameCard() {
+  const sec = el("section", "card perf-card perf-ask");
+  sec.append(same(["save", "plan", "env"]));
   return sec;
+}
+
+// sidesCard: what differs side by side, and below it what both sides share.
+function sidesCard() {
+  const sec = el("section", "card perf-card perf-ask"), all = U.vary === "all";
+  const can = things().filter(([k]) => choices(k, "a").length > 1);
+  if (can.length > 1) {
+    const keys = [...can.map(([k]) => k), "all"];
+    const by = seg([...can.map(([, , n]) => n), T("All")], keys.indexOf(U.vary), (i) => { vary(keys[i]); drawSetup(); });
+    by.setAttribute("role", "group");
+    by.setAttribute("aria-label", T("Compare by"));
+    sec.append(by);
+  }
+  const on = all ? can.map(([k]) => k) : [U.vary], vs = el("div", "perf-vs");
+  for (const [side, name, i] of [["a", "A", 0], ["b", "B", 1]]) {
+    const p = el("div", "perf-side " + side);
+    const l = el("div", "perf-picks");
+    l.append(...on.map((k) => choose(k, side)));
+    p.classList.add("pick");
+    p.append(tag(name, i), l);
+    vs.append(p);
+  }
+  sec.append(vs);
+  const rest = same(things().map(([k]) => k).filter((k) => !on.includes(k)));
+  if (rest.childNodes.length) sec.append(el("div", "perf-sub", T("Shared settings")), rest);
+  return sec;
+}
+
+// withoutCard: the question, the two sides as pictures, and what goes with the Mod.
+function withoutCard() {
+  const v = U.out, sec = el("section", "card perf-card perf-ask");
+  if (!v) return sec; // read in a moment (readOut)
+  sec.append(el("h2", "perf-q", v.ask));
+  const vs = el("div", "perf-vs"), keys = ["save", "plan", "env"], differ = keys.filter((k) => U.spec.b[k]); // a setup run again can differ in more
+  for (const [side, name, count] of [["a", T("Mod enabled"), v.with], ["b", T("Mod disabled"), v.out]]) {
+    const p = el("div", "perf-side " + side), t = el("span", "t");
+    t.append(el("b", "", name), el("small", "", count));
+    p.append(modPic(v.mod.name, v.mod.lib), t, ...differ.map((k) => choose(k, side)));
+    vs.append(p);
+  }
+  sec.append(vs);
+  const rows = outRows();
+  if (rows.childNodes.length) sec.append(el("div", "perf-sub", T("Also disabled")), rows);
+  sec.append(el("div", "perf-sub", T("Shared settings")), same(keys.filter((k) => !differ.includes(k))));
+  return sec;
+}
+
+// whole: side B leaves nothing out.
+const whole = (b) => { delete b.without; delete b.keep; };
+// leaves: side B is A's list without some Mods.
+const leaves = () => !!U.spec.b.without?.length;
+
+// readOut asks what B leaves out as the lists are now, then draws it.
+async function readOut() {
+  const n = ++U.outSeq;
+  let v;
+  try { v = await api.PerfWithout(asker, asked()); } catch (e) { v = { ask: "", rows: [], notes: [errText(e)] }; }
+  if (n !== U.outSeq || S.perfRef !== "setup") return;
+  U.out = v;
+  if (!v.ask) whole(U.spec.b);
+  drawSetup(false);
+}
+
+// outRows: the Mods that go too, each to put back, and the other parts of the same Mod.
+function outRows() {
+  const v = U.out, b = U.spec.b, box = el("div", "perf-out");
+  for (const r of [...v.rows, ...(v.family ? [v.family] : [])]) {
+    const l = el("label", "perf-save"), i = el("input"), pics = el("span", "pics");
+    i.type = "checkbox";
+    i.checked = r.on;
+    i.onchange = () => {
+      const less = (from) => (from || []).filter((x) => !r.ids.includes(x));
+      const on = i.checked;
+      b.without = less(b.without);
+      b.keep = less(b.keep);
+      if (on && r.named) b.without.push(...r.ids);
+      if (!on && !r.named) b.keep.push(...r.ids);
+      readOut();
+    };
+    pics.append(...r.mods.slice(0, 3).map((m) => modPic(m.name, m.lib)));
+    l.append(i, pics, el("span", "t", r.name), el("span", "muted", r.note));
+    l.title = r.tip || r.name;
+    box.append(l);
+  }
+  return box;
 }
 
 // colonies of side A's Game Config with at least two saves, the one played last first.
@@ -371,13 +510,15 @@ function pickColony(l) { U.spec.saves = l ? spread([...l].reverse()).map((x) => 
 function growthCard() {
   const s = U.spec, all = colonies(), sec = el("section", "card perf-card");
   const cur = all.find((l) => l.some((x) => s.saves.includes(x.ref))) || all[0];
-  sec.append(needHead(T("Which saves"), cur ? Tf("%d of %d", s.saves.length, cur.length) : ""));
+  sec.append(needHead(T("Saves"), cur ? Tf("%d of %d", s.saves.length, cur.length) : ""));
   if (!cur) {
-    sec.append(el("div", "perf-body", T("This needs two saves of one colony")));
+    sec.append(el("div", "perf-body", T("At least two saves of one colony required")));
     return sec;
   }
   const body = el("div", "perf-body");
-  if (all.length > 1) body.append(pick(cur[0].colony, T("Colony"), all.map((l) => ({ ref: l[0].key, label: l[0].colony, note: Tf("%d saves", l.length) })), (k) => pickColony(all.find((l) => l[0].key === k))));
+  const top = same(["plan", "env"]);
+  body.append(top);
+  if (all.length > 1) top.prepend(picker("saves", T("Colony"), { name: cur[0].colony }, all.map((l) => ({ ref: l[0].key, name: l[0].colony, note: Tf("%d saves", l.length) })), (k) => pickColony(all.find((l) => l[0].key === k))));
   const rows = el("div", "perf-saves");
   for (const x of [...cur].reverse()) {
     const l = el("label", "perf-save"), b = el("input");
@@ -398,55 +539,41 @@ function growthCard() {
   return sec;
 }
 
-// order is app.PerfOrder: forward, back, forward.
-export function order(sides, times) {
-  const out = [];
-  for (let t = 0; t < times; t++) for (let i = 0; i < sides; i++) out.push(t % 2 ? sides - 1 - i : i);
-  return out;
-}
-
-function howCard() {
-  const d = U.d, s = U.spec, sec = el("section", "card perf-card");
-  sec.append(needHead(T("How")));
-  const g = el("div", "perf-how");
-  if (s.kind !== "single") {
-    g.append(el("span", "k", s.kind === "compare" ? T("Runs a side") : T("Runs a save")),
-      seg(d.times.map(String), d.times.indexOf(s.times), (i) => { s.times = d.times[i]; drawSetup(); }));
-  }
-  if (s.kind === "compare") {
-    const o = el("span", "perf-order");
-    for (const i of order(2, s.times)) o.append(tag("AB"[i], i));
-    g.append(el("span", "k", T("Order")), o);
-  }
-  g.append(el("span", "k", T("Each Mod")), seg([T("Time them"), T("Skip it")], s.deep ? 0 : 1, (i) => { s.deep = !i; drawSetup(); }, [T("About a minute and a half more a run"), ""]));
-  sec.append(g);
-  return sec;
-}
-
-function timeCard() {
-  const d = U.d, sec = el("section", "card perf-card perf-go"), body = el("div", "perf-body");
-  const start = act(T("Start the test"), "play", fails(begin));
+// startCard: the start and its time; how often and how exactly it runs is set already, so that
+// is folded away with the kept setups' save button.
+function startCard() {
+  const d = U.d, s = U.spec, sec = el("section", "card perf-card perf-go"), body = el("div", "perf-start");
+  const start = act(T("Start test"), "play", fails(begin)), t = el("div", "t");
   start.classList.add("primary");
-  const acts = el("div", "acts");
-  acts.append(start, button(T("Save these settings"), "", () => pop.ask(T("Save these settings"), T("Name"), fails(async (name) => { d.saved = await api.PerfSaveSetup(name, asked()); drawSetup(); }))));
-  body.append(el("div", "perf-about", " "), el("div", "muted perf-runs", " "));
-  if (S.live?.running) body.append(note(T("RimWorld is running: that slows the test"), "warn"));
-  body.append(acts);
+  t.append(el("div", "perf-about", " "), el("div", "muted perf-runs", " "));
+  body.append(start, t);
+  sec.append(body);
+  if (S.live?.running) sec.append(note(T("RimWorld is running. Results may be affected."), "warn"));
+  const more = el("details", "perf-more"), sum = el("summary", "", T("More options")), g = el("div", "perf-how");
+  more.open = U.more;
+  more.ontoggle = () => { U.more = more.open; };
+  if (s.kind !== "single") {
+    g.append(el("span", "k", s.kind === "compare" ? T("Runs per side") : T("Runs per save")),
+      seg(d.times.map(String), d.times.indexOf(s.times), (i) => { s.times = d.times[i]; drawSetup(false); }));
+  }
+  g.append(el("span", "k", T("Mod timing")), seg([T("On"), T("Off")], s.deep ? 0 : 1, (i) => { s.deep = !i; drawSetup(false); }, [T("Adds about 1.5 min per run"), ""]),
+    el("span"), button(T("Save as preset"), "", () => pop.ask(T("Save as preset"), T("Name"), fails(async (name) => { d.saved = await api.PerfSaveSetup(name, asked()); drawSetup(false); }))));
+  more.append(sum, g);
+  sec.append(more);
   if (d.saved?.length) {
     const l = el("div", "perf-saved");
     for (const x of d.saved) {
       const r = el("span", "perf-savedrow"), b = el("button", "perf-pick", x.name), no = el("button", "btn icon quiet");
       b.onclick = () => { U.spec = fit(x.spec); drawSetup(); };
       no.innerHTML = icon.close;
-      no.title = T("Forget these settings");
-      no.setAttribute("aria-label", T("Forget these settings") + ": " + x.name);
-      no.onclick = fails(async () => { d.saved = await api.PerfDropSetup(x.name); drawSetup(); });
+      no.title = T("Delete preset");
+      no.setAttribute("aria-label", T("Delete preset") + ": " + x.name);
+      no.onclick = fails(async () => { d.saved = await api.PerfDropSetup(x.name); drawSetup(false); });
       r.append(b, no);
       l.append(r);
     }
-    body.append(l);
+    sec.append(l);
   }
-  sec.append(body);
   return sec;
 }
 
@@ -508,7 +635,7 @@ function drawRun() {
     };
     for (const r of p.done) add(r.failed ? "err" : "ok", r.failed ? "bad" : "ok", r.name, r.text);
     if (p.now) add("play", "now", p.now, p.step);
-    if (p.left > 0) add("play", "wait", p.left === 1 ? T("1 run to go") : Tf("%d runs to go", p.left), "");
+    if (p.left > 0) add("play", "wait", p.left === 1 ? T("1 run left") : Tf("%d runs left", p.left), "");
     body.append(l);
   } else body.append(lagSteps(p.steps, p.at));
   const acts = el("div", "acts");

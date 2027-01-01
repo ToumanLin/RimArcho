@@ -22,6 +22,8 @@ type Plan struct {
 	// the game versions the player chose for it, empty for the default (07 §1.6).
 	CreatedGame string
 	Versions    []string
+	// LeftOut is never stored: the packageIds a performance report's side runs without (19 §10.1).
+	LeftOut []string
 }
 
 // DefaultPlanName names an environment's first plan: the one imported from ModsConfig.xml

@@ -123,7 +123,7 @@ func TestRule16PerfList(t *testing.T) {
 	if !l.Supported || len(l.Rows) != 2 {
 		t.Fatalf("list %+v", l)
 	}
-	if x := l.Rows[0]; x.Name != "Colony – Colony 2" || x.What != "2 saves" || x.Result != "Too few runs to tell" || len(x.Bars) != 2 || x.Bars[0].Frac != 1 {
+	if x := l.Rows[0]; x.Name != "Colony – Colony 2" || x.What != "2 saves" || x.Result != "Not enough runs" || len(x.Bars) != 2 || x.Bars[0].Frac != 1 {
 		t.Errorf("growth row %+v", x)
 	}
 	if x := l.Rows[1]; x.Name != "Without Slow" || x.Sub != "Colony" || x.What != "Main / Light  4 of 6 runs" || x.Result != "B 99% faster" || x.Level != "ok" || !x.Opened {

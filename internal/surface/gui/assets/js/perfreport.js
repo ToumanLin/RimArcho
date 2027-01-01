@@ -8,6 +8,7 @@ import { S, $, el, api, T, Tf, reply } from "./state.js";
 import { beginPageRead, page, area, act, sevMark, needHead } from "./screens.js";
 import { visTip } from "./membar.js";
 import * as listPage from "./perflist.js";
+import * as pop from "./popups.js";
 import { compareGrid, growthGrid } from "./perfcompare.js";
 
 let ui = null;
@@ -41,10 +42,11 @@ function draw(d) {
   sc.innerHTML = "";
   const kept = d.id && !/[:+]/.test(d.ref);
   const w = page("fill perf-page", d.lead,
-    d.again && act(T("Change and run again"), "play", () => listPage.again(d.again)),
+    d.again && act(T("Edit and rerun"), "play", () => listPage.again(d.again)),
     kept && act(T("Rename"), "edit", () => listPage.rename(d, () => open(d.ref))),
     act(T("Export"), "export", () => listPage.exportReport(d)));
   const grid = d.compare ? compareGrid(d, (ref) => ui.go("perf:" + ref)) : d.growth ? growthGrid(d, (ref) => ui.go("perf:" + ref)) : singleGrid(d);
+  for (const c of grid.querySelectorAll(".perf-mrow[data-leave]")) leaving(c, d);
   w.append(grid);
   sc.append(w);
   for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"), null, "");
@@ -65,6 +67,24 @@ function singleGrid(p) {
   if (d.load) right.append(loadCard(d.load));
   grid.append(left, right);
   return grid;
+}
+
+// leaving: a Mod's row opens the comparison with and without it, filled in (perflist.js).
+function leaving(r, d) {
+  const label = T("Measure impact"), run = () => listPage.without(d, r.dataset.leave);
+  const b = act("", "compare", run);
+  b.classList.add("icon", "quiet");
+  b.title = label;
+  b.setAttribute("aria-label", label);
+  r.append(b);
+  const menu = (x, y, keys) => pop.menu(x, y, [{ label, run }], keys, { name: r.querySelector(".nm").textContent, opener: r });
+  r.oncontextmenu = (e) => { e.preventDefault(); menu(e.clientX, e.clientY); }; // keys: Menu, shift+F10 (below)
+  r.addEventListener("keydown", (e) => {
+    if (e.target !== r || !(e.key === "ContextMenu" || e.key === "F10" && e.shiftKey)) return;
+    e.preventDefault();
+    const at = r.getBoundingClientRect();
+    menu(at.left + 40, at.bottom, true);
+  });
 }
 
 function line(text, sev = "") {
@@ -359,6 +379,7 @@ function timeCard(d) {
     // record v2 adds each Mod's spikes as a column
     const spikes = mods.some((m) => m.hasSpikes);
     list.classList.toggle("spikes", spikes);
+    list.classList.toggle("leave", mods.some((m) => m.canLeave));
     const head = el("div", "perf-mrow head");
     head.append(el("span", "nm", T("Mod")), el("span", "perf-mkey", ""), el("span", "num", T("Share of time")), el("span", "num", T("Per call")));
     if (spikes) head.append(el("span", "num", T("Spikes")));
@@ -378,7 +399,8 @@ function timeCard(d) {
       if (m.patchPart < 1) track.append(own);
       r.append(track, el("span", "num", pctText(m.share)), el("span", "num muted", m.perCallUs ? fmt(m.perCallUs) + " µs" : "–"));
       if (spikes) r.append(el("span", "num" + (m.spikes ? "" : " muted"), m.spikes ? String(m.spikes) : "–"));
-      visTip(r, m.tip);
+      visTip(r, m.tip, m.canLeave ? "group" : "img"); // an image would hide its button from a screen reader
+      if (m.canLeave) r.dataset.leave = m.id;
       list.append(r);
     }
     if (d.others > 0) {
@@ -386,6 +408,11 @@ function timeCard(d) {
       r.append(el("span", "nm", Tf("%d more Mods", d.others)), el("span", "perf-mbar"), el("span", "num", pctText(d.othersShare)), el("span", "num"));
       if (spikes) r.append(el("span", "num"));
       list.append(r);
+    }
+    if (d.modsNote) {
+      const n = el("div", "perf-mnote", d.modsNote);
+      visTip(n, d.modsNote + "\n" + d.modsTip, "note");
+      sec.append(n);
     }
     sec.append(list);
   }
