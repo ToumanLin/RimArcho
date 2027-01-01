@@ -1,57 +1,143 @@
-// Package icon draws RimArcho's icon (16 §8.6): the portrait artwork (portrait.svg) on a dark
-// rounded base. It renders PNGs at any size for the window and the Windows resources, and
-// the same composition as SVG for the page. Nothing binary is kept in the repository.
+// Package icon draws RimArcho's icon (16 §8.6): the chibi Archo thinking, only her head
+// and the hand at her chin, with a large question mark
+// and her outline in violet behind her, on a rounded black tile. It renders PNGs at any size
+// for the window and the Windows resources, and the same picture as SVG for the page.
 package icon
 
 import (
 	"bytes"
 	_ "embed"
+	"encoding/base64"
 	"fmt"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 	"math"
-	"regexp"
-	"strings"
 	"sync"
 )
 
-// Portrait is the artwork, a 1024×1024 SVG (provided by the author; this version with the
-// accent rim light, 2026-10-25).
+// The artwork is two square pictures on the tile's colour, with a thin white rim and a
+// violet (#4F46E5) silhouette 6% up and to the left (the user's choice, 2026-12-31;
+// it replaced docs/assets/portrait.svg): archo.png (1024 px) from 48 px, and below that
+// archo-small.png (320 px), drawn closer and with a larger question mark so both stay
+// readable. They are crayon drawings, so they are pictures and not vectors.
 //
-//go:embed portrait.svg
-var Portrait []byte
+//go:embed archo.png
+var archoPNG []byte
 
-// Base is the rounded square behind the portrait (16 §8.6).
-var Base = color.NRGBA{0x1B, 0x1D, 0x23, 0xFF}
+//go:embed archo-small.png
+var archoSmallPNG []byte
+
+// Base is the tile's colour behind Archo (16 §8.6).
+var Base = color.NRGBA{0, 0, 0, 0xFF}
 
 // Sizes are the icon sizes of the Windows icon group (16 §8.6).
 var Sizes = []int{16, 20, 24, 32, 40, 48, 64, 256}
 
-const cornerR = 0.22 // rounded base, as a fraction of the size
+const cornerR = 0.22 // rounded tile, as a fraction of the size
 
-// crop is the part of the artwork's viewBox shown at a size: the whole portrait from 48 px,
-// the head (hair and face) below that so it stays readable.
-func crop(size int) (x, y, w float64) {
-	if size < 48 {
-		return 120, 170, 790
-	}
-	return 0, 0, 1024
-}
+const smallBelow = 48 // sizes under this show archo-small.png
 
 var (
-	artOnce sync.Once
-	art     *artwork
+	art      = sync.OnceValue(func() *image.NRGBA { return decode(archoPNG) })
+	artSmall = sync.OnceValue(func() *image.NRGBA { return decode(archoSmallPNG) })
 )
 
-func portrait() *artwork {
-	artOnce.Do(func() {
-		var err error
-		if art, err = parseArtwork(Portrait); err != nil {
-			panic(err) // the embedded file is checked by the tests
+func decode(b []byte) *image.NRGBA {
+	src, err := png.Decode(bytes.NewReader(b))
+	if err != nil {
+		panic(err) // the embedded file is checked by the tests
+	}
+	img := image.NewNRGBA(src.Bounds())
+	draw.Draw(img, img.Bounds(), src, src.Bounds().Min, draw.Src)
+	return img
+}
+
+// picture is what a size shows: size×size RGB samples in 0..255.
+func picture(size int) []float64 {
+	if size < smallBelow {
+		p := resize(artSmall(), size)
+		sharpen(p, size)
+		return p
+	}
+	return resize(art(), size)
+}
+
+// resize scales an opaque square picture to size×size with a Lanczos filter.
+func resize(src *image.NRGBA, size int) []float64 {
+	n := src.Bounds().Dx()
+	scale := float64(n) / float64(size)
+	width := math.Max(scale, 1)
+	sinc := func(x float64) float64 {
+		if x == 0 {
+			return 1
 		}
-	})
-	return art
+		return math.Sin(math.Pi*x) / (math.Pi * x)
+	}
+	type span struct {
+		from int
+		w    []float64
+	}
+	spans := make([]span, size)
+	for i := range spans {
+		c := (float64(i)+0.5)*scale - 0.5
+		from, to := max(int(math.Ceil(c-3*width)), 0), min(int(math.Floor(c+3*width)), n-1)
+		w, sum := make([]float64, to-from+1), 0.0
+		for j := range w {
+			if x := (float64(from+j) - c) / width; math.Abs(x) < 3 {
+				w[j] = sinc(x) * sinc(x/3)
+			}
+			sum += w[j]
+		}
+		for j := range w {
+			w[j] /= sum
+		}
+		spans[i] = span{from, w}
+	}
+	rows := make([]float64, n*size*3) // scaled across
+	for y := range n {
+		for x, s := range spans {
+			for j, w := range s.w {
+				p := src.Pix[src.PixOffset(s.from+j, y):]
+				for c := range 3 {
+					rows[(y*size+x)*3+c] += w * float64(p[c])
+				}
+			}
+		}
+	}
+	out := make([]float64, size*size*3)
+	for y, s := range spans {
+		for j, w := range s.w {
+			for k, v := range rows[(s.from+j)*size*3 : (s.from+j+1)*size*3] {
+				out[y*size*3+k] += w * v
+			}
+		}
+	}
+	return out
+}
+
+// sharpen adds back some of what the small sizes lose: each sample moves away from the
+// average of its neighbourhood.
+func sharpen(p []float64, size int) {
+	src := append([]float64(nil), p...)
+	for y := range size {
+		for x := range size {
+			for c := range 3 {
+				var sum, n float64
+				for dy := -1; dy <= 1; dy++ {
+					for dx := -1; dx <= 1; dx++ {
+						if u, v := x+dx, y+dy; u >= 0 && v >= 0 && u < size && v < size {
+							sum += src[(v*size+u)*3+c]
+							n++
+						}
+					}
+				}
+				i := (y*size+x)*3 + c
+				p[i] += 0.3 * (src[i] - sum/n)
+			}
+		}
+	}
 }
 
 func inRoundRect(x, y float64) bool {
@@ -79,22 +165,17 @@ func roundRectCoverage(px, py, size int) float64 {
 	return float64(in) / ss / ss
 }
 
-// Image renders the icon at size×size: the base, the portrait over it, both clipped to the
-// rounded square.
+// Image renders the icon at size×size, clipped to the rounded tile.
 func Image(size int) *image.NRGBA {
-	cx, cy, cw := crop(size)
-	fg := portrait().render(size, cx, cy, cw, cw)
+	p := picture(size)
 	img := image.NewNRGBA(image.Rect(0, 0, size, size))
-	for y := 0; y < size; y++ {
-		for x := 0; x < size; x++ {
-			cov := roundRectCoverage(x, y, size)
-			if cov == 0 {
-				continue
+	b8 := func(v float64) uint8 { return uint8(math.Round(min(max(v, 0), 255))) }
+	for y := range size {
+		for x := range size {
+			if cov := roundRectCoverage(x, y, size); cov > 0 {
+				i := (y*size + x) * 3
+				img.SetNRGBA(x, y, color.NRGBA{b8(p[i]), b8(p[i+1]), b8(p[i+2]), b8(cov * 255)})
 			}
-			f := fg.NRGBAAt(x, y)
-			a := float64(f.A) / 255
-			mix := func(top, base uint8) uint8 { return uint8(math.Round(float64(top)*a + float64(base)*(1-a))) }
-			img.SetNRGBA(x, y, color.NRGBA{mix(f.R, Base.R), mix(f.G, Base.G), mix(f.B, Base.B), uint8(math.Round(cov * 255))})
 		}
 	}
 	return img
@@ -109,22 +190,16 @@ func PNG(size int) []byte {
 	return buf.Bytes()
 }
 
-var svgOpen = regexp.MustCompile(`(?s)^.*?<svg[^>]*>`)
-
-// SVG is the icon as a 256×256 SVG document showing what a size×size image shows (the head
-// only below 48 px).
+// SVG is the icon as an SVG document holding the picture a size×size image shows: the small
+// one below 48 px, else the 256 px icon.
 func SVG(size int) string {
-	const k = 256.0
-	cx, cy, cw := crop(size)
-	inner := svgOpen.ReplaceAllString(string(Portrait), "")
-	inner = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(inner), "</svg>"))
-	var b strings.Builder
-	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">`+"\n")
-	fmt.Fprintf(&b, `<title>RimArcho</title>`+"\n")
-	fmt.Fprintf(&b, `<clipPath id="rimarcho-base"><rect width="256" height="256" rx="%.1f"/></clipPath>`+"\n", cornerR*k)
-	fmt.Fprintf(&b, `<g clip-path="url(#rimarcho-base)">`+"\n")
-	fmt.Fprintf(&b, `<rect width="256" height="256" fill="#%02X%02X%02X"/>`+"\n", Base.R, Base.G, Base.B)
-	fmt.Fprintf(&b, `<svg width="256" height="256" viewBox="%g %g %g %g">`+"\n%s\n</svg>\n", cx, cy, cw, cw, inner)
-	b.WriteString("</g>\n</svg>\n")
-	return b.String()
+	n := 256
+	if size < smallBelow {
+		n = 40
+	}
+	return fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<title>RimArcho</title>
+<image width="256" height="256" href="data:image/png;base64,%s"/>
+</svg>
+`, base64.StdEncoding.EncodeToString(PNG(n)))
 }

@@ -2,7 +2,7 @@
 
 Built: Archo Agent (§7), off in 1.1 (`buildinfo.Agent`). Planned: right panel, one-click tasks, OCR, consent, tool-layer confirmation.
 
-- Archo is the assistant's name, shown with `internal/icon/portrait.svg` (bow as small mark); external MCP agents keep their own names.
+- Archo is the assistant's name, shown with her chibi figure, as on the app icon (`internal/icon/archo.png`); external MCP agents keep their own names.
 - Every feature works without Archo. Archo follows the player's rules: undoable changes, confirmation for writes, recycle-bin moves and backups, consent before sending content.
 
 ## 1. Form

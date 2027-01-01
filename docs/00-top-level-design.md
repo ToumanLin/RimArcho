@@ -21,7 +21,7 @@ What RimArcho is, who it serves and which questions it answers. Technical struct
 ### 3.2 AI assistant: Archo
 
 - A second kind of user, designed as a user: for every feature, ask what an AI assistant needs to use it.
-- The built-in assistant is **Archo**, shown with `internal/icon/portrait.svg`; the bow at the portrait's top left is the small-size mark (16 §7). External MCP agents use their own names.
+- The built-in assistant is **Archo**, shown with her chibi figure, as on the app icon `internal/icon/archo.png`; the Pearl mark is the small-size mark (16 §7). External MCP agents use their own names.
 - Two ways to connect, with the same capabilities: RimArcho's built-in AI workbench (Archo Agent; not in release builds, 15 §7.0); external agents (Claude Code, Codex, etc.) through `archo mcp`.
 - Every object has a name it can reference; every conclusion has evidence; every player action has a tool; every tool states whether it is read-only or changes things.
 - The same rules as players: changes enter undo history; writing game files needs player confirmation; consent before first sending each task category's content to a model (15 §3).
@@ -54,7 +54,7 @@ Only conclusions in force. Never renumber; missing numbers are retired. Rational
 | D9 | GUI technology | Wails v3 + plain HTML/CSS/JS, no framework or build step; the TUI is not rendered into a window (16 §8) |
 | D11 | Positioning | A one-stop launcher that understands RimWorld players and answers the three questions (§2); 1.0 answers the first |
 | D12 | AI assistants' role | A second kind of user, not an attachment to player features |
-| D13 | AI assistant's name | Archo, `internal/icon/portrait.svg`; the bow is the small-size mark (16 §7) |
+| D13 | AI assistant's name | Archo, `internal/icon/archo.png`; the Pearl mark is the small-size mark (16 §7) |
 | D14 | Plans and packs | An uncompiled enabled list is a **plan** ("list" in the interface) following Workshop updates; a compiled fixed artifact is a **pack**, every version locked, its own saves (07, 10) |
 | D15 | Plans per environment | Several plans per environment share the game's default saves; no per-plan saves; a pack isolates (07 §1) |
 | D16 | Launch model | One game at a time; a plan is written to ModsConfig.xml only when launched (09 §1) |
