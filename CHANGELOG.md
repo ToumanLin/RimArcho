@@ -174,17 +174,11 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## 1.3.4-network.4 — 2027-01-01
 
-- with network research on, short idle comparisons check Steam, GitHub and backup services. Regular downloads take priority. No Steam sign-in or subscription.
-
-- the Steam downloader tries working servers before retrying failed ones during setup. With network research enabled, update and setup reports now distinguish slow steps without sending server addresses.
-
-- check GitHub and signed update listings together. A verified preview can proceed when GitHub is slow, without starting two downloads.
-
-- interrupted GitHub updates, Git archives and embedded images can resume once when the server confirms the exact same file. Compressed repository previews can recover without mixing revisions.
-
-- reuse the update connection when fetching RSC. Retire stale web connections and route hints after a network change. Large signed beta archives on the backup server download two parts at a time and can retry a stalled part once.
-
-- check the two signed update lists together on Windows, so a second connection need not wait for the first. The stable list is still required. Network route preferences now have a size limit.
+- Spend less time waiting for GitHub when checking for updates. On Windows, a verified backup can take over without downloading the same update twice.
+- Interrupted release files, Git archives and embedded images can resume once when the server confirms the same file. Changing networks clears stale connections and route preferences.
+- When setting up Steam Connector on Windows, try other Steam servers before retrying one that failed.
+- With network research enabled, idle checks compare Steam delivery servers, Workshop, GitHub and backup services. The extra check runs at most once per 24 hours, for up to 30 seconds and 2 MB of socket traffic. No Steam sign-in or subscription.
+- This is a Network Beta, not a stable update. Turn off Network Beta to return to the stable release with the next update.
 
 ## 1.3.4-network.3 — 2026-12-30
 
