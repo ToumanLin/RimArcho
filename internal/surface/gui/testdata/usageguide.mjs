@@ -349,9 +349,12 @@ test("a control that is not there: no light, the card in the middle, no tries", 
   const stops = [stop("x", "home", ".nowhere", { list: 1, invite: () => "Try", tries: [{ did: "one", keys: "Ctrl", label: () => "more" }] })];
   // list: a list's rows get 1.2 s to appear
   stops[0].at = [{ rows: ".row", take: 7 }];
-  g.mod.start(0, one(stops)); await new Promise((r) => setTimeout(r, 1500)); await settle();
-  assert.equal(g.shown().lit, 0);
+  g.mod.start(0, one(stops)); await settle();
   const card = g.root.querySelector(".pop");
+  // until it is there, not a fixed time: a busy computer needs longer
+  for (let i = 0; i < 200 && !(card.classList.contains("no-try") && !card.classList.contains("waiting")); i++) await new Promise((r) => setTimeout(r, 50));
+  await settle();
+  assert.equal(g.shown().lit, 0);
   assert.ok(card.classList.contains("no-try") && !card.classList.contains("waiting"));
   assert.equal(card.style.translate, "330px 250px");
   await g.key("Enter"); assert.equal(g.mod.isOpen(), false, "it still ends");
