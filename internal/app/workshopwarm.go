@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
 // PrewarmWorkshop logs in anonymously on the shared pipe, without installing
@@ -109,14 +110,15 @@ func (w *warmSteam) park() {
 }
 
 type warmJob struct {
-	Language string   `json:"language,omitempty"`
-	Op       string   `json:"op"`
-	Items    []uint64 `json:"items"`
-	Warm     bool     `json:"warm"`
-	Index    bool     `json:"index,omitempty"`
-	Offset   uint32   `json:"offset,omitempty"`
-	Output   string   `json:"output,omitempty"`
-	Reuse    bool     `json:"reuse,omitempty"`
+	Language     string   `json:"language,omitempty"`
+	Op           string   `json:"op"`
+	Items        []uint64 `json:"items"`
+	Warm         bool     `json:"warm"`
+	PublicBlocks bool     `json:"publicBlocks,omitempty"`
+	Index        bool     `json:"index,omitempty"`
+	Offset       uint32   `json:"offset,omitempty"`
+	Output       string   `json:"output,omitempty"`
+	Reuse        bool     `json:"reuse,omitempty"`
 }
 
 func (w *warmSteam) run(ctx context.Context, exe string, j warmJob, emit func(connectorEvent)) error {
@@ -316,6 +318,7 @@ func warmReceipt(s *anonymousSession, j warmJob, emit func(connectorEvent), touc
 func (a *App) warmTransfer(ctx context.Context, exe, dir string, ids []string, op string, emit func(connectorEvent)) error {
 	job := warmJob{Op: op}
 	if op == "download" {
+		job.PublicBlocks = selfupdate.NetworkBuild(a.SelfVersionNow()) && a.NetworkBetaChosen() && a.signedEnabled()
 		job.Output = dir
 		job.Reuse = true
 	}

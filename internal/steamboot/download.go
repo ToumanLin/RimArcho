@@ -42,6 +42,9 @@ func inflate(b []byte, size uint64) ([]byte, error) {
 	}
 	switch string(b[:3]) {
 	case "VZa":
+		if le.Uint32(b[8:12]) > 16<<20 {
+			return nil, errInvalid
+		}
 		h := append([]byte{}, b[7:12]...)
 		h = le.AppendUint64(h, size)
 		r, e := (lzma.ReaderConfig{DictCap: 16 << 20}).NewReader(io.MultiReader(bytes.NewReader(h), bytes.NewReader(b[12:len(b)-10])))
@@ -182,17 +185,35 @@ func chunks(b []byte) ([]msg, error) {
 func (s source) transfer(ctx context.Context, f *os.File, list []msg) error {
 	return transferChunks(ctx, len(list), func(ctx context.Context, i, j int) error {
 		c := list[j]
-		b, e := s.read(ctx, "chunk/"+hex.EncodeToString(c.get(1)), i)
-		if e != nil {
-			return e
-		}
-		b, e = unpack(s.key, b, c)
+		b, e := s.block(ctx, c, i)
 		if e != nil {
 			return e
 		}
 		_, e = f.WriteAt(b, int64(c.u(3)))
 		return e
 	})
+}
+func (s source) block(ctx context.Context, c msg, i int) ([]byte, error) {
+	if s.permit != "" && len(s.local) > 0 && ctx.Err() == nil {
+		h := s.local[0]
+		if _, bad := s.failed.Load(h); !bad {
+			end := stage(ctx, "cncdn")
+			b, e := localBlock(ctx, chunkClient, h, s.permit, s.key, c)
+			end(e == nil)
+			if e == nil {
+				return b, nil
+			}
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			s.failed.Store(h, true)
+		}
+	}
+	b, e := s.read(ctx, "chunk/"+hex.EncodeToString(c.get(1)), i)
+	if e != nil {
+		return nil, e
+	}
+	return unpack(s.key, b, c)
 }
 
 // Workers keep their server offset but not a private queue. A slow cache

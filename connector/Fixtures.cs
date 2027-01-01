@@ -393,6 +393,19 @@ static class Fixtures
             item.consumer_appid = 1;
             Check(!Program.Eligible(item, [42]));
 
+            using (var opt = System.Text.Json.JsonDocument.Parse("""{"publicBlocks":true}""")) {
+                Check(PublicBlocks.Enabled(opt.RootElement, "download", false));
+                Check(!PublicBlocks.Enabled(opt.RootElement, "download", true));
+                Check(!PublicBlocks.Enabled(opt.RootElement, "verify", false));
+                Check(!PublicBlocks.Enabled(opt.RootElement, "account-download", false));
+            }
+            Check(PublicBlocks.Allowed("st.dl.eccdnx.com") && !PublicBlocks.Allowed("st.dl.eccdnx.com.invalid"));
+            byte[] sampleBlock = [1, 2, 3];
+            var expectedBlock = new DepotManifest.ChunkData(SHA1.HashData(sampleBlock), 0, 0, 32, 3);
+            Check(PublicBlocks.Verified(expectedBlock, sampleBlock, 3));
+            sampleBlock[0] ^= 1;
+            Check(!PublicBlocks.Verified(expectedBlock, sampleBlock, 3) && !PublicBlocks.Verified(expectedBlock, sampleBlock, 2));
+
             Server plain = new System.Net.DnsEndPoint("test.invalid", 80);
             Server secure = new System.Net.DnsEndPoint("test.invalid", 443);
             Check(Pool.SelectHttps([plain, secure, secure]).Single() == secure);

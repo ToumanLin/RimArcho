@@ -153,6 +153,7 @@ internal static class Program
             if (loginOnly) return 0;
             var content = client.GetHandler<SteamContent>()!;
             using var cdn = new Client(client);
+            PublicBlocks? blocks = null;
             (uint, byte[], Pool, ServerAccess)? setup = null;
             async Task<(uint, byte[], Pool, ServerAccess)> PrepareDepot()
             {
@@ -167,6 +168,7 @@ internal static class Program
                 if (key.Result != EResult.OK || key.DepotKey.Length != 32) throw new IOException();
                 var servers = await directoryTask.WaitAsync(TimeSpan.FromSeconds(15), ct);
                 var pool = Pool.ForApp(servers, App);
+                if (!account && depot == App) blocks = new PublicBlocks(servers, h => content.GetCDNAuthToken(App, depot, h));
                 return (depot, key.DepotKey, pool, new ServerAccess(host => content.GetCDNAuthToken(App, depot, host), ct));
             }
 
@@ -344,6 +346,7 @@ internal static class Program
 
                 var (depot, depotKey, template, access) = setup ??= await PrepareDepot();
                 var pool = template.Fork();
+                bool publicBlocks = PublicBlocks.Enabled(request, op, account);
                 async Task<DepotManifest> Load(ulong gid, Pool source)
                 {
                     if (cache?.Find(depot, gid) is { } hit) return hit;
@@ -430,9 +433,13 @@ internal static class Program
                             var partial = new Partial(output, id, reuse);
 
                             await Files.Materialize(partial.Output, wanted,
-                                (chunk, data) => {
+                                async (chunk, data) => {
+                                    if (blocks != null && publicBlocks && d.visibility == 0) {
+                                        int received = await blocks.Try(chunk, data, depotKey, ct);
+                                        if (received > 0) return received;
+                                    }
                                     int tries = 0;
-                                    return lane.Fetch(s => {
+                                    return await lane.Fetch(s => {
                                         if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
                                         return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
                                     }, ct, chunk.CompressedLength);

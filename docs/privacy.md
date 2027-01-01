@@ -48,6 +48,13 @@ reverses each write, is in [02 · File writes and uninstall](../docs/specs/02-fi
 
 ## What goes over the network
 
+**Network Beta 5:** For anonymous public Workshop downloads and Network Beta packages,
+RimArcho may get encrypted chunks from Steam-assigned mainland caches over HTTP.
+The network can see the chunk identifier and a temporary, potentially reusable anonymous
+Steam CDN delivery query. These are not Steam account credentials. RimArcho keeps
+the manifest on HTTPS and checks the content before accepting it. Game, DLC and
+account downloads do not use this path. Leave Network Beta to stop new such requests.
+
 RimArcho sends me only what you send yourself (a feedback report, a report of a suspicious Mod, a +1,
 a slow check's timings) and what you said yes to: the [daily usage count](#daily-usage-count) with its
 fallback diagnostics, shared Mod facts and [Improve network stability](#improve-network-stability).

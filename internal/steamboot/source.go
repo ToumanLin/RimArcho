@@ -20,6 +20,8 @@ const BetaRSC = 3864369932
 
 type source struct {
 	hosts     []string
+	local     []string
+	permit    string
 	httpOnly  uint8     // Groups offered without any HTTPS-capable node.
 	failed    *sync.Map // per package only; never shared with another download
 	key       []byte
@@ -97,6 +99,9 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	out.key = b.get(3)
 	out, e = servers(ctx, s, out)
+	if e == nil && out.httpOnly&1 != 0 && len(out.local) > 0 && (id == BetaClient || id == BetaRSC) {
+		out.permit = anonymousPermit(ctx, s, out.local[0])
+	}
 	// Download fallbacks are not assignments from the server directory.
 	if e == nil && len(out.hosts) < 4 {
 		out.hosts = append(out.hosts, "cache9-lax2.steamcontent.com", "cache1-lax2.steamcontent.com")
@@ -132,6 +137,9 @@ func assigned(out source, entries []msg) (source, error) {
 			}
 			offered |= group
 			if string(v.get(12)) == "unavailable" {
+				if local && string(v.get(9)) == h && string(v.get(1)) == "CDN" && v.u(7) == 0 && len(v.fields(13)) == 0 {
+					out.local = append(out.local, h)
+				}
 				continue
 			}
 			usable |= group

@@ -332,7 +332,12 @@ If eligible nodes exist but all are HTTP-only, try the same two fixed Steam
 HTTPS caches as the bootstrap. Never invent a TLS endpoint on an HTTP-only
 node, or use this fallback for an empty or app-ineligible directory.
 A TLS authentication failure retires that endpoint for the batch. Never
-retry over plain HTTP.
+downgrade a failed TLS request. Separately, an opted-in Network Beta download
+may source encrypted blocks of anonymous public items from fixed, Steam-assigned
+HTTP caches. Only the anonymous CDN delivery query and chunk path are sent.
+Check against the HTTPS manifest before reuse or staging, then check the file.
+Errors use the normal HTTPS pool. No account, game, DLC or manifest requests
+are permitted on this transport.
 Downloads share up to 24 concurrent chunk slots across all files (16 when
 a chunk exceeds 1 MiB). Every 64 chunks the window halves on four retries
 or eight writes taking at least 80 ms, never below four; a clean window

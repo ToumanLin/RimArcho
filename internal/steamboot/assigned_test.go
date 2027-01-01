@@ -13,9 +13,15 @@ func TestRule17CDNProtocols(t *testing.T) {
 	const cn = "dl.steam.clngaa.com"
 	const other = "cache9-lax2.steamcontent.com"
 	node := func(host, protocol string) msg { return msg(nil).str(8, host).str(12, protocol) }
-	plain := node(cn, "unavailable")
+	plain := node(cn, "unavailable").str(9, cn).str(1, "CDN")
+	for _, entry := range []msg{plain.num(7, 1), plain.num(13, 1), node(cn, "unavailable").str(9, "invalid.example").str(1, "CDN")} {
+		src, err := assigned(source{}, []msg{entry})
+		if err != nil || len(src.local) != 0 {
+			t.Fatal("ineligible cache accepted")
+		}
+	}
 	s, e := assigned(source{}, []msg{plain, node(other, "unavailable")})
-	if e != nil || s.httpOnly != 3 || len(s.hosts) != 0 {
+	if e != nil || s.httpOnly != 3 || len(s.local) != 1 || len(s.hosts) != 0 {
 		t.Fatal(s, e)
 	}
 	s, e = assigned(source{}, []msg{plain, node(other, "mandatory")})

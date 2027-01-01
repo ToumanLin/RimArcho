@@ -363,3 +363,18 @@ func TestWarmShutdownDuringReceipt(t *testing.T) {
 		}
 	}
 }
+
+// TestRule17WarmBlockOptIn: 17 §2.2. The legacy download wire format
+// must not implicitly opt a warm session into anonymous HTTP cache reads.
+func TestRule17WarmBlockOptIn(t *testing.T) {
+	j := warmJob{Op: "download", Items: []uint64{42}}
+	b, e := json.Marshal(j)
+	if e != nil || strings.Contains(string(b), "publicBlocks") {
+		t.Fatal(string(b), e)
+	}
+	j.PublicBlocks = true
+	b, e = json.Marshal(j)
+	if e != nil || !strings.Contains(string(b), `"publicBlocks":true`) {
+		t.Fatal(string(b), e)
+	}
+}
