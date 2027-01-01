@@ -19,6 +19,12 @@ function valid(o){
 function bins(o,cf){
  const lang=o.language,l=o.legs, geo=edgeNetwork(cf).join(":");
  const rows=[["op:active:round",lang],["op:active:version",o.build+":"+o.plan]];
+ // One observation per group per round, even if two arms or several steps ran.
+ for(const [i,leg] of [l.cm,l.catalog,l.release||l.signed,l.raw,l.web||l.rsc,l.bj].entries()){
+  if(leg)rows.push(["op:active:sample:"+o.plan,String(i)]);
+ }
+ if(l.cncdn)rows.push(["op:active:sample:"+o.plan,"mainland"]);
+ if(l.cncdn&&l.cdn)rows.push(["op:active:sample:"+o.plan,"paired"]);
  for(const [name,value] of Object.entries(l))rows.push(["op:active:leg:"+lang+":"+name,value]);
  for(const [a,b] of pairs){
   if(!l[a]&&!l[b])continue;
@@ -34,7 +40,11 @@ export async function activeStudy(request,env,now){
  if(env.TRANSPORT_RESEARCH!=="on"||env.ACTIVE_STUDY==="off")return reply(plan?204:404);
  if(plan){
   if(request.method!=="GET")return reply(405);
-  const data=env.ACTIVE_STUDY_PLAN||"{}";
+  let data;
+  try{
+   const row=await env.NETWORK_FALLBACK_DB.prepare("SELECT envelope FROM active_study_plan WHERE slot=1").first();
+   data=row?.envelope??env.ACTIVE_STUDY_PLAN??"{}";
+  }catch{return reply(503);}
   return data.length>2048?reply(204):new Response(data,{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  }
  if(request.method!=="POST")return reply(405);

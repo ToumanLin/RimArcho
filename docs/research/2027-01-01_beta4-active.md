@@ -8,7 +8,24 @@ does not mean success. No installation IDs, raw addresses, URLs or free text.
 
 ## Operation
 
-Deploy the feedback Worker first. Existing transport_research_day suffices. GET
+Apply feedback-relay/active-plan-schema.sql once to NETWORK_FALLBACK_DB and deploy
+the feedback Worker first. The single row stores only the signed public envelope.
+Operations remain in transport_research_day. The public route is read-only.
+For the Windows maintainer board, build the signer from this checkout:
+
+    go build -trimpath -o dist/active4/signfeed.exe ./scripts/signfeed
+    node scripts/study-admin.mjs
+
+The second command reads and verifies the live plan. The local Relay panel calls
+this same command with the expected revision and six integer weights to sign,
+compare-and-swap the D1 row through installed Wrangler and verify the live response.
+Never pass keys through Relay. Refresh after any ambiguous result; never blind-retry.
+All zero weights pause future rounds. To resume, publish nonzero weights.
+Plan samples count each group once per round where observed. CM includes shared
+setup, CDN counts catalog attempts. Mainland attempts and same-round manifest
+comparisons have separate counters. Numbers are reports, not installations.
+
+ GET
 /transport-research/active/v1/plan on feedback.zixianz.com returns {} for built-in
 weights 2/5/5/2/3/2. ACTIVE_STUDY=off stops new rounds with 204 and rejects uploads.
 A missing route, unreachable plan or invalid signature skips the round. On the
@@ -16,7 +33,7 @@ publisher's Windows machine, use e.g.:
 
     go run ./scripts/signfeed study-plan 1 2 5 5 2 3 2
 
-Put the resulting public envelope in ACTIVE_STUDY_PLAN. Arguments: revision,
+ACTIVE_STUDY_PLAN is only a legacy fallback before the first D1 row. Arguments: revision,
 CM, Steam CDN, Release vs signed source, Raw, Workshop, Beijing. Use increasing
 revisions for analysis. Signatures use a separate domain and expire after 14 days;
 an earlier valid envelope may be served until expiry. All zero pauses. No commands,
