@@ -20,6 +20,7 @@ func TestRule18IndexedMCPQueriesUnder500ms(t *testing.T) {
 	}
 	e.AddEnv(false)
 	e.MustRun("scan")
+	e.App.AnalyzeWait = 2 * time.Minute // the check below is not what is timed: a busy runner took over 10 s
 	cs := connect(t, e)
 	if out, isErr := call(t, cs, "get_harmony", nil); isErr { // runs the check the queries read
 		t.Fatalf("get_harmony: %s", out)
