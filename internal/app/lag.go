@@ -165,6 +165,7 @@ func lagMode(deep bool) string {
 
 // LagResult is one analysis: the save, when, the perf record and the test run's status.
 type LagResult struct {
+	Report    string    `json:"report,omitempty"` // the kept report it is from
 	Env       string    `json:"env"`
 	EnvID     string    `json:"env_id"`
 	Plan      string    `json:"plan"`
@@ -340,21 +341,6 @@ func lagSaveName(r *TestRunReport, asked string, rec *logs.PerfRecord) string {
 	return strings.TrimSuffix(filepath.Base(asked), ".rws")
 }
 
-// readLagOutput passes each step `archo lag` prints to step and returns its last other line.
-func readLagOutput(out io.Reader, step func(LagStep)) string {
-	return readSteps(out, lagStepLine(step))
-}
-
-func lagStepLine(step func(LagStep)) func(string) bool {
-	return func(l string) bool {
-		s, ok := strings.CutPrefix(l, LagStepLine(""))
-		if ok && step != nil && slices.Contains(LagSteps, LagStep(s)) {
-			step(LagStep(s))
-		}
-		return ok
-	}
-}
-
 // readSteps gives each line to step, which takes a progress line, and returns the last
 // other one.
 func readSteps(out io.Reader, step func(line string) bool) string {
@@ -369,20 +355,9 @@ func readSteps(out io.Reader, step func(line string) bool) string {
 	return last
 }
 
-// LagStepLine is the progress line `archo lag` prints as a step begins; ChildLag reads it.
+// LagStepLine is the progress line `archo lag` prints as a step begins; the window's child
+// passes it on (ChildPerf).
 func LagStepLine(s LagStep) string { return "progress: lag " + string(s) }
-
-// ChildLag runs `archo lag <save> --deep` for envName in a hidden child process, as the
-// window runs its other long jobs, passes each step it begins to step, and returns its last
-// output line on failure. The child, and the game it starts (tied to it, 20 §2), end with
-// ctx and with this process however it ends: no analysis outlives the window that started it.
-func ChildLag(ctx context.Context, exe, home, envName, save string, step func(LagStep)) error {
-	args := []string{"lag", save, "--deep"}
-	if envName != "" {
-		args = append(args, "--env", envName)
-	}
-	return childSteps(ctx, exe, home, args, lagStepLine(step))
-}
 
 // childSteps runs a long archo command in a hidden child process that ends with ctx and with
 // this process, gives step its lines (readSteps), and returns its last other line on failure.

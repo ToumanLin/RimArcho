@@ -147,6 +147,7 @@ type PerfSummary struct {
 	Sides           []PerfSideSummary
 	Change          PerfChange // side B against A at speed 3 (compare)
 	Trend           PerfTrend  // growth
+	Changed         bool       // the sides' lists, save or game differ (compare)
 	NewErrors       int        // kinds of error every run of B had and none of A
 }
 
@@ -289,7 +290,7 @@ func summarizePerf(r *PerfReport) PerfSummary {
 	switch r.Kind {
 	case PerfCompare:
 		c := ComparePerf(r)
-		s.Change, s.NewErrors = c.Speed(PerfSpeed3), c.NewErrors(1)
+		s.Change, s.Changed, s.NewErrors = c.Speed(PerfSpeed3), !c.Diff.Same(), c.NewErrors(1)
 	case PerfGrowth:
 		s.Trend = TrendPerf(r)
 	}
@@ -528,7 +529,7 @@ func lagRun(l *LagResult, side int) PerfRun {
 func (a *App) Lag(r *PerfReport, i int) *LagResult {
 	run := r.Runs[i]
 	side := r.Sides[run.Side]
-	l := &LagResult{Env: side.Env, EnvID: side.EnvID, Plan: side.Plan, Save: side.Save, At: run.At, Deep: run.Perf != nil && run.Perf.Deep,
+	l := &LagResult{Report: r.ID, Env: side.Env, EnvID: side.EnvID, Plan: side.Plan, Save: side.Save, At: run.At, Deep: run.Perf != nil && run.Perf.Deep,
 		RunStatus: run.Status, GameVersion: side.GameVersion, LoadSeconds: run.LoadSeconds, PeakMemoryMB: run.PeakMemoryMB,
 		SteamRefused: run.SteamRefused, Errors: run.Errors, ErrorKeys: run.ErrorKeys, Perf: run.Perf}
 	if run.RunName != "" && side.EnvID != "" {
@@ -542,9 +543,6 @@ func (a *App) Lag(r *PerfReport, i int) *LagResult {
 
 // LastLag is the newest single analysis of the Game Config with this id made here (nil: none).
 func (a *App) LastLag(envID string) *LagResult { return a.lagAt(envID, "", 0) }
-
-// PrevLag is the analysis before the newest (nil: none).
-func (a *App) PrevLag(envID string) *LagResult { return a.lagAt(envID, "", 1) }
 
 // LagBefore is the single analysis of the same Game Config before the report with this id.
 func (a *App) LagBefore(envID, id string) *LagResult { return a.lagAt(envID, id, 1) }

@@ -462,6 +462,7 @@ export function crumbs() {
   if (S.screen === "feedback") out = [{ label: T("Feedback"), id: "feedback" }].concat(S.feedbackCrumb ? [{ label: S.feedbackCrumb, id: "feedback" }] : []);
   if (S.screen === "env-add") out = out.concat([{ label: T("Add game config"), id: "env-add" }]);
   if (S.screen === "env-backup") out = out.concat([{ label: T("Backup the game installation"), id: "env-backup" }]);
+  if (S.screen === "performance" && S.perfRef && S.perfCrumb) out = out.concat([{ label: S.perfCrumb, id: "perf:" + S.perfRef }]);
   if (S.screen === "build") out = out.concat([{ label: T("Create a pack"), id: "build" }]);
   if (S.screen === "plan-export" && S.planExport) out = ((sh && sh.crumbs && sh.crumbs["plan:" + S.planExport.id]) || []).concat([{ label: T("Export"), id: "plan-export" }]);
   if (S.screen === "plans" && S.listCreating) out = out.concat([{ label: T("New list"), id: "plan:new" }]);

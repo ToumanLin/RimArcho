@@ -1,87 +1,70 @@
-// Diagnostics › Game performance (16 §2.4.1): the newest lag analysis (19 §10) in full.
-// On top a few plain conclusions, each a mark and one sentence; then the charts they sum
-// up: the speed reached at each game speed, how long frames took, where the main thread's
-// time went and the Mods that took it. Every chart carries its sentence as its accessible
-// name and tooltip (16 §7: no fact by colour alone). Without an analysis, the page is the
-// rail card's way to one.
+// Diagnostics › Performance reports (16 §2.4.1, 19 §10.1): open() shows the list (or the setup
+// or the running report, perflist.js) or one kept report. A single analysis is a few plain
+// conclusions on top, each a mark and one sentence, then the charts they sum up: the speed
+// reached at each game speed, how long frames took, where the main thread's time went and the
+// Mods that took it. A comparison's and a growth report's charts are perfcompare.js. Every
+// chart carries its sentence as its accessible name and tooltip (16 §7: no fact by colour alone).
 import { S, $, el, api, T, Tf, reply } from "./state.js";
-import { beginPageRead, page, area, lagConfirm, lagRunning, lagSteps, sevMark, needHead } from "./screens.js";
+import { beginPageRead, page, area, act, sevMark, needHead } from "./screens.js";
 import { visTip } from "./membar.js";
+import * as listPage from "./perflist.js";
+import { compareGrid, growthGrid } from "./perfcompare.js";
 
-const X = { data: null };
+let ui = null;
+export function initPerf(u) { ui = u; listPage.initPerfList(u); }
+export const progressed = (ev) => listPage.progressed(ev);
+export const ended = (ev) => listPage.ended(ev);
 
-// a running analysis's step moved on: draw its steps again in place
-document.addEventListener("lag-stepped", () => { if (S.screen === "performance" && X.data) draw(); });
-
-export async function open() {
-  const read = beginPageRead("performance", { retry: open });
+// open: ref "" the list, "setup", "run", else a report.
+export async function open(ref = S.perfRef || "") {
+  const moved = (S.perfRef || "") !== ref;
+  S.perfRef = ref;
+  S.perfCrumb = "";
+  if (!ref) return listPage.list(moved);
+  if (ref === "setup") return listPage.setup(moved);
+  if (ref === "run") return listPage.running(moved);
+  const read = beginPageRead("performance", { replace: moved, retry: () => open(ref) });
   let d;
-  try { d = reply(await api.PerfReport()); } catch (e) { read.fail(e); return; }
+  try { d = reply(await api.PerfPage(ref)); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
-  X.data = d;
-  draw();
+  S.perfCrumb = d.name;
+  draw(d);
+  ui?.renderWhere();
   read.finish();
 }
 
 // the conclusions' levels as the icons the page already uses, in their colours
 const MARK = { ok: "ok", warn: "warn", bad: "err", info: "hint" };
 
-function draw() {
-  const d = X.data, v = d.lag || {};
+function draw(d) {
   const sc = $("#screen");
   sc.innerHTML = "";
-  const again = analyse(d);
-  const lead = v.has ? Tf("%s · analysed %s", v.save, v.when) : "";
-  const w = page("fill perf-page");
-  if (!v.supported || S.busy.lag || !v.has) {
-    w.append(startCard(d, again, lead));
-    sc.append(w);
-    area(w.querySelector(".perf-start"), w.querySelector(".perf-start h2"), null, "");
-    return;
-  }
-  // two columns filling the window (16 §7.3): the summary and the speed charts on the left,
-  // the main thread's time on the right, its Mods scrolling inside the card
-  const grid = el("div", "perf-grid");
-  const left = el("div", "perf-col"), right = el("div", "perf-col");
-  left.append(summaryCard(d, again, lead), speedCard(d), framesCard(d));
-  if ((d.stages || []).some((x) => x.history && x.history.length)) left.append(historyCard(d));
-  if ((d.stages || []).some((x) => x.hasGC)) left.append(gcCard(d));
-  right.append(timeCard(d));
-  if (d.load) right.append(loadCard(d.load));
-  grid.append(left, right);
+  const kept = d.id && !/[:+]/.test(d.ref);
+  const w = page("fill perf-page", d.lead,
+    d.again && act(T("Change and run again"), "play", () => listPage.again(d.again)),
+    kept && act(T("Rename"), "edit", () => listPage.rename(d, () => open(d.ref))),
+    act(T("Export"), "export", () => listPage.exportReport(d)));
+  const grid = d.compare ? compareGrid(d, (ref) => ui.go("perf:" + ref)) : d.growth ? growthGrid(d, (ref) => ui.go("perf:" + ref)) : singleGrid(d);
   w.append(grid);
   sc.append(w);
   for (const c of grid.querySelectorAll(".perf-col > .card")) area(c, c.querySelector("h2"), null, "");
 }
 
-// analyse: the Analyse confirmation for the last save; null when there is none to load,
-// the game has no profiler or one already runs.
-function analyse(d) {
-  const v = d.lag || {};
-  if (!d.save || !v.supported || S.busy.lag) return null;
-  return () => lagConfirm(v, d.save, () => draw());
-}
-
-// startCard: no analysis to show: why (no profiler), the running one, or how to get one.
-function startCard(d, go, lead) {
-  const v = d.lag || {};
-  const sec = el("section", "card perf-card perf-start");
-  sec.append(reportHead(T("What slows your game"), lead));
-  const body = el("div", "perf-body");
-  if (!v.supported) body.append(line(v.why || T("Needs RimWorld 1.7: older versions have no built-in profiler"), "hint"));
-  else if (S.busy.lag) body.append(...lagRunning(v));
-  else if (!d.save) {
-    body.append(lagSteps([T("Start the game from RimArcho"), T("Load the colony that lags"), T("Quit the game")], -1, "lag-howto"), line(T("Then Analyse appears here")));
-  } else {
-    body.append(S.lagFail ? line(S.lagFail, "warn") : line(T("Not analysed yet")));
-    const b = el("button", "btn primary", T("Analyse"));
-    b.onclick = go;
-    const acts = el("div", "acts");
-    acts.append(b);
-    body.append(acts);
-  }
-  sec.append(body);
-  return sec;
+// singleGrid: two columns filling the window (16 §7.3): the summary and the speed charts on
+// the left, the main thread's time on the right, its Mods scrolling inside the card.
+function singleGrid(p) {
+  const d = p.one || {};
+  const grid = el("div", "perf-grid");
+  const left = el("div", "perf-col"), right = el("div", "perf-col");
+  const stages = d.stages || [];
+  left.append(summaryCard(d, p.findings));
+  if (stages.length) left.append(speedCard(d), framesCard(d));
+  if (stages.some((x) => x.history && x.history.length)) left.append(historyCard(d));
+  if (stages.some((x) => x.hasGC)) left.append(gcCard(d));
+  right.append(timeCard(d));
+  if (d.load) right.append(loadCard(d.load));
+  grid.append(left, right);
+  return grid;
 }
 
 function line(text, sev = "") {
@@ -91,28 +74,15 @@ function line(text, sev = "") {
   return r;
 }
 
-// The save and date may be longer than a half-width card.
-function reportHead(label, lead) {
-  const head = needHead(label, lead);
-  if (lead) head.querySelector(".meta").title = lead;
-  return head;
-}
-
 // summaryCard: the conclusions, each a button to the chart it sums up; an incomplete
-// analysis says so first; then the analysis's facts in one row.
-function summaryCard(d, again, lead) {
+// analysis and failed runs say so first; then the analysis's facts in one row.
+function summaryCard(d, findings) {
   const sec = el("section", "card perf-card perf-summary");
-  const head = reportHead(T("In short"), lead);
-  if (again) {
-    const b = el("button", "btn quiet", T("Analyse again"));
-    b.onclick = again;
-    head.append(b);
-  }
-  sec.append(head);
+  sec.append(needHead(T("In short")));
   const list = el("div", "perf-findings");
-  if (S.lagFail) list.append(line(S.lagFail, "warn")); // these figures are the analysis before
+  for (const f of findings || []) list.append(line([f.text, f.note].filter(Boolean).join(" · "), MARK[f.level] || "hint"));
   if (d.incomplete) list.append(line(d.incomplete, "warn"));
-  if (d.lag?.steam) { const l = line(d.lag.steam, "hint"); l.title = d.lag.steamTip || ""; list.append(l); }
+  if (d.steam) { const l = line(d.steam, "hint"); l.title = d.steamTip || ""; list.append(l); }
   for (const c of d.conclusions || []) {
     const b = el("button", "perf-finding " + c.level);
     b.append(sevMark(MARK[c.level] || "hint"), el("span", "t", c.text));

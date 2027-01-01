@@ -98,13 +98,17 @@ func TestRule19LagEstimate(t *testing.T) {
 	}
 }
 
-// TestLagChildSteps: the window reads the steps `archo lag` prints and takes its last other
+// TestLagChildSteps: the window reads the steps `archo perf run` prints and takes its last other
 // line for the reason of a failure.
 func TestLagChildSteps(t *testing.T) {
 	t.Parallel()
 	var steps []LagStep
-	out := strings.Join([]string{"preparing test data for plan:x", LagStepLine(LagStart), LagStepLine(LagLoad), "progress: lag nonsense", LagStepLine(LagRecord), LagStepLine(LagRead), "error: the lag analysis did not run", ""}, "\n")
-	last := readLagOutput(strings.NewReader(out), func(s LagStep) { steps = append(steps, s) })
+	lines := []string{"preparing test data for plan:x"}
+	for _, st := range LagSteps {
+		lines = append(lines, LagStepLine(st), PerfEventLine(PerfEvent{State: "step", Step: st}))
+	}
+	lines = append(lines, perfEventPrefix+"nonsense", "error: the lag analysis did not run", "")
+	last := readSteps(strings.NewReader(strings.Join(lines, "\n")), perfLine(func(e PerfEvent) { steps = append(steps, e.Step) }))
 	if !slices.Equal(steps, LagSteps) {
 		t.Fatalf("steps %v", steps)
 	}

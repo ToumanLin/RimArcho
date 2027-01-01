@@ -57,7 +57,7 @@ export function initUsageGuide(u) { ui = u; }
 //   does it, `word` names it where it has no key.
 // The order is the one a player meets things in: start and check, the list, its Mods, their
 // options, a save, how fast it runs, then the AI. Each page comes once, and the pages go down the
-// sidebar but for Game performance, which needs a save. A page without data keeps its stop: it
+// sidebar but for Performance reports, which needs a save. A page without data keeps its stop: it
 // shows an example, or lights the card that says so.
 export const CHAPTERS = [
   {
@@ -200,10 +200,10 @@ export const CHAPTERS = [
       },
       {
         id: "speed", page: "performance", face: "ponder", side: "below",
-        at: [[".perf-findings", ".perf-start"], { rows: ".perf-time .perf-mrow", take: 7 }], live: [],
+        at: [[".perf-table", ".perf-run"]], live: [],
         title: () => T("Find what slows your game"),
         text: () => T("RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time."),
-        note: () => T("Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse."),
+        note: () => T("Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Start the test."),
       },
       {
         id: "ai", page: "settings", face: "wink", side: "below",

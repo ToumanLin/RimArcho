@@ -13,17 +13,12 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
-// PagePerf is Diagnostics › Game performance (16 §2.4.1): the newest lag analysis of the
-// Game Config (19 §10) in full, as charts with a few plain conclusions on top. It reads only
-// what the analysis already keeps: Archo Monitor's perf record and the test run's report.
+// PagePerf is Diagnostics › Performance reports (16 §2.4.1): the kept reports (19 §10.1). This
+// file draws a single analysis in full, as charts with a few plain conclusions on top.
 const PagePerf = "performance"
 
-// PerfReport is the page. Lag is the rail card's view (support, the Analyse confirmation,
-// a running analysis); the rest is empty until an analysis is kept.
+// PerfReport is one analysis as charts and conclusions.
 type PerfReport struct {
-	Lag *LagView `json:"lag"`
-	// Save: the save Analyse would load (Needs.LagSave); "" none yet.
-	Save string `json:"save,omitempty"`
 	// Verdict: the speed at 3x in one word ("ok", "warn", "bad"; "info" when its target
 	// is unknown), for the heading's mark.
 	Verdict     string           `json:"verdict,omitempty"`
@@ -208,20 +203,6 @@ func perfTarget(s logs.PerfStage, mod string) float64 {
 		return 0
 	}
 	return perfUsual[s.Speed]
-}
-
-// PerfReportOf builds the page for st's Game Config from lag (its rail card) and the newest
-// analysis kept; save is the save Analyse would load.
-func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *PerfReport {
-	r := &PerfReport{}
-	if lag != nil && lag.Supported && lag.Has {
-		envID := st.Ix.Env.ID
-		if last := a.LastLag(envID); last != nil && last.Perf != nil {
-			r = perfRunView(a, last, a.PrevLag(envID), lagNames(st), speedMod(st))
-		}
-	}
-	r.Lag, r.Save = lag, save
-	return r
 }
 
 // perfRunView is one analysis as the page's charts and conclusions; prev is the one before it

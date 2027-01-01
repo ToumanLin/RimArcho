@@ -101,7 +101,7 @@ func TestRule19PerfKept(t *testing.T) {
 	}
 	envID := s.EnvID
 	newest, _ := a.PerfReport("last")
-	if last, prev := a.LastLag(envID), a.PrevLag(envID); last == nil || prev == nil || last.Perf.Stages[1].TPS != 140 || prev.Perf.Stages[1].TPS != 130 {
+	if last, prev := a.LastLag(envID), a.LagBefore(envID, a.LastLag(envID).Report); last == nil || prev == nil || last.Perf.Stages[1].TPS != 140 || prev.Perf.Stages[1].TPS != 130 {
 		t.Fatalf("newest %+v, before %+v", last, prev)
 	}
 	if _, err := a.DeletePerf(newest.ID); err != nil {
@@ -147,7 +147,7 @@ func TestRule19PerfCarriedOver(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if l := a.PerfReports(); len(l) != 2 || l[0].Title != "Old colony" || a.LastLag(env.ID) == nil || a.PrevLag(env.ID) == nil {
+	if l := a.PerfReports(); len(l) != 2 || l[0].Title != "Old colony" || a.LastLag(env.ID) == nil || a.LagBefore(env.ID, l[0].ID) == nil {
 		t.Fatalf("carried over %+v", l)
 	}
 	if left, _ := a.Store.MetaWithPrefix("lag:", "lag-prev:"); len(left) != 0 {

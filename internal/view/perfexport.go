@@ -43,7 +43,11 @@ func perfSharedPage(a *app.App, st *app.LoadoutState, r *app.PerfReport) *PerfPa
 		}
 	}
 	p := &PerfPage{Kind: shared.Kind, Name: shared.Title(), Lead: perfWhen(a, shared.At)}
-	p.fill(a, shared, names)
+	mod := ""
+	if len(shared.Sides) > 0 {
+		mod = perfSpeedMod(shared.Sides[0])
+	}
+	p.fill(a, shared, names, mod)
 	return p
 }
 
@@ -185,14 +189,11 @@ type perfDocPoint struct {
 
 func perfHTML(p *PerfPage) ([]byte, error) {
 	d := perfDoc{PerfPage: p, Findings: p.allFindings(), T: map[string]string{
-		"lang": T("@lang"), "report": T("RimWorld performance report"), "speed": T("Speed reached"), "ticks": T("ticks/s"), "fps": T("fps"),
+		"lang": Lang(), "report": T("RimWorld performance report"), "speed": T("Speed reached"), "ticks": T("ticks/s"), "fps": T("fps"),
 		"speeds": T("Speed"), "dot": T("ticks/s, a dot for each run"), "mods": T("Mods whose time changed most"), "tick": T("ms per tick"),
 		"time": T("Main thread time"), "share": T("Share of time"), "errors": T("Errors only one side has"), "speed3": T("Speed 3"),
 		"private": T("No user name, file paths or save contents are in this file."),
 	}}
-	if d.T["lang"] == "@lang" {
-		d.T["lang"] = "en"
-	}
 	n := len(p.Growth)
 	for i, g := range p.Growth {
 		x := 60.0

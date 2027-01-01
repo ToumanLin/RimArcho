@@ -14,9 +14,10 @@ import (
 // PerfList is the page's list.
 type PerfList struct {
 	// Supported: the current Game Config can be analysed; Why not.
-	Supported bool      `json:"supported"`
-	Why       string    `json:"why,omitempty"`
-	Rows      []PerfRow `json:"rows"`
+	Supported bool          `json:"supported"`
+	Why       string        `json:"why,omitempty"`
+	Rows      []PerfRow     `json:"rows"`
+	Running   *PerfProgress `json:"running,omitempty"`
 }
 
 // PerfRow is one report in the list. Bars are each side's ticks per second at speed 3, the
@@ -91,7 +92,7 @@ func perfRow(a *app.App, s app.PerfSummary) PerfRow {
 		if r.Bars[0].Frac > 0 {
 			r.Result = Tf("%s ticks/s", perfNum(s.Sides[0].TPS))
 		} else {
-			r.Result = T("Not measured")
+			r.Result = T("Nothing measured")
 		}
 	}
 	if s.Done < s.Asked {
@@ -122,6 +123,9 @@ func perfWhat(s app.PerfSummary) string {
 	case a.Save != b.Save:
 		return a.Save + " / " + b.Save
 	}
+	if s.Changed {
+		return T("Mods or their versions")
+	}
 	return T("The same on both sides")
 }
 
@@ -139,7 +143,7 @@ func perfResult(c app.PerfChange) (text, level string) {
 	case "target":
 		return T("Not comparable"), ""
 	}
-	return T("Not measured"), "warn"
+	return T("Nothing measured"), "warn"
 }
 
 func perfTrendText(verdict string) (text, level string) {
@@ -153,7 +157,7 @@ func perfTrendText(verdict string) (text, level string) {
 	case "unsure":
 		return T("Too few runs to tell"), ""
 	}
-	return T("Not measured"), "warn"
+	return T("Nothing measured"), "warn"
 }
 
 // PerfPage is one report as its page: One, Compare or Growth by its kind. Ref opens it again
@@ -173,6 +177,8 @@ type PerfPage struct {
 	Growth   []PerfGrowthPoint `json:"growth,omitempty"`
 	// Runs: the runs in order, for the small marks that open one on its own.
 	Runs []PerfRunMark `json:"runs,omitempty"`
+	// Again is the setup that made it, for another run; nil when it was not made here.
+	Again *app.PerfSpec `json:"again,omitempty"`
 }
 
 // PerfFinding is one sentence with what it rests on.
@@ -264,11 +270,39 @@ func PerfPageOf(a *app.App, st *app.LoadoutState, r *app.PerfReport, ref string)
 		p.Lead = joinFacts(p.Lead, T("From a file"))
 	}
 	names := perfNames(st, r)
-	p.fill(a, r, names)
+	mod := ""
+	if len(r.Sides) > 0 {
+		mod = perfSpeedMod(r.Sides[0])
+		if len(r.Sides[0].Mods) == 0 && st != nil && !r.Opened { // from before lists were recorded
+			mod = speedMod(st)
+		}
+	}
+	p.fill(a, r, names, mod)
+	if r.ID != "" && !r.Opened {
+		p.Again = perfAgain(r)
+	}
 	return p
 }
 
-func (p *PerfPage) fill(a *app.App, r *app.PerfReport, names map[string]string) {
+// perfAgain is the setup of r, with its Game Configs, lists and saves by name.
+func perfAgain(r *app.PerfReport) *app.PerfSpec {
+	side := func(s app.PerfSide) app.PerfSideSpec {
+		return app.PerfSideSpec{Env: s.Env, Plan: "plan:" + s.Plan, Save: s.Save}
+	}
+	spec := &app.PerfSpec{Kind: r.Kind, A: side(r.Sides[0]), Times: max(r.Times, 1), Deep: r.Deep}
+	switch r.Kind {
+	case app.PerfCompare:
+		spec.B = side(r.Sides[1])
+	case app.PerfGrowth:
+		spec.A.Save = ""
+		for _, s := range r.Sides {
+			spec.Saves = append(spec.Saves, s.Save)
+		}
+	}
+	return spec
+}
+
+func (p *PerfPage) fill(a *app.App, r *app.PerfReport, names map[string]string, mod string) {
 	switch r.Kind {
 	case app.PerfCompare:
 		c := app.ComparePerf(r)
@@ -279,7 +313,7 @@ func (p *PerfPage) fill(a *app.App, r *app.PerfReport, names map[string]string) 
 		p.Growth = perfGrowth(a, r)
 		p.Findings = perfGrowthFindings(r, t)
 	default:
-		p.One = perfOne(a, r, names)
+		p.One = perfOne(a, r, names, mod)
 	}
 	p.Findings = append(p.Findings, perfRunFindings(r)...)
 	if len(r.Runs) > 1 {
@@ -313,7 +347,7 @@ func perfSpeedMod(s app.PerfSide) string {
 	return ""
 }
 
-func perfOne(a *app.App, r *app.PerfReport, names map[string]string) *PerfReport {
+func perfOne(a *app.App, r *app.PerfReport, names map[string]string, mod string) *PerfReport {
 	i := 0
 	for i < len(r.Runs)-1 && r.Runs[i].Perf == nil {
 		i++
@@ -325,7 +359,7 @@ func perfOne(a *app.App, r *app.PerfReport, names map[string]string) *PerfReport
 	if r.ID != "" && !r.Opened {
 		prev = a.LagBefore(r.Sides[0].EnvID, r.ID)
 	}
-	v := perfRunView(a, a.Lag(r, i), prev, names, perfSpeedMod(r.Sides[0]))
+	v := perfRunView(a, a.Lag(r, i), prev, names, mod)
 	if n := len(r.Runs[i].ErrorKeys); n > 0 {
 		v.Facts = append(v.Facts, LagFact{T("Kinds of error"), perfCount(int64(n))})
 	}

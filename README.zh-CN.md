@@ -17,7 +17,7 @@
 [![平台：Windows | Linux | macOS（实验性）](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20(experimental)-0078d4)](#安装)
 [![RimWorld 1.6 (实验性) | 1.7](https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-c8a24a)](https://rimworldgame.com/)
 [![语言：English | 简体中文 | 繁體中文 | 日本語 | Русский | 한국어](https://img.shields.io/badge/languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-555)](internal/l10ndata/locale)
-[![MCP：54 个工具](https://img.shields.io/badge/MCP-54%20tools-7c6cf0)](#ai-agent)
+[![MCP：55 个工具](https://img.shields.io/badge/MCP-55%20tools-7c6cf0)](#ai-agent)
 [![Discord](https://img.shields.io/badge/Discord-join-5865f2?logo=discord&logoColor=white)](https://discord.gg/HF2GVyurQs)
 
 [下载](https://github.com/ToumanLin/RimArcho/releases/latest) ·
@@ -119,7 +119,7 @@ RimArcho 会读每个 Mod 的 DLL，但不运行它们。如果一个 Mod 同时
 1. 找到 `archo`（Windows 是 `RimArcho.exe` 旁边的 `archo.exe`；macOS 是 `RimArcho.app/Contents/MacOS/archo`）。没装 RimArcho 的话，先征得玩家同意，再从 [Releases](https://github.com/ToumanLin/RimArcho/releases/latest) 下载，并用 `.sha256` 校验。
 2. 运行 `archo status`。还没有配置游戏时：`archo env detect`，再 `archo env add main --detected` 和 `archo scan`。
 3. 运行 `archo mcp config`，它会给出每个客户端的准确配置。Claude Code 是：`claude mcp add rimarcho -- <archo 的路径> mcp --tools grouped`。
-4. 接上后你会看到三个工具：`catalog` 按组列出其余 54 个，`run_read` 运行只读的，`run_change` 运行会改动东西的。先运行 `run_read {"tool":"status"}`；遇到报错，运行 `run_read {"tool":"guide","args":{"topic":"diagnose"}}`。
+4. 接上后你会看到三个工具：`catalog` 按组列出其余 55 个，`run_read` 运行只读的，`run_change` 运行会改动东西的。先运行 `run_read {"tool":"status"}`；遇到报错，运行 `run_read {"tool":"guide","args":{"topic":"diagnose"}}`。
 5. 对列表的改动可以撤销，保存或启动列表时才会写进游戏。要写文件、启动游戏或删除东西之前，先问玩家。
 
 全部选项、客户端和命令见[命令行与 AI agent](UserGuide/command-line.zh-CN.md)。要写小型测试 Mod 并在游戏里运行，用 [RimWorld Probe 技能](skills/rimworld-probe/SKILL.md)。

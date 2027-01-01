@@ -17,7 +17,7 @@ Game versions, playthroughs and saves, one click apart. When something breaks, y
 [![Platform: Windows | Linux | macOS (experimental)](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20(experimental)-0078d4)](#install)
 [![RimWorld 1.5 (Testing) | 1.6 | 1.7](https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-c8a24a)](https://rimworldgame.com/)
 [![Languages: English, Simplified Chinese, Traditional Chinese, Japanese, Russian, Korean](https://img.shields.io/badge/languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E7%B9%81%E9%AB%94%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-555)](internal/l10ndata/locale)
-[![MCP: 54 tools](https://img.shields.io/badge/MCP-54%20tools-7c6cf0)](#ai-agents)
+[![MCP: 55 tools](https://img.shields.io/badge/MCP-55%20tools-7c6cf0)](#ai-agents)
 [![Discord](https://img.shields.io/badge/Discord-join-5865f2?logo=discord&logoColor=white)](https://discord.gg/HF2GVyurQs)
 
 [Download](https://github.com/ToumanLin/RimArcho/releases/latest) ·
@@ -148,7 +148,7 @@ RimArcho works fully without AI. If you use an agent, connect it in one of two w
    and `archo scan`.
 3. Run `archo mcp config`: it prints the exact setup for each client. For Claude Code:
    `claude mcp add rimarcho -- <path to archo> mcp --tools grouped`.
-4. You then see three tools. `catalog` lists the other 54 by group, `run_read` runs one that only reads,
+4. You then see three tools. `catalog` lists the other 55 by group, `run_read` runs one that only reads,
    `run_change` one that changes something. Start with `run_read {"tool":"status"}`; for an error,
    `run_read {"tool":"guide","args":{"topic":"diagnose"}}`.
 5. List edits can be undone and reach the game only when the list is saved or launched. Ask the player

@@ -2850,6 +2850,34 @@
    "t": " new error"
   }
  ],
+ "Starts the game %d times, on a copy of the save": [
+  {
+   "a": 0,
+   "f": " times",
+   "t": " time"
+  }
+ ],
+ "%d reports deleted": [
+  {
+   "a": 0,
+   "f": " reports",
+   "t": " report"
+  }
+ ],
+ "%d runs to go": [
+  {
+   "a": 0,
+   "f": " runs",
+   "t": " run"
+  }
+ ],
+ "%d kinds of error": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
  "%d of %d runs": [
   {
    "a": 1,

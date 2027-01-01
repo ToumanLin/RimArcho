@@ -2034,6 +2034,7 @@ async function start() {
   fullPage.initFull(ui);
   reviewPage.initReview(ui);
   packsPage.initPacks(ui);
+  perfPage.initPerf(ui);
   planManage.initPlanManage(ui);
   guide.initGuide(ui);
   gameSetup.initGameSetup(ui);
@@ -2183,6 +2184,7 @@ async function start() {
   });
   // a lag analysis ended (19 §10): its card shows the result
   on("lag-step", (ev) => scr.lagStepped(ev));
+  on("perf-run", (ev) => perfPage.progressed(ev));
   on("lag", async (ev) => {
     S.busy.lag = false;
     S.lagRun = null;
@@ -2190,7 +2192,7 @@ async function start() {
     if (ev.stopped) say("ok", T("Analysis stopped"));
     else say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
-    else if (S.screen === "performance") perfPage.open();
+    perfPage.ended(ev);
   });
   on("record-step", (ev) => modSettings.recordStepped(ev));
   on("record", (ev) => modSettings.recordEnded(ev));

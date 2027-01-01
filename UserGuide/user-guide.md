@@ -117,7 +117,7 @@ archo status                     # overview: Mods, the list, problem counts
 | Group | Page | Key | For |
 | --- | --- | --- | --- |
 | playing | **start** | `shift+1` | Choose a game and a list or pack, then launch |
-| | **diagnostics** | `shift+2` | Opens **checks**. **Game performance** is here too |
+| | **diagnostics** | `shift+2` | Opens **checks**. **Performance reports** is here too |
 | | **game log** | `shift+3` | Player.log, with errors grouped and traced to Mods |
 | library | **lists** | `shift+4` | Edit the current list. Below it: **all lists** and your recent lists |
 | | **packs** | `shift+5` | Frozen Mod sets with their own saves |

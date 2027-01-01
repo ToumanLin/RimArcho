@@ -420,6 +420,7 @@ func TestUIPagesHaveRefPrefixes(t *testing.T) {
 var plainTables = map[string]string{
 	"js/detail.js":     "a Mod description's own tables (Steam BBCode [table])",
 	"js/planmanage.js": "the list's memory and load-time cost summary, a few fixed rows",
+	"js/perflist.js":   "the kept performance reports: one fixed order (pinned, then newest), five short columns that always fit (§2.4.1)",
 	"js/popups.js":     "the identity question's side-by-side comparison of two copies",
 }
 

@@ -367,17 +367,24 @@ func (a *App) perfErrors(r *TestRunReport) (errs []PerfError, keys []string) {
 	return errs, keys
 }
 
-// ChildPerf runs `archo perf run` for spec in a hidden child process (ChildLag's way) and
-// passes on its events. A stop asks the child to end, so the runs it finished are kept.
+// ChildPerf runs `archo perf run` for spec in a hidden child process, as the window runs
+// its other long jobs, and passes on its events. The child, and the game it starts (tied to it,
+// 20 §2), end with ctx and with this process however it ends. A stop asks the child to end, so the runs it finished are kept.
 func ChildPerf(ctx context.Context, exe, home string, spec PerfSpec, event func(PerfEvent)) error {
-	return childStepsStop(ctx, exe, home, PerfArgv(spec), func(l string) bool {
+	return childStepsStop(ctx, exe, home, PerfArgv(spec), perfLine(event), true)
+}
+
+// perfLine reads one output line of that child: an event goes to event, and it says whether
+// the line was progress.
+func perfLine(event func(PerfEvent)) func(string) bool {
+	return func(l string) bool {
 		rest, ok := strings.CutPrefix(l, perfEventPrefix)
 		var e PerfEvent
 		if ok && event != nil && json.Unmarshal([]byte(rest), &e) == nil {
 			event(e)
 		}
 		return ok || strings.HasPrefix(l, LagStepLine(""))
-	}, true)
+	}
 }
 
 // PerfArgv is the command line of spec, for the window's child and for the player to copy.

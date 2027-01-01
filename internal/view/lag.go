@@ -14,7 +14,8 @@ import (
 type LagView struct {
 	Supported bool   `json:"supported"`
 	Why       string `json:"why,omitempty"`
-	Has       bool   `json:"has"` // an analysis is kept
+	Has       bool   `json:"has"`              // an analysis is kept
+	Report    string `json:"report,omitempty"` // its report (19 §10.1)
 	Save      string `json:"save,omitempty"`
 	When      string `json:"when,omitempty"` // "Dec 9 12:04"
 	Deep      bool   `json:"deep,omitempty"`
@@ -80,7 +81,7 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 		return v
 	}
 	p := r.Perf
-	v.Has, v.Save, v.Deep, v.Complete = true, r.Save, p.Deep, p.Complete
+	v.Has, v.Report, v.Save, v.Deep, v.Complete = true, r.Report, r.Save, p.Deep, p.Complete
 	if !p.Complete {
 		v.Stopped = perfStopped(p.Reason)
 	}
@@ -172,7 +173,7 @@ func LagStepLabels() []string {
 }
 
 // LagKeepText is what closing RimArcho does to a running analysis: the window's close
-// stops its task, and the child that runs the test run is tied to the window (app.ChildLag).
+// stops its task, and the child that runs the test run is tied to the window (app.ChildPerf).
 func LagKeepText() string {
 	return T("Keep RimArcho open until it ends: closing it stops the test run and its game.")
 }
