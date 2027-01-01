@@ -44,6 +44,12 @@ const kill = (pid) => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], {
 const allHosts = () => (spawnSync("tasklist", ["/FI", "IMAGENAME eq host-*", "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"host-/gm) || []).length;
 if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window per label).`); process.exit(2); }
 
+// The host is built anew on every run and is 100 MB: it goes when the pictures are taken (363
+// of them had come to 32 GB by 2027-01-01). A process of it that ends late keeps it a moment.
+function dropHost() {
+  try { rmSync(exe, { force: true, maxRetries: 10, retryDelay: 300 }); } catch (e) { console.error(`${exe} stays: ${e.message}`); }
+}
+
 // build the host at rev, in a folder `go list ./...` skips (a name starting with _), never
 // left behind: the worktree goes on Ctrl+C too, and a killed run's on the next one
 pruneStale(root);
@@ -65,7 +71,11 @@ try {
 if (!built) {
   process.exitCode = 1;
 } else {
-  await shoot();
+  try {
+    await shoot();
+  } finally {
+    dropHost();
+  }
 }
 
 async function shoot() {
@@ -94,7 +104,7 @@ async function shootIn() {
 
   const log = openSync(path.join(out, `host-${label}.log`), "w");
   const host = spawn(exe, [], { env, stdio: ["ignore", log, log] });
-  const stop = (sig) => { kill(host.pid); rmSync(run, { recursive: true, force: true }); process.exit(sig === "SIGINT" ? 130 : 143); }; // its slot's process is gone: the next run takes it over
+  const stop = (sig) => { kill(host.pid); rmSync(run, { recursive: true, force: true }); dropHost(); process.exit(sig === "SIGINT" ? 130 : 143); }; // its slot's process is gone: the next run takes it over
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
   let code = 0, c;
