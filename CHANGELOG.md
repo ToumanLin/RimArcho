@@ -4,14 +4,6 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- Network Beta 5: optional network research now distinguishes verified domestic cache blocks, HTTPS recovery and final download outcomes. No extra requests.
-
-- Network Beta 5: anonymous public Workshop downloads and Beta package setup can use mainland Steam caches for encrypted blocks, with verified manifests and HTTPS fallback. Game, DLC and account downloads stay on HTTPS.
-
-- Network Beta 5: skip Steam download nodes that explicitly lack HTTPS instead of waiting for a certificate error. If all eligible nodes are HTTP-only, try verified HTTPS delivery through Steam caches.
-
-- Network Beta 5: remember repeated connection failures briefly, forget stale preferences on network changes, and distinguish unavailable Steam server groups from failed connections in idle research. No extra probes.
-
 - **Performance reports.** Game performance (RimWorld 1.7) now keeps every analysis until you delete it, in a list you can name, pin and compare. "Run a test" asks what to measure first and says how long it should take:
   - **See now**: one save, as before.
   - **Compare two sides**: two lists, saves or Game Configs take turns, 1, 3 or 5 times each. The report shows every run's speed, errors only one side has, and the Mods whose time changed most. It says "faster" or "slower" only when the two sides' runs do not overlap. With one run a side it says that it cannot tell.
@@ -188,6 +180,18 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Checks names a dozen of the Mods that miss a dependency and counts the rest; "Show which" lists them all.
 - In a narrow window (below 860 pixels) the list editor shows Enabled and Disabled with the search above them, instead of cutting off the third column and the Launch button.
 - Start says in smaller type which installation runs when it can only name its folder.
+
+## 1.3.4-network.5 — 2027-01-01
+
+- optional network research now distinguishes verified domestic cache blocks, HTTPS recovery and final download outcomes. No extra requests.
+
+- anonymous public Workshop downloads and Beta package setup can use mainland Steam caches for encrypted blocks, with verified manifests and HTTPS fallback. Game, DLC and account downloads stay on HTTPS.
+
+- skip Steam download nodes that explicitly lack HTTPS instead of waiting for a certificate error. If all eligible nodes are HTTP-only, try verified HTTPS delivery through Steam caches.
+
+- remember repeated connection failures briefly, forget stale preferences on network changes, and distinguish unavailable Steam server groups from failed connections in idle research. No extra probes.
+
+- This is an opt-in Network Beta, not a stable release. Windows x64 includes the Steam Connector. Turn off Network Beta to return to stable.
 
 ## 1.3.4-network.4 — 2027-01-01
 
