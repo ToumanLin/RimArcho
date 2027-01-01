@@ -170,7 +170,7 @@ func (m *model) handleWork(msg tea.Msg) (cmd tea.Cmd, done bool) {
 		return m.cmdDone(msg), true
 	case selfStepMsg, selfDoneMsg:
 		return m.onSelfUpdate(msg), true
-	case analyzeLineMsg, analyzeDoneMsg:
+	case analyzeLineMsg, analyzeDoneMsg, refsDoneMsg:
 		return m.analyzeMsg(msg), true
 	}
 	return nil, false

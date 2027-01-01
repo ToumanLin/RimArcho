@@ -132,7 +132,7 @@ type perfSideNow struct {
 }
 
 // perfSide reads a side as it is now and refuses one that cannot run: no profiler in its
-// game, no such list or save, a save the list has not all Mods for.
+// game, no such list or save, no Archo Monitor in the list, a save the list has not all Mods for.
 func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	if strings.TrimSpace(s.Save) == "" {
 		return nil, errors.New("the lag analysis needs a save: give its name, saves reference or .rws path")
@@ -151,6 +151,9 @@ func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	}
 	st, err := a.testRunPlan(s.Plan)
 	if err != nil {
+		return nil, err
+	}
+	if err := lagNeedsMonitor(st); err != nil {
 		return nil, err
 	}
 	save, err := a.testRunSave(st, s.Save)
@@ -203,8 +206,11 @@ func (a *App) RunPerf(ctx context.Context, spec PerfSpec, h PerfHooks) (*PerfRep
 		}
 		n, err := a.perfSide(s)
 		if err != nil {
-			if len(specs) > 1 {
-				err = fmt.Errorf("%s: %w", perfSideName(rep.Kind, i, s), err)
+			switch rep.Kind {
+			case PerfCompare:
+				err = fmt.Errorf("side %s: %w", string(rune('A'+i)), err)
+			case PerfGrowth:
+				err = fmt.Errorf("%s: %w", s.Save, err)
 			}
 			return nil, err
 		}
@@ -217,13 +223,6 @@ func (a *App) RunPerf(ctx context.Context, spec PerfSpec, h PerfHooks) (*PerfRep
 		rep.Sides = append(rep.Sides, n.PerfSide)
 	}
 	return rep, a.runPerfSides(ctx, rep, now, h)
-}
-
-func perfSideName(kind string, i int, s PerfSideSpec) string {
-	if kind == PerfCompare {
-		return "side " + string(rune('A'+i))
-	}
-	return s.Save
 }
 
 func (a *App) runPerfSides(ctx context.Context, rep *PerfReport, now []*perfSideNow, h PerfHooks) error {

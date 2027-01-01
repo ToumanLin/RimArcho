@@ -871,5 +871,7 @@
   "no download source worked: %w": "下載來源都沒有成功：%w",
   "the image text reader is not installed": "還沒有安裝圖片文字辨識",
   "the image text reader is not available for this system": "這個系統還不能用圖片文字辨識",
-  "the image text reader does not start on this system: %w": "圖片文字辨識在這台電腦上啟動不了：%w"
+  "the image text reader does not start on this system: %w": "圖片文字辨識在這台電腦上啟動不了：%w",
+  "the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)": "卡頓分析需要清單裡有 Archo Monitor %s 或更新版本，%s 裡沒有：什麼都沒有啟動（archo monitor add 可以把它加進目前清單）",
+  "side %s: %w": "%s 邊：%w"
 }

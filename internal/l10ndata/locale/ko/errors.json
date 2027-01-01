@@ -871,5 +871,7 @@
   "no download source worked: %w": "모든 다운로드 주소에서 받지 못했습니다: %w",
   "the image text reader is not installed": "이미지 글자 읽기 도구가 설치되지 않았습니다",
   "the image text reader is not available for this system": "이 시스템에서는 이미지 글자 읽기를 쓸 수 없습니다",
-  "the image text reader does not start on this system: %w": "이미지 글자 읽기 도구가 이 컴퓨터에서 시작되지 않습니다: %w"
+  "the image text reader does not start on this system: %w": "이미지 글자 읽기 도구가 이 컴퓨터에서 시작되지 않습니다: %w",
+  "the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)": "렉 분석에는 목록에 Archo Monitor %s 이상이 필요하지만 %s에는 없습니다. 아무것도 시작하지 않았습니다(archo monitor add로 현재 목록에 추가)",
+  "side %s: %w": "%s쪽: %w"
 }

@@ -10,6 +10,12 @@ const PAGES = new Set(["home", "needs", "packs", "plans", "env", "changes", "lib
   "feedback", "textures", "tasks", "search", "mod-settings", "saves", "review", "performance"]);
 const opens = (id) => PAGES.has(id) || /^plan:\d+$/.test(id) || id.startsWith("pack:") || id.startsWith("perf:");
 
+/** loadedAgain: this window had a page before this load of it. Read as the module loads, for
+ * a click in the sidebar while the start still reads notes a page too. */
+export const loadedAgain = (() => {
+  try { return sessionStorage.getItem(KEY) !== null; } catch { return false; }
+})();
+
 let restoredAt = 0;
 
 /** notePage keeps id as the page shown. */
@@ -18,7 +24,7 @@ export function notePage(id) {
   try { sessionStorage.setItem(KEY, JSON.stringify({ id, restoredAt })); } catch { /* storage can be off */ }
 }
 
-/** lastPage is null in a new window. In one whose page was loaded again it is the page to
+/** lastPage is null in a new window, unless a page was opened before this is asked. In one whose page was loaded again it is the page to
  * open: "home" when the page it was on had just been opened again itself. */
 export function lastPage(now = Date.now()) {
   let kept = null;

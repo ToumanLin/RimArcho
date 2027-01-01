@@ -22,10 +22,10 @@ func perfEnv(t *testing.T, run func(o app.LagOptions) (*app.LagResult, error)) *
 	t.Helper()
 	e := testkit.New(t)
 	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893\n")
-	for _, m := range [][2]string{{"tester.slow", "Slow Mod"}, {"tester.calm", "Calm Mod"}} {
+	for _, m := range [][2]string{{"tester.slow", "Slow Mod"}, {"tester.calm", "Calm Mod"}, {app.MonitorPackage, "Archo Monitor"}} {
 		e.WriteMod(filepath.Join(e.Game, "Mods", m[1]), testkit.Mod{PackageID: m[0], Name: m[1], Author: "Tester"})
 	}
-	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld", "tester.calm")
+	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld", "tester.calm", app.MonitorPackage)
 	e.AddEnv(false)
 	e.MustRun("scan")
 	e.MustRun("plan", "new", "Light", "--from", "current")
@@ -83,7 +83,7 @@ func TestRule19PerfKept(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := r.Sides[0]
-	if s.Save != "Colony" || s.Plan != "Main" || s.GameVersion != "1.7.5028 rev893" || s.SavedAt.IsZero() || len(s.Mods) != 3 || s.Mods[2].Name != "Slow Mod" {
+	if s.Save != "Colony" || s.Plan != "Main" || s.GameVersion != "1.7.5028 rev893" || s.SavedAt.IsZero() || len(s.Mods) != 4 || s.Mods[3].Name != "Slow Mod" {
 		t.Fatalf("side %+v", s)
 	}
 	if run := r.Runs[0]; run.LoadSeconds != 40 || run.PeakMemoryMB != 3000 || len(run.Errors) != 1 || run.Errors[0].Message != "error k1" {
@@ -382,5 +382,34 @@ func TestRule19PerfSetups(t *testing.T) {
 	}
 	if err := a.SavePerfSetup(" ", spec); err == nil {
 		t.Fatal("a setup without a name")
+	}
+}
+
+// TestRule19PerfNeedsMonitor: 19 §10: a report is refused before its first run when any side's
+// list has no Archo Monitor: the one run, side A or side B of a comparison, and several saves.
+func TestRule19PerfNeedsMonitor(t *testing.T) {
+	t.Parallel()
+	runs := 0
+	e := perfEnv(t, func(app.LagOptions) (*app.LagResult, error) { runs++; return perfResult(100, 0), nil })
+	e.WriteSave("Colony2.rws", testkit.SaveSpec{Game: "1.7.5028 rev893", Mods: []string{"ludeon.rimworld", "tester.calm"}})
+	e.MustRun("plan", "new", "Bare", "--from", "current")
+	e.MustRun("plan", "use", "Bare")
+	e.MustRun("disable", "pkg:"+app.MonitorPackage)
+	with, bare := app.PerfSideSpec{Plan: "Main", Save: "Colony"}, app.PerfSideSpec{Plan: "Bare", Save: "Colony"}
+	for _, c := range []struct {
+		spec app.PerfSpec
+		want string
+	}{
+		{app.PerfSpec{Kind: app.PerfSingle, A: bare}, "the lag analysis needs Archo Monitor"},
+		{app.PerfSpec{Kind: app.PerfCompare, A: bare, B: with}, "side A: the lag analysis needs Archo Monitor"},
+		{app.PerfSpec{Kind: app.PerfCompare, A: with, B: bare}, "side B: the lag analysis needs Archo Monitor"},
+		{app.PerfSpec{Kind: app.PerfGrowth, A: app.PerfSideSpec{Plan: "Bare"}, Saves: []string{"Colony", "Colony2"}}, "the lag analysis needs Archo Monitor"},
+	} {
+		if _, err := e.App.RunPerf(context.Background(), c.spec, app.PerfHooks{}); err == nil || !strings.Contains(err.Error(), c.want) {
+			t.Errorf("%+v: %v, want %q", c.spec, err, c.want)
+		}
+	}
+	if _, err := e.App.RunPerf(context.Background(), app.PerfSpec{Kind: app.PerfSingle, A: with}, app.PerfHooks{}); err != nil || runs != 1 {
+		t.Errorf("with Archo Monitor: %d runs, %v; the refused ones must start none", runs, err)
 	}
 }

@@ -174,7 +174,15 @@ func (ps *filePacks) get(path string) ([]byte, bool) {
 	r.p.mu.Lock()
 	f, ok := r.p.files[r.asset.Rel]
 	r.p.mu.Unlock()
-	if !ok || f.size != r.asset.Size || f.mtime != r.asset.MTime {
+	if !ok {
+		return nil, false
+	}
+	return f.content(r.asset)
+}
+
+// content is the file's content, if it is still the one the listing names.
+func (f packedFile) content(as content.Asset) ([]byte, bool) {
+	if f.size != as.Size || f.mtime != as.MTime {
 		return nil, false
 	}
 	b, err := packDec().DecodeAll(f.z, make([]byte, 0, f.size))
@@ -182,6 +190,34 @@ func (ps *filePacks) get(path string) ([]byte, bool) {
 		return nil, false
 	}
 	return b, true
+}
+
+// Pack is one Mod's stored files, for a reader outside a run (the log's reference index).
+type Pack struct{ files map[string]packedFile }
+
+// OpenPack reads an instance's pack; nil when there is none for this snapshot of it.
+func OpenPack(c FileCache, instance string, snap []byte) *Pack {
+	if len(snap) == 0 {
+		return nil
+	}
+	fs, ok := decodePack(c.LoadPack(instance), snap)
+	if !ok {
+		return nil
+	}
+	return &Pack{fs}
+}
+
+// Read returns a file's content under the rule a check reads it by (filePacks): the same
+// size and time in the listing. False: read the file itself.
+func (p *Pack) Read(as content.Asset) ([]byte, bool) {
+	if p == nil || as.MTime == 0 {
+		return nil, false
+	}
+	f, ok := p.files[as.Rel]
+	if !ok {
+		return nil, false
+	}
+	return f.content(as)
 }
 
 // keep stores a file just read for the next check.

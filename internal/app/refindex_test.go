@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -76,7 +77,11 @@ func TestRefIndexFile(t *testing.T) {
 		{"b", "Defs/B.xml", write("B.xml", "<Defs><RecipeDef><li>Steel</li><li>Plasteel</li><description>no Gold here</description></RecipeDef></Defs>")},
 		{"b", "Defs/gone.xml", filepath.Join(dir, "gone.xml")},
 	}
-	ents, failed := readRefEntries(files, []int{0, 1, 2})
+	var read []refRead
+	for i, f := range files {
+		read = append(read, refRead{at: i, m: &store.Mod{ID: f.Inst}, as: content.Asset{Rel: f.Rel, Path: f.Path}})
+	}
+	ents, failed, _ := readRefEntries(read, refSource{workers: 8})
 	if len(failed) != 1 || failed[0] != 2 {
 		t.Fatalf("not read: %v, want the missing file", failed)
 	}
@@ -160,12 +165,12 @@ func TestRule18RefIndexReadsOnlyTheChangedMods(t *testing.T) {
 	build := func(old *refIndex, opened int, mods ...*store.Mod) *refIndex {
 		t.Helper()
 		read = nil
-		x := buildRefIndex(st, "k", mods, old)
+		x := buildRefIndex(st, "k", mods, old, refSource{workers: 8})
 		if len(read) != opened {
 			t.Fatalf("opened %d files, want %d: %v", len(read), opened, read)
 		}
 		if locked == "" {
-			if full := buildRefIndex(st, "k", mods, nil); !reflect.DeepEqual(x, full) {
+			if full := buildRefIndex(st, "k", mods, nil, refSource{workers: 8}); !reflect.DeepEqual(x, full) {
 				t.Fatalf("not the index of a full build:\n%+v\n%+v", x, full)
 			}
 		}

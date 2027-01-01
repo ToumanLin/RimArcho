@@ -286,6 +286,18 @@ func (a *App) analyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	return res, nil
 }
 
+// lagNeedsMonitor refuses an analysis of a list without Archo Monitor before anything starts:
+// without it nothing measures and nothing quits the game, so the run only ended at its time
+// limit, half an hour later. perfSide asks it of every side, whoever started the analysis.
+func lagNeedsMonitor(st *LoadoutState) error {
+	for _, e := range st.List {
+		if IsMonitor(st.Ix.ByID[e.Instance]) {
+			return nil
+		}
+	}
+	return fmt.Errorf("the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)", LagMonitorMin, PlanRef(st.Plan))
+}
+
 // perfSince is newestPerf of a log written after before. The test data folder is kept between
 // runs, so when Archo Monitor did not start (not in the list, or the game crashed first) the
 // log there is the last analysis's: its record is not this run's.

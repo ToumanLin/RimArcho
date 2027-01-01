@@ -871,5 +871,7 @@
   "no download source worked: %w": "Не удалось скачать ни из одного источника: %w",
   "the image text reader is not installed": "Распознавание текста на картинках не установлено",
   "the image text reader is not available for this system": "Распознавание текста на картинках недоступно в этой системе",
-  "the image text reader does not start on this system: %w": "Распознавание текста не запускается в этой системе: %w"
+  "the image text reader does not start on this system: %w": "Распознавание текста не запускается в этой системе: %w",
+  "the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)": "Для анализа в списке нужен Archo Monitor %s или новее, а в %s его нет: ничего не запущено (archo monitor add добавит его в текущий список)",
+  "side %s: %w": "сторона %s: %w"
 }

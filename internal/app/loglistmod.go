@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -232,7 +233,10 @@ func (cx *attrCtx) attachedTo(lm *ListModifier, props map[string]string) {
 		}
 	}
 	sort.Strings(names[1:])
-	x, _ := cx.a.RefIndex(cx.st)
+	x, err := cx.a.RefIndex(cx.st)
+	if errors.Is(err, ErrRefIndexBuilding) {
+		cx.refErr = err
+	}
 	if x == nil {
 		return
 	}

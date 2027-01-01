@@ -254,6 +254,7 @@ func New(o Options) tea.Model {
 	o.App.LazyLog = true // the newest log is parsed when the Problems view opens
 	// Until then the status-bar counts use a stored log report only, never a parse.
 	o.App.LogCacheOnly = true
+	o.App.Refs = &app.RefBuilds{}
 	return &model{opts: o, app: o.App, w: 120, h: 30, focus: cActive, marked: map[string]bool{}}
 }
 
@@ -330,6 +331,7 @@ func Run(o Options) error {
 	if run := mdl.uninstallRun; run != nil {
 		<-run.done
 	}
+	mdl.app.Refs.Close()
 	mdl.closeTasks()
 	if run := mdl.selfRun; run != nil {
 		// Quit during an install: stop it, and let a swap that has begun finish or roll back.
@@ -393,6 +395,7 @@ func (m *model) neverScanned() bool {
 
 // run executes a command line exactly as the CLI would and reloads the state.
 func (m *model) run(argv ...string) (string, int) {
+	defer readsLog(m.app)()
 	out, code := cmds.Execute(m.app, argv)
 	m.reload()
 	return out, code

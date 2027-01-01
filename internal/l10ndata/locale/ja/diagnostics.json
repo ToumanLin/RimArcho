@@ -326,7 +326,6 @@
   "do not warn again about %s": "%sの警告を今後表示しない",
   "done: %d failed operations, %d findings, %s": "完了：操作失敗%d件、検出事項%d件、%s",
   "Duplicate entry": "重複した項目",
-  "Indexing Def references": "Defの参照をインデックス中",
   "duplicate key in a dictionary": "辞書のキーが重複しています",
   "duplicate think-node keys": "思考ノードのキーが重複しています",
   "Edit the mod's files (back up this version first)": "MODのファイルを修正する（先にこのバージョンをバックアップしてください）",
