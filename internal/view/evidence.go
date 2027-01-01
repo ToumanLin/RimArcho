@@ -40,10 +40,11 @@ var startCodes = map[string]bool{
 }
 
 // errorCodes are the items that may cause errors but that nothing confirms (SectionErrors,
-// not counted): Mods that do not list the game's version, and Mods with a maintained
-// replacement. One whose Mod the last run logged errors for is handled before launch
+// not counted): Mods that do not list the game's version, Mods with a maintained
+// replacement, and Mods whose XML names things that are not there (the game leaves those
+// parts out and plays on, and many lists have such a Mod, so the launch does not ask). One whose Mod the last run logged errors for is handled before launch
 // instead (promoteLogged).
-var errorCodes = map[string]bool{"version.unsupported": true, "mod.replaced": true}
+var errorCodes = map[string]bool{"version.unsupported": true, "mod.replaced": true, "def.refs-missing": true}
 
 // BreakGroup: the group holds the list's own problems, missing dependencies or conflicts
 // (what the launch asks about and the Launch page's line names).

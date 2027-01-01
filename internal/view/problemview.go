@@ -3,6 +3,7 @@ package view
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -164,6 +165,10 @@ func buildProblemPanel(ctx context.Context, search bool, a *app.App, ps *app.Pro
 		}
 		panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Open this mod's Workshop page"), URL: u, Done: T("Opened the Workshop page")})
 	}
+	if n := len(panel.Actions); p.Code == "def.refs-missing" && n > 1 && panel.Actions[0].Kind == ActDisable && panel.Actions[n-1].Kind == ActOpenURL {
+		// the first button has the focus: looking for an update, not disabling
+		panel.Actions = append([]Action{panel.Actions[n-1]}, panel.Actions[:n-1]...)
+	}
 	panel.Primary = len(panel.Actions) > 0 && (panel.Actions[0].Kind == ActEnable || panel.Actions[0].Kind == ActSubscribe)
 	return panel, nil
 }
@@ -180,9 +185,43 @@ func problemEvidence(panel *ProblemPanel, st *app.LoadoutState, ps *app.ProblemS
 			}
 		}
 		panel.Evidence = append(panel.Evidence, evidenceFor(p).Source)
+	} else if p.Code == "def.refs-missing" {
+		refsPanel(panel, st, p)
 	} else {
 		for _, ev := range p.Evidence {
 			panel.Evidence = appendUnique(panel.Evidence, Humanize(st, finding.Expand(ev.Text, st.Ix.Ref)))
+		}
+	}
+}
+
+// refLine reads the evidence of def.refs-missing (analyze.BrokenRef.text): where, what, why
+// the whole definition is lost or where it is used, and the Mod that has it.
+var refLine = regexp.MustCompile(`^(.+?:\d+): (?:class (\S+)|field (\S+) of (\S+)|(\S+ .+?)) is not there(?: \([^)]*\))?(?:, so (.+) does not load|: (.+?)(?:, [^,;]+)?)(?:; (\S+) \(not enabled\) has it)?$`)
+
+// refsPanel lists what a Mod's XML names that is not there, each with its file.
+func refsPanel(panel *ProblemPanel, st *app.LoadoutState, p *app.Problem) {
+	for _, ev := range p.Evidence {
+		m := refLine.FindStringSubmatch(ev.Text)
+		if m == nil { // "+N more"
+			panel.Affected, panel.Locations = append(panel.Affected, ev.Text), append(panel.Locations, "")
+			continue
+		}
+		what := m[5]
+		switch {
+		case m[2] != "":
+			what = Tf("C# class %s", m[2])
+		case m[3] != "":
+			what = Tf("field %s of %s", m[3], m[4])
+		}
+		line := Tf("%s, used by %s", what, m[7])
+		if m[6] != "" {
+			line = Tf("%s, so %s does not load", what, m[6])
+		}
+		panel.Affected, panel.Locations = append(panel.Affected, line), append(panel.Locations, m[1])
+		if m[8] != "" { // the row's own sentence names one of these Mods
+			if has := Tf("%s has some of them, but is not enabled.", TokName(st, m[8])); has != panel.Meaning {
+				panel.Evidence = appendUnique(panel.Evidence, has)
+			}
 		}
 	}
 }

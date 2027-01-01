@@ -309,6 +309,9 @@ func (d *Doc) Attrs(i int32) []Attr {
 	return d.attrs[a]
 }
 
+// AttrName is the name of an attribute of this document.
+func (d *Doc) AttrName(a Attr) string { return d.names.Str(a.Name) }
+
 // Attr returns the value of attribute name on element i.
 func (d *Doc) Attr(i int32, name string) (string, bool) {
 	id := d.names.Lookup(name)

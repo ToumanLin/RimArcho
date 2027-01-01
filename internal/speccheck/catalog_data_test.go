@@ -13,6 +13,7 @@ var catalogCodes = map[string][]string{
 	"def.abstract-collision":   {"warning"},
 	"def.override":             {"info"},
 	"def.parent-missing":       {"error"},
+	"def.refs-missing":         {"warning"},
 	"dep.inactive":             {"error"},
 	"dep.missing":              {"error"},
 	"dep.observed-missing":     {"info", "warning"},
