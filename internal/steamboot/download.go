@@ -194,6 +194,7 @@ func (s source) transfer(ctx context.Context, f *os.File, list []msg) error {
 	})
 }
 func (s source) block(ctx context.Context, c msg, i int) ([]byte, error) {
+	miss := false
 	if s.permit != "" && len(s.local) > 0 && ctx.Err() == nil {
 		h := s.local[0]
 		if _, bad := s.failed.Load(h); !bad {
@@ -201,19 +202,22 @@ func (s source) block(ctx context.Context, c msg, i int) ([]byte, error) {
 			b, e := localBlock(ctx, chunkClient, h, s.permit, s.key, c)
 			end(e == nil)
 			if e == nil {
+				reportBlock(ctx, true, false, true, c.u(5))
 				return b, nil
 			}
 			if ctx.Err() != nil {
 				return nil, ctx.Err()
 			}
+			miss = true
 			s.failed.Store(h, true)
 		}
 	}
 	b, e := s.read(ctx, "chunk/"+hex.EncodeToString(c.get(1)), i)
-	if e != nil {
-		return nil, e
+	if e == nil {
+		b, e = unpack(s.key, b, c)
 	}
-	return unpack(s.key, b, c)
+	reportBlock(ctx, false, miss, e == nil, c.u(5))
+	return b, e
 }
 
 // Workers keep their server offset but not a private queue. A slow cache

@@ -22,6 +22,7 @@ func connectorCount(n int64) string {
 // SteamMetrics is the helper's final batch summary, not an item receipt.
 // Durations are adjacent milliseconds (-1 if absent); verification can overlap.
 type SteamMetrics struct {
+	Blocks                                   *BlockStats
 	Login, Metadata, Manifest, First, Verify int64
 	Retry, Switch, Stall                     int64
 }

@@ -16,6 +16,7 @@ func decodeConnectorEvent(raw []byte, e *connectorEvent) error {
 	}
 	*e = connectorEvent{Stage: "steam-metrics"}
 	var w struct {
+		Blocks                                   *netcfg.BlockStats
 		Login, Metadata, Manifest, First, Verify *int64
 		Retry, Switch, Stall                     *int64
 	}
@@ -32,7 +33,7 @@ func decodeConnectorEvent(raw []byte, e *connectorEvent) error {
 			return nil
 		}
 	}
-	e.metrics = &netcfg.SteamMetrics{Login: *w.Login, Metadata: *w.Metadata, Manifest: *w.Manifest,
+	e.metrics = &netcfg.SteamMetrics{Blocks: w.Blocks, Login: *w.Login, Metadata: *w.Metadata, Manifest: *w.Manifest,
 		First: *w.First, Verify: *w.Verify, Retry: *w.Retry, Switch: *w.Switch, Stall: *w.Stall}
 	return nil
 }
@@ -163,6 +164,9 @@ func (b *workshopBatchStats) finish(canceled bool) {
 		stats.event(b.login)
 		stats.timing.Total = time.Since(b.start)
 		b.sample(stats.timing.Bands(b.phase))
+	}
+	if b.metrics != nil && b.metrics.Blocks != nil {
+		b.delivery.blocks.Add(*b.metrics.Blocks)
 	}
 	if b.selected && b.metrics != nil {
 		b.metrics.Apply(&b.delivery.timing, "workshop")

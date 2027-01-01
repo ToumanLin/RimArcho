@@ -15,6 +15,7 @@ type workshopDelivery struct {
 	start   time.Time
 	tried   bool
 	update  bool
+	blocks  netcfg.BlockStats
 	samples int
 	timing  netcfg.Performance
 	emit    func(netcfg.Performance)
@@ -74,6 +75,7 @@ func (o *workshopDelivery) finish(items []SubscribeItem, err error) {
 	} else if result == "error" {
 		result = "failed"
 	}
+	o.timing.Blocks = o.blocks.Bands(elapsed)
 	o.timing.Action = action
 	o.timing.Delivered(result, elapsed)
 	o.emit(o.timing)

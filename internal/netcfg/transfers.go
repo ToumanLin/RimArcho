@@ -18,6 +18,7 @@ import (
 // strings, URLs, peer addresses, exact times or identifiers cross this boundary.
 type Performance struct {
 	Steps      string `json:"steps,omitempty"`
+	Blocks     string `json:"cdn_blocks,omitempty"`
 	ReadPolicy string `json:"read_policy,omitempty"`
 	ReadStats  string `json:"read_stats,omitempty"`
 	Action     string `json:"action,omitempty"`

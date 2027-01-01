@@ -66,7 +66,7 @@ internal sealed class PublicBlocks
         }
         catch (Exception ex) when (!ct.IsCancellationRequested && ex is not OutOfMemoryException) {
             blocked.TryAdd(host, true);
-            return 0;
+            return -1; // attempted the cache; distinguish a miss from a skip
         }
         finally { slots[slot].Release(); }
     }

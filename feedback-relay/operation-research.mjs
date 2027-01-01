@@ -62,6 +62,27 @@ function schema(o) {
   return fields;
 }
 
+// One sample per logical delivery. Counts are weights, never bucket labels.
+// HTTP cache misses are attempts, not extra delivered blocks.
+function validBlocks(o){
+ if(!Object.hasOwn(o,"cdn_blocks"))return true;
+ if(o.cache!=="network"||!o.action||!o.build||typeof o.cdn_blocks!=="string"||
+    !(o.operation==="connector"&&o.source==="steam"&&o.delivery&&o.steam_kind!=="game"||
+      o.operation==="delivery"&&(o.source==="steam"&&o.role==="bootstrap"||o.source==="github"&&o.role==="release")))return false;
+ if(!/^(?:(?:0|[1-9]\d{0,5}|1000000)\/){4}(?:na|[0-8])$/.test(o.cdn_blocks))return false;
+ const [local,https,miss,rescued,speed]=o.cdn_blocks.split("/");
+ return +rescued<=+miss&&+rescued<=+https&&(+local + +https>0||+miss>0&&speed==="na");
+}
+
+function blockBins(o,network,job,bins){
+ const [local,https,miss,rescued,rate]=o.cdn_blocks.split("/");
+ const route=+miss?"fallback":+local?(+https?"mixed":"local"):"https";
+ const prefix=["op","blocks",...network,job[0].split(":").at(-2),o.action,route].join(":");
+ const result=job[1].split("/")[0];
+ bins.push([prefix,"job/"+result+"/"+(result==="ok"?rate:"na")]);
+ for(const [label,value] of Object.entries({local,https,miss,rescued}))if(+value)bins.push([prefix,label,+value]);
+}
+
 export function validOperation(o) {
   if (!o) return false;
   const grouped = Object.hasOwn(o,"lang_group");
@@ -70,8 +91,8 @@ export function validOperation(o) {
       !/^(none|fresh|reused)\/(off|used|unused)\/(clear|cm|api|web|held)$/.test(o.read_stats))) return false;
   if (Object.hasOwn(o,"read_policy") && (o.operation!=="workshop" || o.role!=="notes" ||
       !o.read_stats || !["warm350","warm950"].includes(o.read_policy))) return false;
-  const extras=["steps","read_policy","action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
-  if (!validExtras(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
+  const extras=["cdn_blocks","steps","read_policy","action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
+  if (!validExtras(o) || !validBlocks(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
   if (o.operation!=="delivery" && o.result==="external" && (o.source!=="loverslab" || !["file","browser-file"].includes(o.operation) || o.cache!=="network")) return false;
@@ -188,17 +209,18 @@ export async function operationResearch(request,env,now) {
     }
     const job=completedJob(o,network);
     if(job)bins.push(job);
+    if(job&&o.cdn_blocks)blockBins(o,network,job,bins);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day
           WHERE day=?1 AND kind='op:accepted' AND bucket='all'),0) < 2000
-      ), bins(kind,bucket) AS (
-        SELECT 'op:accepted','all' UNION ALL
-        SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]') FROM json_each(?2)
+      ), bins(kind,bucket,weight) AS (
+        SELECT 'op:accepted','all',1 UNION ALL
+        SELECT json_extract(value,'$[0]'), json_extract(value,'$[1]'),coalesce(json_extract(value,'$[2]'),1) FROM json_each(?2)
       )
       INSERT INTO transport_research_day(day,kind,bucket,n)
-      SELECT ?1,bins.*,1 FROM admitted CROSS JOIN bins WHERE true
-      ON CONFLICT(day,kind,bucket) DO UPDATE SET n=n+1
+      SELECT ?1,bins.* FROM admitted CROSS JOIN bins WHERE true
+      ON CONFLICT(day,kind,bucket) DO UPDATE SET n=n+excluded.n
     `).bind(new Date(now()).toISOString().slice(0,10),JSON.stringify(bins)).run();
     return reply(!r.success ? 503 : r.meta.changes ? 204 : 429);
   } catch { return reply(503); }

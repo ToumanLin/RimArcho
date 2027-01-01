@@ -18,12 +18,14 @@ type stepPeak struct {
 	success, failed bool
 }
 type deliverySteps struct {
-	mu    sync.Mutex
-	peaks map[string]stepPeak
+	mu     sync.Mutex
+	peaks  map[string]stepPeak
+	blocks netcfg.BlockStats
 }
 
 func watchSteps(ctx context.Context) (context.Context, *deliverySteps) {
 	s := &deliverySteps{peaks: map[string]stepPeak{}}
+	ctx = steamboot.ObserveBlocks(ctx, func(b netcfg.BlockStats) { s.mu.Lock(); defer s.mu.Unlock(); s.blocks.Add(b) })
 	return steamboot.Observe(context.WithValue(ctx, deliveryStepKey{}, s), s.record), s
 }
 func (s *deliverySteps) record(k string, d time.Duration, ok bool) {

@@ -434,15 +434,28 @@ internal static class Program
 
                             await Files.Materialize(partial.Output, wanted,
                                 async (chunk, data) => {
+                                    bool fallbackBlock = false;
                                     if (blocks != null && publicBlocks && d.visibility == 0) {
                                         int received = await blocks.Try(chunk, data, depotKey, ct);
-                                        if (received > 0) return received;
+                                        if (received > 0) {
+                                            SteamMetrics.Block(true, false, chunk.CompressedLength);
+                                            return received;
+                                        }
+                                        fallbackBlock = received < 0;
                                     }
                                     int tries = 0;
-                                    return await lane.Fetch(s => {
-                                        if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
-                                        return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
-                                    }, ct, chunk.CompressedLength);
+                                    int verified = 0;
+                                    try {
+                                        int length = await lane.Fetch(s => {
+                                            if (++tries > 1) { budget.Retry(); progress.Retry(data.Length); }
+                                            return access.Request(s.Host!, token => cdn.DownloadDepotChunkAsync(depot, chunk, s, data, depotKey, cdnAuthToken: token));
+                                        }, ct, chunk.CompressedLength);
+                                        if (publicBlocks && PublicBlocks.Verified(chunk, data, length)) verified = length;
+                                        return length;
+                                    }
+                                    finally {
+                                        if (publicBlocks) SteamMetrics.Block(false, fallbackBlock, verified > 0 ? chunk.CompressedLength : 0);
+                                    }
                                 }, progress.Add, ct, repairSource ?? (reuse ? Files.Previous(output, id) : null), progress.Reuse, partial.Sources, budget, repairNames, cache);
                             ct.ThrowIfCancellationRequested();
                             partial.Publish();

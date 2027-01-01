@@ -55,8 +55,17 @@ func validSteps(p netcfg.Performance) bool {
 	return true
 }
 
+func validBlocks(p netcfg.Performance) bool {
+	if p.Blocks != "" && (!netcfg.ValidBlockBands(p.Blocks) || p.Build == "" || p.Action == "" || p.Cache != "network" ||
+		!(p.Operation == "connector" && p.Source == "steam" && p.SteamKind != "game" && p.Delivery != "" ||
+			p.Operation == "delivery" && (p.Source == "steam" && p.Role == "bootstrap" || p.Source == "github" && p.Role == "release"))) {
+		return false
+	}
+	return true
+}
+
 func operationExtras(p netcfg.Performance) bool {
-	if !validSteps(p) {
+	if !validBlocks(p) || !validSteps(p) {
 		return false
 	}
 	if !validReadLabels(p) {

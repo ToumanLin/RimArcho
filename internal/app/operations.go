@@ -90,6 +90,9 @@ func (a *App) sendOperation(p netcfg.Performance, send func(context.Context, net
 		return
 	}
 	p.Build = operationBuild(a.SelfVersionNow())
+	if p.Build == "" {
+		p.Blocks = ""
+	}
 	a.sendResearchRecord(func(ctx context.Context) { _ = send(ctx, p) })
 }
 

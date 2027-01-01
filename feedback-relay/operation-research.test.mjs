@@ -100,6 +100,18 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:steps:beta:bootstrap:zh-Hans:cncdn' AND bucket='fail/lt250ms'").get().n,1);
  for(const steps of ["","login/ok/lt1s,login/ok/lt1s","cdn/ok/10","cdn/ip/lt1s","version/ok/lt1s","url/ok/lt1s",null])assert.equal(await send({...staged,steps}),400);
  assert.equal(await send({...staged,source:"github",role:"release",action:"update",steps:"version/ok/lt1s,checksum/ok/lt1s,archive/ok/lt10s,verify/ok/lt250ms"}),204);
+ const cn={country:"CN",regionCode:"HA",asn:4134};
+ const blocks={...staged,build:"1.3.4-network.5",cdn_blocks:"45/9/4/3/4"};
+ for(let i=0;i<2;i++)assert.equal(await send(blocks,{},cn),204);
+ const getBlocks=(source,route)=>Object.fromEntries(db.prepare("SELECT bucket,n FROM transport_research_day WHERE kind=?").all("op:blocks:beta:CN:HA:4134:"+source+":download:"+route).map(x=>[x.bucket,x.n]));
+ assert.deepEqual(getBlocks("rsc","fallback"),{local:90,https:18,miss:8,rescued:6,"job/ok/4":2});
+ const mod={...connector,action:"download",build:blocks.build,delivery:"rsc",elapsed:"lt10s",cdn_blocks:"54/0/0/0/2"};
+ assert.equal(await send(mod,{},cn),204);
+ assert.deepEqual(getBlocks("steam","local"),{local:54,"job/ok/2":1});
+ assert.equal(await send(staged,{},cn),204);
+ assert.deepEqual(getBlocks("rsc","https"),{});
+ for(const cdn_blocks of ["0/0/0/0/na","0/1/0/1/1","1/0/1/1/1","1/0/0/0/9","1000001/0/0/0/na",null,"0/0/2/0/1","IP"])assert.equal(await send({...blocks,cdn_blocks}),400);
+ assert.equal(await send({...rec,cdn_blocks:blocks.cdn_blocks}),400);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  assert.equal(await send(lookup,{},area),429);

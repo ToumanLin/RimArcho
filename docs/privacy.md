@@ -48,6 +48,12 @@ reverses each write, is in [02 · File writes and uninstall](../docs/specs/02-fi
 
 ## What goes over the network
 
+With network research enabled, a sampled download or update can include counts of
+verified mainland cache and HTTPS blocks, cache misses and HTTPS recoveries,
+and an effective speed range. The relay groups these by broad region and network
+operator (ASN) at the reporting edge. No chunk identifiers, download permits,
+file names or account identifiers are included in these operation statistics.
+
 **Network Beta 5:** For anonymous public Workshop downloads and Network Beta packages,
 RimArcho may get encrypted chunks from Steam-assigned mainland caches over HTTP.
 The network can see the chunk identifier and a temporary, potentially reusable anonymous

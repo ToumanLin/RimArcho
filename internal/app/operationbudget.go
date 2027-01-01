@@ -66,6 +66,11 @@ func (a *App) fileObserver(source, role, action string, s *deliverySteps) func(s
 		if emit != nil {
 			p := netcfg.Completed(source, role, action, result, time.Since(start), size)
 			p.Steps = s.bands()
+			if s != nil && (role == "bootstrap" || role == "release") {
+				s.mu.Lock()
+				p.Blocks = s.blocks.Bands(time.Since(start))
+				s.mu.Unlock()
+			}
 			emit(p)
 		}
 	}

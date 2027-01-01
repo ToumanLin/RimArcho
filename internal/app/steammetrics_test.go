@@ -211,3 +211,24 @@ func TestRule17SteamResearchYields(t *testing.T) {
 		t.Fatal("idle helper held the slot", calls, err)
 	}
 }
+
+// TestRule17BatchBlocks: 17 §2.2. Count all batches, not just the one
+// chosen for the item timing reservoir. Legacy summaries add no blocks.
+func TestRule17BatchBlocks(t *testing.T) {
+	var got netcfg.Performance
+	d := &workshopDelivery{start: time.Now().Add(-time.Second), emit: func(p netcfg.Performance) { got = p }}
+	for _, extra := range []string{",\"blocks\":{\"local\":8,\"https\":2,\"miss\":1,\"recovered\":1,\"bytes\":1048576}", "", ",\"blocks\":{\"local\":3,\"bytes\":1048576}"} {
+		var ev connectorEvent
+		if err := decodeConnectorEvent([]byte(strings.TrimSuffix(steamSummary, "}")+extra+"}"), &ev); err != nil {
+			t.Fatal(err)
+		}
+		b := workshopBatchStats{delivery: d, reported: true}
+		b.sample(netcfg.ConnectorTiming{Total: time.Second}.Bands("ok"))
+		b.event(ev)
+		b.finish(false)
+	}
+	d.finish([]SubscribeItem{{Result: connectorDownloaded}}, nil)
+	if !strings.HasPrefix(got.Blocks, "11/2/1/1/") {
+		t.Fatal(got.Blocks)
+	}
+}

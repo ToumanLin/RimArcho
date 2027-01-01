@@ -12,6 +12,22 @@ internal sealed class SteamMetrics
     int retry, switches, stalls, verifying;
     long verifyStart, verify = -1;
     bool closed;
+    long local, https, miss, recovered, bytes;
+
+    internal static void Block(bool domestic, bool fallback, uint size)
+    {
+        if (current.Value is not { } m) return;
+        lock (m.gate)
+        {
+            if (m.closed) return;
+            if (fallback) m.miss++;
+            if (size == 0) return;
+            if (domestic) m.local++;
+            else m.https++;
+            if (fallback) m.recovered++;
+            m.bytes += size;
+        }
+    }
 
     SteamMetrics(bool warm) { this.warm = warm; }
 
@@ -85,6 +101,7 @@ internal sealed class SteamMetrics
             Program.Emit(new
             {
                 stage = "steam-metrics", login = m.login,
+                blocks = new { m.local, m.https, m.miss, m.recovered, m.bytes },
                 metadata = Between(m.warm ? 0 : m.login, m.metadata),
                 manifest = Between(m.metadata, m.manifest), first = Between(m.manifest, m.first),
                 verify = m.verify, retry = m.retry, @switch = m.switches, stall = m.stalls
@@ -107,7 +124,12 @@ internal sealed class SteamMetrics
             Mark("login");
             Count("switch");
             using (Verify()) using (Verify()) { }
+            Block(true, false, 10);
+            Block(false, true, 12);
+            Block(false, true, 0);
             var w = current.Value;
+            if (w.local != 1 || w.https != 1 || w.miss != 2 || w.recovered != 1 || w.bytes != 22)
+                throw new InvalidDataException();
             if (w.login != -1 || w.verify < 0 || w.verifying != 0 || w.switches != 1) throw new InvalidDataException();
         }
         finally { current.Value = null; }

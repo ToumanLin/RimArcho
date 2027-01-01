@@ -80,3 +80,27 @@ func TestDeliveryStepAllowlist(t *testing.T) {
 		t.Fatal("release rejected")
 	}
 }
+
+// TestRule17BlockSchema: 17 §2.2. Cache weights belong to final Steam
+// deliveries only. Missing weights mean unknown, never a zero sample.
+func TestRule17BlockSchema(t *testing.T) {
+	p := netcfg.Completed("steam", "bootstrap", "download", "ok", time.Second, 1024)
+	p.Build = "1.3.4-network.5"
+	for _, value := range []string{"", "54/0/0/0/4", "0/5/2/2/2", "0/0/1/0/na"} {
+		p.Blocks = value
+		if !validOperation(p) {
+			t.Fatal(value)
+		}
+	}
+	for _, value := range []string{"0/0/0/0/na", "1/2/0/1/1", "0/0/2/0/4", "host", "1/1/1/2/na", "-1/1/0/0/3"} {
+		p.Blocks = value
+		if validOperation(p) {
+			t.Fatal(value)
+		}
+	}
+	p.Blocks = "1/0/0/0/4"
+	p.Source, p.Role = "loverslab", "site"
+	if validOperation(p) {
+		t.Fatal("unrelated service")
+	}
+}
