@@ -169,8 +169,12 @@ func TestRule18RefIndexReadsOnlyTheChangedMods(t *testing.T) {
 		if len(read) != opened {
 			t.Fatalf("opened %d files, want %d: %v", len(read), opened, read)
 		}
+		if x.read != opened { // what the slow-check report says (RefIndexBuild)
+			t.Fatalf("says it read %d files, opened %d", x.read, opened)
+		}
 		if locked == "" {
-			if full := buildRefIndex(st, "k", mods, nil, refSource{workers: 8}); !reflect.DeepEqual(x, full) {
+			full := buildRefIndex(st, "k", mods, nil, refSource{workers: 8})
+			if full.read = x.read; !reflect.DeepEqual(x, full) {
 				t.Fatalf("not the index of a full build:\n%+v\n%+v", x, full)
 			}
 		}

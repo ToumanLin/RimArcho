@@ -100,6 +100,7 @@ type API struct {
 	needsAt    string // the database state the needs were built at
 	content    view.ContentCache
 	busy       map[string]bool    // scan, analyze, pack
+	pace       *app.CheckPace     // the running check's priority (LookAtCheck)
 	recordTask string             // the running recording of settings windows (settingsrecord.go)
 	recordStep app.RecordStep     // how far it is
 	recordAt   time.Time          // its start
@@ -261,8 +262,8 @@ type API struct {
 
 func newAPI(a *app.App) *API {
 	ctx, cancel := context.WithCancel(context.Background())
-	a.Refs = &app.RefBuilds{}
-	s := &API{a: a, open: openURL, busy: map[string]bool{}, branchCtx: ctx, branchCancel: cancel}
+	a.Refs, a.Pace = &app.RefBuilds{}, &app.CheckPace{}
+	s := &API{a: a, pace: a.Pace, open: openURL, busy: map[string]bool{}, branchCtx: ctx, branchCancel: cancel}
 	s.noteAnalysisAuto(a)
 	s.langSetting = cmds.Setting(a, "ui.lang")
 	a.TryWorkspaceSync()
@@ -2907,7 +2908,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		case run != nil:
 			err = run(from, progress)
 		default:
-			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, clock, progress)
+			err = app.ChildAnalyzeClocked(exe, home, env, plan, mm, background, clock, s.pace, progress)
 		}
 		s.mu.Lock()
 		clock.Lap("lock") // waiting for the window's lock

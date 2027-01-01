@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"path/filepath"
@@ -20,9 +21,15 @@ import (
 // Progress receives progress lines of long commands (analysis); the CLI points it at stderr.
 var Progress func(string)
 
+// PaceInput is where a check's process hears that the player looks at it (`analyze --look`,
+// app.FollowPace); the CLI points it at its standard input, which in `archo mcp` is the
+// client's.
+var PaceInput io.Reader
+
 func init() {
 	register(&Command{Name: "analyze", Summary: "rebuild the Def and Patch facts (normally run on demand as a child process)", MaxArgs: 0, Run: analyzeCmd,
 		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"},
+			{Name: "look", Value: "<yes|no>", Help: "whether the player looks at the check (RimArcho's window runs it so); changes come on standard input"},
 			{Name: "index", Help: "build only the index of Def references the game log is read with, if it is missing (after a check, RimArcho's window does this in the background)"}}})
 	register(&Command{Name: "problems", Summary: "problems: declarations, Defs, Patches, Harmony and the newest log", MaxArgs: 0, Run: readsStored(problemsCmd),
 		Flags: []Flag{{Name: "ref", Value: "<p:ref>", Help: "one problem: meaning, fixes and evidence"}, {Name: "subject", Value: "<ref>", Help: "only problems involving this mod"}, {Name: "code", Value: "<code>", Help: "code or prefix, e.g. dep or patch.no-match"},
@@ -72,7 +79,9 @@ func (c *Ctx) progressCtx() func(string) {
 
 func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	app.SetAnalyzeLimits()
-	if a.Bool("background") {
+	if look := a.Str("look"); look != "" && PaceInput != nil {
+		c.App.FollowPace(a.Bool("background"), look == "yes", PaceInput)
+	} else if a.Bool("background") {
 		c.App.SetAnalyzeBackground()
 	}
 	if a.Bool("index") {

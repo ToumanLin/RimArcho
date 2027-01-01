@@ -124,6 +124,10 @@ type App struct {
 	// SavesIndexRunner reads saves into the full-read cache (12 §1.7), the given saves
 	// first; nil means the `archo saves index` child process. Tests run it in-process.
 	SavesIndexRunner func(first []string, progress func(string)) error
+	// Pace tells this program's running check whether the player looks at it, and when the
+	// game starts (CheckPace); nil in a one-shot command.
+	Pace *CheckPace
+	pace *checkPace // this process's own, in a check's process (FollowPace)
 	// Refs builds the log's reference index after this program's checks; nil in a one-shot
 	// command, which builds it only when its log query needs it.
 	Refs *RefBuilds

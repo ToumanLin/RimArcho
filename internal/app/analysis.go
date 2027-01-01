@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"os/exec"
@@ -447,12 +448,13 @@ func ChildAnalyzeExe(exe, home, envName, plan, mm string, progress func(string))
 // ChildAnalyzeExeOf is ChildAnalyzeExe; background starts an automatic check's child
 // (`analyze --background`, SetAnalyzeBackground). exe "" is this executable.
 func ChildAnalyzeExeOf(exe, home, envName, plan, mm string, background bool, progress func(string)) error {
-	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, nil, progress)
+	return ChildAnalyzeClocked(exe, home, envName, plan, mm, background, nil, nil, progress)
 }
 
 // ChildAnalyzeClocked is ChildAnalyzeExeOf that also records on clock (nil: none) when the
-// child started and exited, for the slow-check report (16 §2.14).
-func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, clock *CheckClock, progress func(string)) error {
+// child started and exited, for the slow-check report (16 §2.14), and lets pace (nil: none)
+// change its priority while it runs (CheckPace).
+func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, clock *CheckClock, pace *CheckPace, progress func(string)) error {
 	if exe == "" {
 		var err error
 		if exe, err = os.Executable(); err != nil {
@@ -477,6 +479,11 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 	if mm != "" {
 		args = append(args, "--game-version", mm)
 	}
+	look := ""
+	if pace != nil {
+		look = pace.flag()
+		args = append(args, PaceFlag, look)
+	}
 	cmd := exec.Command(exe, args...)
 	cmd.Env = ChildEnv(home)
 	hideWindow(cmd)
@@ -484,9 +491,19 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 	if err != nil {
 		return err
 	}
+	ended := func() {}
+	var in io.WriteCloser
+	if pace != nil {
+		if in, err = cmd.StdinPipe(); err != nil {
+			return err
+		}
+	}
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
 		return err
+	}
+	if pace != nil {
+		ended = pace.follow(cmd.Process, in, look)
 	}
 	if clock != nil {
 		clock.Started = time.Now()
@@ -500,6 +517,7 @@ func ChildAnalyzeClocked(exe, home, envName, plan, mm string, background bool, c
 			progress(strings.TrimSpace(last))
 		}
 	}
+	ended()
 	err = cmd.Wait()
 	if clock != nil {
 		clock.Exited = time.Now()

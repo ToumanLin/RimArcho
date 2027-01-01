@@ -54,7 +54,7 @@ func TestRule06CheckResultBeforeTheReferenceIndex(t *testing.T) {
 		}
 		events := make(chan string, 256)
 		s := NewAPI(e.App, func(name string, _ any) { events <- name })
-		s.analyzeSettle = time.Hour
+		s.analyzeSettle = 10 * time.Millisecond // a refresh that began before the check ended may arm it
 		defer s.Close()
 		shown := func() (pending, updating, checked bool) {
 			s.mu.Lock()

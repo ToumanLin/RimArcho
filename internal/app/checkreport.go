@@ -41,8 +41,16 @@ type CheckReport struct {
 	// While the row was open (checkWatch): the process's CPU time and how long the computer
 	// slept (nil: not known), and whether the game ran (seenYes and so on; "": a report
 	// from before 1.1.8, as is one without Defs)
-	CPUMs       *int64 `json:"cpu_ms,omitempty"`
-	SleptMs     *int64 `json:"slept_ms,omitempty"`
+	CPUMs   *int64 `json:"cpu_ms,omitempty"`
+	SleptMs *int64 `json:"slept_ms,omitempty"`
+	// Faults and HardFaults: page faults (machine.Faults); RanPct: ranPct; NormalMs: how long
+	// the check had normal priority, the rest was below it (nil: not a window's or a
+	// terminal's check); Threads: threads for Go code when it began
+	Faults      *int64 `json:"faults,omitempty"`
+	HardFaults  *int64 `json:"hard_faults,omitempty"`
+	RanPct      *int   `json:"ran_pct,omitempty"`
+	NormalMs    *int64 `json:"normal_ms,omitempty"`
+	Threads     int    `json:"threads,omitempty"`
 	GameAtStart string `json:"game_at_start,omitempty"`
 	GameSeen    string `json:"game_seen,omitempty"`
 	// Defs breaks the defs phase down, as it is sent

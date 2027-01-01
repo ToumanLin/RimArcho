@@ -254,7 +254,7 @@ func New(o Options) tea.Model {
 	o.App.LazyLog = true // the newest log is parsed when the Problems view opens
 	// Until then the status-bar counts use a stored log report only, never a parse.
 	o.App.LogCacheOnly = true
-	o.App.Refs = &app.RefBuilds{}
+	o.App.Refs, o.App.Pace = &app.RefBuilds{}, &app.CheckPace{}
 	return &model{opts: o, app: o.App, w: 120, h: 30, focus: cActive, marked: map[string]bool{}}
 }
 

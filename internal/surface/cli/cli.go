@@ -198,6 +198,7 @@ func runOpened(ap *app.App, window *onewindow.Window, argv, rest []string, serve
 	if len(rest) == 0 || (len(rest) == 1 && rest[0] == "tui") {
 		return runTerminalTUI(ap, argv, stderr)
 	}
+	cmds.PaceInput = os.Stdin
 	cmds.Progress = func(line string) { fmt.Fprintln(stderr, line) }
 	cmds.Stream = func(line string) { fmt.Fprintln(stdout, line) }
 	ap.ConnectorDownload = func(func()) (func(done, total int64), func(error)) {

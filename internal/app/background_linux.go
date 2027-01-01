@@ -13,10 +13,23 @@ import (
 // they start later are too. A thread started by one not lowered yet while the list is read
 // would keep the normal priority, so the list is read again until a round finds no new
 // thread.
-func lowerPriority() {
-	const ioprioWhoProcess, ioprioClassBE = 1, 2
-	ioprio := ioprioClassBE<<13 | 7
-	done := map[int]bool{}
+func lowerPriority() { setPriorities(10, ioprioClassBE<<13|7) }
+
+// raisePriority undoes lowerPriority as far as the system allows: the I/O priority always,
+// the scheduling priority only with a limit that permits it (RLIMIT_NICE; most systems have
+// none). It reports whether the process has normal scheduling priority again.
+func raisePriority() bool { return setPriorities(0, 0) }
+
+// raiseOther does nothing: the process does what it may by itself.
+func raiseOther(int) {}
+
+const ioprioClassBE = 2
+
+// setPriorities gives every thread of this process a nice value and an I/O priority; it
+// reports whether all took the nice value.
+func setPriorities(nice, ioprio int) bool {
+	const ioprioWhoProcess = 1
+	done, all := map[int]bool{}, true
 	for range 20 {
 		fresh := false
 		for _, tid := range threadIDs() {
@@ -24,13 +37,16 @@ func lowerPriority() {
 				continue
 			}
 			done[tid], fresh = true, true
-			_ = unix.Setpriority(unix.PRIO_PROCESS, tid, 10)
+			if err := unix.Setpriority(unix.PRIO_PROCESS, tid, nice); err != nil && err != unix.ESRCH {
+				all = false
+			}
 			unix.Syscall(unix.SYS_IOPRIO_SET, ioprioWhoProcess, uintptr(tid), uintptr(ioprio))
 		}
 		if !fresh {
-			return
+			break
 		}
 	}
+	return all
 }
 
 // threadIDs lists this process's threads (only itself when /proc cannot be read).

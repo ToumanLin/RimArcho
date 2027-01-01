@@ -53,6 +53,9 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // reads nothing).
 func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	mm, cmd := m.handle(msg)
+	// the player looks at a check while Can it run is open: a terminal does not say which
+	// window has the focus
+	m.app.Pace.Look(m.tab == tabProblems)
 	if m.uninstallRun != nil || m.app.Uninstalled { // the run removes what Can it run reads
 		return mm, cmd
 	}

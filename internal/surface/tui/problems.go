@@ -288,9 +288,9 @@ func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 	m.status = T("Analyzing…")
 	run, name := m.opts.Analyze, m.envName
 	if run == nil {
-		home := m.app.Home
+		home, pace := m.app.Home, m.app.Pace
 		run = func(env string, progress func(string)) error {
-			return app.ChildAnalyzeClocked("", home, env, "", "", background, clock, progress)
+			return app.ChildAnalyzeClocked("", home, env, "", "", background, clock, pace, progress)
 		}
 	}
 	ch := make(chan string, 16)

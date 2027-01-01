@@ -3,6 +3,7 @@ package app
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"log"
 	"os"
@@ -10,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 )
 
 // The reference index after a check (06 §5, 18 §2). Only the Game log's attribution reads
@@ -139,11 +142,50 @@ func (a *App) BuildRefIndex() (files int, err error) {
 	if err != nil {
 		return 0, err
 	}
+	began := time.Now()
 	x, err := a.RefIndex(st)
 	if err != nil {
 		return 0, err
 	}
+	b := RefIndexBuild{Version: buildinfo.Version, Ms: time.Since(began).Milliseconds(), Files: len(x.files), Read: x.read}
+	if cpu, ok := processCPU(); ok {
+		b.CPUMs = msSince(cpu, 0)
+	}
+	if x.built {
+		a.saveRefIndexBuild(b)
+	}
 	return len(x.files), nil
+}
+
+// refBuildMeta holds the newest RefIndexBuild (JSON).
+const refBuildMeta = "check:index"
+
+// RefIndexBuild is what the newest build of the reference index after a check took: it runs
+// after the check's row and report, so the next slow-check report carries it (16 §2.14).
+type RefIndexBuild struct {
+	Version string `json:"version"` // RimArcho's, which built it
+	Ms      int64  `json:"ms"`
+	CPUMs   *int64 `json:"cpu_ms,omitempty"` // its whole process
+	Files   int    `json:"files"`            // in the index
+	Read    int    `json:"read"`             // of Files, those read; the others come from an earlier index
+}
+
+func (a *App) saveRefIndexBuild(b RefIndexBuild) {
+	j, err := json.Marshal(b)
+	if err == nil {
+		err = a.Store.SetMeta(refBuildMeta, string(j))
+	}
+	if err != nil {
+		log.Printf("reference index: %v", err)
+	}
+}
+
+// LastRefIndexBuild is the newest build by this version.
+func (a *App) LastRefIndexBuild() (b RefIndexBuild, ok bool) {
+	if a.Store == nil || json.Unmarshal([]byte(a.Store.Meta(refBuildMeta)), &b) != nil || b.Version != buildinfo.Version {
+		return RefIndexBuild{}, false
+	}
+	return b, true
 }
 
 // ErrRefIndexBuilding: the log needs the reference index, and another process was still

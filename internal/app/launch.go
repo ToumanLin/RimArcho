@@ -290,6 +290,7 @@ func (a *App) startGame(p *LaunchPlan) error {
 		restore()
 		return err
 	}
+	a.Pace.GameStarted()
 	for _, r := range rotated {
 		r.done()
 	}
