@@ -59,6 +59,8 @@ func TestRule07OneCopyOfTwoInTheFile(t *testing.T) {
 		for name, c := range map[string]struct{ file, want string }{
 			"plain first":  {"ludeon.rimworld t.x t.a t.x_steam t.b", "ludeon.rimworld t.x t.a t.b"},
 			"_steam first": {"ludeon.rimworld t.x_steam t.a t.x t.b", "ludeon.rimworld t.a t.x t.b"},
+			// A broken file: the game itself takes out the first _steam only and would load both
+			// copies until the next save, which writes each name once.
 			"_steam twice": {"ludeon.rimworld t.x_steam t.x t.a t.x_steam", "ludeon.rimworld t.x t.a"},
 		} {
 			t.Run(version[:3]+" "+name, func(t *testing.T) {
@@ -71,7 +73,30 @@ func TestRule07OneCopyOfTwoInTheFile(t *testing.T) {
 				if !strings.Contains(out, "ModsConfig.xml changed outside RimArcho: loaded as") || !strings.Contains(out, "X is there twice: left out the copy the game does not load (Workshop 700)") {
 					t.Errorf("the note does not say it:\n%s", out)
 				}
+				if n := strings.Count(out, "is there twice"); n != 1 {
+					t.Errorf("the note says it %d times:\n%s", n, out)
+				}
 				wantCopy(t, e, c.want)
+				// The file differs from the list until the save, and that is said once: no read
+				// after it, a scan's or another process's, takes the file for changed again.
+				st := state(t, e)
+				versions, steps := planVersions(t, e, st.Plan.Name), e.App.Store.StepCount(st.Plan.ID, "undo")
+				for _, cmd := range []string{"status", "scan", "status"} {
+					if out := e.MustRun(cmd); strings.Contains(out, "outside RimArcho") || strings.Contains(out, "is there twice") {
+						t.Errorf("%s says it again:\n%s", cmd, out)
+					}
+				}
+				other, err := e.ChildApp()
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer other.Close()
+				if o, err := other.Loadout(); err != nil || len(o.Notices) > 0 || o.WS.Conflict != 0 {
+					t.Errorf("another process reads it as a change: %v %+v", err, o)
+				}
+				if v, n := planVersions(t, e, st.Plan.Name), e.App.Store.StepCount(st.Plan.ID, "undo"); v != versions || n != steps {
+					t.Errorf("reading again made versions %d → %d, undo steps %d → %d", versions, v, steps, n)
+				}
 				if e.ReadModsConfig() != file {
 					t.Error("reading changed ModsConfig.xml")
 				}
@@ -85,6 +110,9 @@ func TestRule07OneCopyOfTwoInTheFile(t *testing.T) {
 				e.MustRun("save")
 				if got := e.ReadModsConfig(); strings.Contains(got, "_steam") || strings.Count(got, "<li>t.x</li>") != 1 {
 					t.Errorf("the save left both in the file:\n%s", got)
+				}
+				if out := e.MustRun("status"); strings.Contains(out, "outside RimArcho") {
+					t.Errorf("after the save:\n%s", out)
 				}
 			})
 		}

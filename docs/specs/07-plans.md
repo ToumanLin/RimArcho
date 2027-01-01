@@ -48,7 +48,7 @@ GitHub #98; design `docs/design/2026-12-26_list-groups.md`; behaviour in the `Te
 
 ## 4.1 ModsConfig.xml write rules
 
-- The game registers official content, then `Mods/`, then Workshop content, by folder name; a Workshop duplicate of a non-Workshop copy gets `_steam`; with both enabled it keeps only the plain one, in either order, and so does a list read from a file, a save or another list (user 2027-01-01; `TestRule07OneCopy*`). Not followed: a file that names `_steam` twice or more beside the plain one, where the game loads both copies.
+- The game registers official content, then `Mods/`, then Workshop content, by folder name; a Workshop duplicate of a non-Workshop copy gets `_steam`; with both enabled it keeps only the plain one, in either order, and so does a list read from a file, a save or another list (user 2027-01-01; `TestRule07OneCopy*`). A file that names `_steam` twice or more beside the plain one is broken: the game loads both copies until the next save, the list has the one.
 - The game discards the whole list when its major.minor differs.
 - UI "save" runs at once and reports "saved as vN"; refusals show reasons and commands without asking.
 - A write records a version, the hash/writer/time, the origin `save`, clears the outside marker and ends the reset record (unguarded: test pending).
