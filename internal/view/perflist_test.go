@@ -183,3 +183,23 @@ func TestRule19PerfExports(t *testing.T) {
 		t.Error("an unknown format")
 	}
 }
+
+// TestRule16PerfStoppedOneSide: 16 §2.4.1: a comparison stopped before its second side had a
+// run keeps the first side's: the list and the speeds say that only one side has results, not
+// that nothing was measured, and only that side has a report of its own.
+func TestRule16PerfStoppedOneSide(t *testing.T) {
+	e := testkit.New(t)
+	r := perfCompare([]float64{214}, nil, [2]float64{4, 0})
+	r.Times = 3
+	p := view.PerfPageOf(e.App, nil, r, "x")
+	if got := perfTexts(p); !strings.Contains(got, "Stopped after 1 of 6 runs") {
+		t.Errorf("findings:\n%s", got)
+	}
+	if c := p.Compare; !c.A.Ran || c.B.Ran || len(c.Speeds) != 1 || len(c.Speeds[0].A) != 1 || c.Speeds[0].Result != "Results from one side only" {
+		t.Errorf("comparison %+v", c)
+	}
+	keepPerf(t, e.App, r)
+	if l := view.PerfListOf(e.App, "1.7.5028"); len(l.Rows) != 1 || l.Rows[0].Result != "Results from one side only" || l.Rows[0].Bars[0].Frac != 1 {
+		t.Errorf("list %+v", l.Rows)
+	}
+}

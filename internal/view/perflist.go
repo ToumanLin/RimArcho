@@ -2,6 +2,7 @@ package view
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -147,6 +148,9 @@ func perfResult(c app.PerfChange) (text, level string) {
 	case "target":
 		return T("Not comparable"), ""
 	}
+	if len(c.A)+len(c.B) > 0 { // stopped before the other side had a run
+		return T("Results from one side only"), "warn"
+	}
 	return T("No measurement"), "warn"
 }
 
@@ -216,6 +220,8 @@ type PerfCompareView struct {
 type PerfSideView struct {
 	Label string    `json:"label"`
 	Facts []LagFact `json:"facts"`
+	// Ran: it has a run, finished or failed, so it has a report of its own to open.
+	Ran bool `json:"ran"`
 }
 
 // PerfSpeedRow is one game speed: a dot for every run on one scale from 0 to the fastest.
@@ -420,7 +426,8 @@ func perfSideLabel(r *app.PerfReport, i int) string {
 func perfCompareView(a *app.App, r *app.PerfReport, c *app.PerfComparison, names map[string]string) *PerfCompareView {
 	v := &PerfCompareView{}
 	for i, side := range []*PerfSideView{&v.A, &v.B} {
-		*side = PerfSideView{Label: perfSideLabel(r, i), Facts: perfSideFacts(a, r.Sides[i])}
+		*side = PerfSideView{Label: perfSideLabel(r, i), Facts: perfSideFacts(a, r.Sides[i]),
+			Ran: slices.ContainsFunc(r.Runs, func(x app.PerfRun) bool { return x.Side == i })}
 	}
 	for _, s := range []struct{ speed, label string }{{app.PerfSpeed1, T("Speed 1")}, {app.PerfSpeed3, T("Speed 3")}} {
 		if ch := c.Speed(s.speed); len(ch.A)+len(ch.B) > 0 {
