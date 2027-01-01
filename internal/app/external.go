@@ -38,7 +38,7 @@ func (a *App) attributeExternal(st *LoadoutState, mcs *store.ModsConfigState, h 
 		return err
 	}
 	n, err := a.Store.AddVersion(target.ID, &store.Version{Created: now, Source: "external", Entries: list.Encode(), Groups: fc.ws.Groups,
-		GameVersion: st.File.Version, Note: "ModsConfig.xml changed outside RimArcho"})
+		GameVersion: st.File.Version, Note: "ModsConfig.xml changed outside RimArcho" + fc.leftOut})
 	if err != nil {
 		return err
 	}
@@ -47,11 +47,11 @@ func (a *App) attributeExternal(st *LoadoutState, mcs *store.ModsConfigState, h 
 	case reset.held:
 		err = a.holdReset(st, mcs, c, fc.ws, reset, now)
 	case clean:
-		err = a.loadOutside(st, c, fc.ws, list, cur, ref, now)
+		err = a.loadOutside(st, c, fc.ws, list, cur, ref, fc.leftOut, now)
 	default:
 		fc.ws.Conflict, fc.ws.Updated = n, now
 		st.Notices = append(st.Notices, fmt.Sprintf("ModsConfig.xml changed outside RimArcho: kept as %s, not loaded because the plan changed since it was saved (%s)",
-			c.Name(st.Ix.Env), strings.Join(c.Commands(st.Ix.Env), "; ")))
+			c.Name(st.Ix.Env), strings.Join(c.Commands(st.Ix.Env), "; "))+fc.leftOut)
 		err = a.Store.SetWorkspace(fc.ws)
 	}
 	if err != nil {
@@ -76,6 +76,8 @@ type fileChange struct {
 	cur  loadout.List   // the plan's list
 	list loadout.List   // the file's
 	ref  *store.Version // what the file was known to hold; nil unknown
+	// leftOut says which copies the file names and the game does not load (leftOutCopies).
+	leftOut string
 }
 
 func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fileChange, error) {
@@ -84,9 +86,12 @@ func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fil
 		return nil, err
 	}
 	c := &fileChange{plan: w.plan, ix: w.ix, root: store.UserDataKey(st.Ix.Env.UserDataRoot)}
-	c.list, _ = w.reg.FromTokens(st.File.Active)
+	var res []loadout.Resolution
+	c.list, res = w.reg.FromTokens(st.File.Active)
+	c.leftOut = leftOutCopies(w.ix, w.reg, res)
 	c.read = func(entries string) loadout.List {
-		return w.reg.Heal(a.localizer(w.ix.Env.GameID, w.reg, nil)(followGone(w.ix, loadout.Decode(entries))))
+		l, _ := w.reg.OneCopy(w.reg.Heal(a.localizer(w.ix.Env.GameID, w.reg, nil)(followGone(w.ix, loadout.Decode(entries)))))
+		return l
 	}
 	// The version the file was known to hold: the writer's, else (no record) the newest.
 	if c.plan.ID == mcs.WriterPlan && mcs.WriterVersion > 0 {
@@ -106,9 +111,27 @@ func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fil
 	return c, nil
 }
 
+// leftOutCopies names the Mods of which the file names two copies, and the copy of each that
+// is left out because the game does not load it, as the end of a note. "" for none.
+func leftOutCopies(ix *Index, reg *loadout.Registry, res []loadout.Resolution) string {
+	out := ""
+	for _, r := range res {
+		m := ix.ByID[r.Instance]
+		if r.Via != "other-copy" || m == nil {
+			continue
+		}
+		at := "Mods/" + reg.Folder(m.ID)
+		if ws := m.WorkshopID(); ws != "" {
+			at = "Workshop " + ws
+		}
+		out += fmt.Sprintf("; %s is there twice: left out the copy the game does not load (%s)", analysisName(m), at)
+	}
+	return out
+}
+
 // loadOutside loads an outside change (c) into the unedited plan ws, from its list cur, in
 // one undoable step.
-func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Workspace, list, cur loadout.List, ref *store.Version, now time.Time) error {
+func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Workspace, list, cur loadout.List, ref *store.Version, leftOut string, now time.Time) error {
 	// Undo puts back the list as stored, like any edit's undo: cur is how the writer's game
 	// reads it (localized, healed), which would rebind entries other games resolve.
 	stored := ws.Entries
@@ -116,7 +139,7 @@ func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Works
 		ws.Entries = list.Encode()
 	}
 	ws.OriginVersion, ws.OriginKind, ws.Conflict = c.Version, "external", 0
-	note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env))
+	note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env)) + leftOut
 	// Mods the change left out are said, here and on the can it run page, until the
 	// player keeps the change or puts the list back (VM run B8).
 	if dropped := removedEntries(cur, list, st.LineageOf); ref != nil && dropped > 0 {

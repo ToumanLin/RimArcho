@@ -30,7 +30,7 @@ type opsRun struct {
 type opsMod struct {
 	Copies int // bits: 1 Mods/, 2 Workshop, 4 a second Workshop item, 8 SteamCMD's folder, 16 none of them there at first; 0 not installed
 	After  int // loads after the package that many before it; 0 none
-	On     int // 0 not enabled, 1 enabled, 2 enabled as <id>_steam, 3 enabled before the others
+	On     int // 0 not enabled, 1 enabled, 2 enabled as <id>_steam, 3 enabled before the others, 4 both as <id>_steam and <id>
 }
 
 // opsStep is a kind of step (opKinds) and what it picks.
@@ -105,7 +105,7 @@ func randomOps(seed uint64) opsRun {
 	var run opsRun
 	copies := []int{1, 2, 2, 2, 3, 3, 6, 7, 8, 9, 10, 0}
 	for i := range 3 + r.IntN(8) {
-		m := opsMod{Copies: copies[r.IntN(len(copies))], On: min(1, r.IntN(4))}
+		m := opsMod{Copies: copies[r.IntN(len(copies))], On: []int{0, 1, 1, 1, 4}[r.IntN(5)]}
 		if r.IntN(12) == 0 {
 			m.Copies |= 16
 		}

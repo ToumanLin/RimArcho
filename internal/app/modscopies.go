@@ -11,6 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -175,7 +176,7 @@ func ModsDuplicates(copies []ModsCopy) []ModsDuplicate {
 		if len(cs) < 2 {
 			continue
 		}
-		sort.Slice(cs, func(i, j int) bool { return cs[i].Name < cs[j].Name })
+		sort.Slice(cs, func(i, j int) bool { return loadout.FolderBefore(cs[i].Name, cs[j].Name) })
 		out = append(out, ModsDuplicate{PackageID: p, Copies: cs})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].PackageID < out[j].PackageID })

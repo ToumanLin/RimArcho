@@ -89,7 +89,9 @@ func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 		about.Workshop = first
 		add(1, filepath.Join(e.Game, "Mods", n), "")
 		add(8, filepath.Join(e.SteamCMD, first), "")
-		if m.On == 3 {
+		if m.On == 4 {
+			active = append(active, pkg+"_steam", pkg)
+		} else if m.On == 3 {
 			active = slices.Insert(active, 1, pkg)
 		} else if m.On > 0 {
 			active = append(active, pkg+map[bool]string{true: "_steam"}[m.On == 2])
@@ -1088,6 +1090,23 @@ func opGone(w *opsWorld, s opsStep) {
 	}
 }
 
+// notTheGames names an entry that is not the copy the game loads: the one in Mods/ when there
+// is one. Only for a list just read from a file that names the package (07 §4.1).
+func (w *opsWorld) notTheGames() string {
+	for _, x := range w.st.List {
+		m := w.st.Ix.ByID[x.Instance]
+		if m == nil {
+			continue
+		}
+		for _, c := range w.copies {
+			if c.pkg == m.PackageID && !c.gone && filepath.Base(filepath.Dir(c.dir)) == "Mods" && filepath.Base(m.RealPath) != filepath.Base(c.dir) {
+				return m.PackageID + " is " + m.RealPath
+			}
+		}
+	}
+	return ""
+}
+
 // opOutside writes ModsConfig.xml as the game's own Mod list does. An unchanged list takes it
 // in as one step; a changed one is left alone and the file kept as a version (07 §4.3).
 func opOutside(w *opsWorld, s opsStep) {
@@ -1110,13 +1129,18 @@ func opOutside(w *opsWorld, s opsStep) {
 		p := list[i]
 		list = slices.Insert(slices.Delete(list, i, i+1), 1+(s.C/2)%(n-1), p)
 	}
-	w.trace = append(w.trace, "ModsConfig.xml changed outside: "+strings.Join(list, " "))
+	// The file can name both copies of a Mod: the game loads the plain one (07 §4.1).
+	file := slices.Clone(list)
+	if n := len(list); n > 1 && s.C%3 == 0 {
+		file = slices.Insert(file, 1+s.A%n, list[1+s.B%(n-1)]+"_steam")
+	}
+	w.trace = append(w.trace, "ModsConfig.xml changed outside: "+strings.Join(file, " "))
 	same := slices.Equal(w.file, w.now.Pkgs) // nothing the file did not have
 	clean := same && len(w.st.Changes()) == 0
 	w.file = list
 	before := w.now
 	w.outN++
-	w.e.WriteModsConfig(fmt.Sprintf("1.6.4633 rev%d", 1262+w.outN), list...)
+	w.e.WriteModsConfig(fmt.Sprintf("1.6.4633 rev%d", 1262+w.outN), file...)
 	after := w.read()
 	w.now = after
 	w.say("\n      %s", w.shown())
@@ -1127,6 +1151,8 @@ func opOutside(w *opsWorld, s opsStep) {
 		w.fail("outside-change", "loaded over unsaved changes: before\n%s\nafter\n%s", before.stored(), after.stored())
 	case clean && mods && !slices.Equal(after.Pkgs, list):
 		w.fail("outside-change", "the file has\n%v\nthe list\n%v", list, after.Pkgs)
+	case clean && mods && w.notTheGames() != "":
+		w.fail("the-game's-copy", "the file has\n%v\nand the list %s", file, w.notTheGames())
 	case after.Undo != before.Undo+map[bool]int{true: 1}[loaded]:
 		w.fail("one-step", "outside change, loaded %v: undo %d → %d", loaded, before.Undo, after.Undo)
 	}

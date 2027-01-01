@@ -84,9 +84,9 @@
 
 Basis: ilspycmd decompilation of 1.7.4982 `Assembly-CSharp.dll`; "measured" means verified in a real game.
 
-- `ModLister.RebuildModList` registers `Data/`, then `Mods/` in folder-name order (`!` first), then subscribed Workshop items.
+- `ModLister.RebuildModList` registers `Data/`, then `Mods/` in the folder order of NTFS (by capital letters: `!` first, `_` after the letters; on Linux the order is the file system's and not known), then subscribed Workshop items.
 - Only subscribed Workshop items load (measured); RimArcho counts an ACF `WorkshopItemsInstalled` or `WorkshopItemDetails` entry as subscribed.
-- `_steam`: a Workshop copy whose packageId another source already has becomes `<pkg>_steam`; same-source duplicates are ignored; reading strips `_steam` when unmatched; a doubly enabled ID disables the later entry (in-game check pending).
+- `_steam`: a Workshop copy whose packageId another source already has becomes `<pkg>_steam`; same-source duplicates are ignored; reading strips `_steam` when unmatched; with both copies enabled, `ModsConfig` disables the one registered later, the Workshop's, wherever it stands in the file: it takes out the first `_steam` entry only, so a second one still loads (1.6.4871, 1.7.5041; seen in 1.7.5028 logs).
 - A ModsConfig version whose major.minor differs from the game resets the enabled list (measured).
 - Official DLC About.xml has no `<name>`: the display name is the ExpansionDef label.
 - The log's `[Name]` prefix uses About.xml's name.

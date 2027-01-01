@@ -97,7 +97,8 @@ func (st *LoadoutState) readList(entries string) loadout.List {
 	if st.localize != nil {
 		l = st.localize(l)
 	}
-	return st.Reg.Heal(l)
+	l, _ = st.Reg.OneCopy(st.Reg.Heal(l))
+	return l
 }
 
 // followGone reads an entry whose Mod is gone from the disk as the copy the game loads in
@@ -496,9 +497,12 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 	}
 	var h []byte
 	var fileList loadout.List
+	otherCopies := ""
 	if st.File != nil {
 		h = loadout.Hash(st.File.Raw)
-		fileList, _ = st.Reg.FromTokens(st.File.Active)
+		var res []loadout.Resolution
+		fileList, res = st.Reg.FromTokens(st.File.Active)
+		otherCopies = leftOutCopies(st.Ix, st.Reg, res)
 	}
 	mcs, err := a.Store.ModsConfigStateAt(e.UserDataRoot)
 	if err != nil {
@@ -566,7 +570,7 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 			// The file is not marked as seen here: the check below finds it equal to this
 			// import, or — when another plan sharing the folder wrote it and it changed
 			// since — an external change of that plan (07 §4.3).
-			st.Notices = append(st.Notices, fmt.Sprintf("imported ModsConfig.xml as v%d: %d entries", n, len(fileList)))
+			st.Notices = append(st.Notices, fmt.Sprintf("imported ModsConfig.xml as v%d: %d entries", n, len(fileList))+otherCopies)
 		}
 	}
 	st.Plan = plan

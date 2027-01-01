@@ -1319,10 +1319,7 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 // sortStandIns orders the folders that could stand in for a pack's copy: the first by name
 // without case, as NTFS lists Mods/ and the game registers it.
 func sortStandIns(player []ModsCopy) {
-	sort.Slice(player, func(i, j int) bool {
-		a, b := strings.ToLower(player[i].Name), strings.ToLower(player[j].Name)
-		return a < b || a == b && player[i].Name < player[j].Name
-	})
+	sort.Slice(player, func(i, j int) bool { return loadout.FolderBefore(player[i].Name, player[j].Name) })
 }
 
 // linkPackCopy plans the link to the pack's copy of pe and its candidate.

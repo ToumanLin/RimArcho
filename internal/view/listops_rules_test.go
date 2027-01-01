@@ -16,6 +16,8 @@ import (
 //   - one-view: another session on the same home reads the same list, groups and staging
 //     (07 §1.1: an edit is stored at once; what a session keeps in memory is what is stored).
 //   - no-duplicates: no package is in the list twice, whichever copies it has (07 §2.1, §2.3).
+//   - the-game's-copy: of two copies a file names, the list has the one the game loads, the one
+//     in Mods/, where the file has it (07 §4.1). Checked after an outside change.
 //   - groups-sound: ids differ, two levels, no name twice beside another, no Mod in two groups,
 //     Core in none (07 §2.6).
 //
