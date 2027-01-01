@@ -18,6 +18,7 @@ import { echBootstrap } from "./ech-bootstrap.mjs";
 import { POST_PROBE_PATH, syntheticPost, recordSyntheticPost } from "./synthetic-post.mjs";
 import { NETWORK_FALLBACK_PATH, networkFallback, retireNetworkFallback } from "./network-fallback.mjs";
 import { TRANSPORT_RESEARCH_PATH, transportResearch, retireTransportResearch } from "./transport-research.mjs";
+import { ACTIVE_PATH,activeStudy } from "./active-study.mjs";
 import { OPERATION_PATH, operationResearch } from "./operation-research.mjs";
 import { STEAMCMD_RESEARCH_PATH, steamCMDResearch } from "./steamcmd-research.mjs";
 
@@ -70,6 +71,7 @@ export async function handle(request, env, deps = {}) {
   if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
   if (path === NETWORK_FALLBACK_PATH) return networkFallback(request, env, now);
   if (path === TRANSPORT_RESEARCH_PATH) return transportResearch(request, env, now);
+  if (path === ACTIVE_PATH || path === ACTIVE_PATH+"/plan") return activeStudy(request,env,now);
   if (path === OPERATION_PATH) return operationResearch(request, env, now);
   if (path === STEAMCMD_RESEARCH_PATH) return steamCMDResearch(request, env, now);
   if (path === "/ech-config") {

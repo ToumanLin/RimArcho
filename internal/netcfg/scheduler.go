@@ -57,6 +57,7 @@ type lane struct {
 type scheduler struct {
 	mu              sync.Mutex
 	files, metadata lane
+	study           context.CancelFunc
 }
 
 var transfers = scheduler{files: lane{limit: fileLimit}, metadata: lane{limit: metadataLimit}}
@@ -94,6 +95,9 @@ func (s *scheduler) acquire(ctx context.Context, file bool) (func(), error) {
 	}
 	q := &l.waiting[priority(ctx, file)]
 	s.mu.Lock()
+	if s.study != nil && priority(ctx, file) != PriorityResearch {
+		s.study()
+	}
 	if len(*q) >= queueLimit {
 		s.mu.Unlock()
 		return nil, ErrQueueFull
@@ -162,4 +166,20 @@ func BeginTransfer(ctx context.Context, file bool) (context.Context, func(), err
 		cancel()
 		free()
 	}, nil
+}
+
+// IdleStudy never waits in a queue. A competing foreground transfer cancels
+// the entire trial, including any anonymous Steam connection.
+func IdleStudy(parent context.Context) (context.Context, func(), bool) {
+	return transfers.idleStudy(parent)
+}
+func (s *scheduler) idleStudy(parent context.Context) (context.Context, func(), bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if parent.Err() != nil || s.study != nil || s.files.active+s.metadata.active > 0 {
+		return parent, nil, false
+	}
+	ctx, cancel := context.WithCancel(parent)
+	s.study = cancel
+	return ctx, sync.OnceFunc(func() { cancel(); s.mu.Lock(); s.study = nil; s.mu.Unlock() }), true
 }

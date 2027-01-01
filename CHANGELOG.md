@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 4: with network research on, short idle comparisons check Steam, GitHub and backup services. Regular downloads take priority. No Steam sign-in or subscription.
+
 - Network Beta 4: the Steam downloader tries working servers before retrying failed ones during setup. With network research enabled, update and setup reports now distinguish slow steps without sending server addresses.
 
 - Network Beta 4: check GitHub and signed update listings together. A verified preview can proceed when GitHub is slow, without starting two downloads.

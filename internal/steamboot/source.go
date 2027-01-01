@@ -25,12 +25,13 @@ type source struct {
 	gid, code uint64
 }
 
-func directory(ctx context.Context) []string {
+func directory(ctx context.Context) []string { return directoryWith(ctx, http.DefaultClient) }
+func directoryWith(ctx context.Context, client *http.Client) []string {
 	ctx, end := context.WithTimeout(ctx, 4*time.Second)
 	defer end()
 	var hosts []string
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets", nil)
-	if r, e := http.DefaultClient.Do(req); e == nil {
+	if r, e := client.Do(req); e == nil {
 		defer r.Body.Close()
 		var d struct {
 			Response struct{ ServerList []struct{ Endpoint string } }
@@ -87,7 +88,13 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 		return out, fmt.Errorf("depot result %d", b.u(1))
 	}
 	out.key = b.get(3)
-	b, e = s.call(ctx, 151, "ContentServerDirectory.GetManifestRequestCode", msg(nil).num(1, App).num(2, App).num(3, out.gid))
+	out, e = servers(ctx, s, out)
+	valid = e == nil
+	return out, e
+}
+
+func servers(ctx context.Context, s *cm, out source) (source, error) {
+	b, e := s.call(ctx, 151, "ContentServerDirectory.GetManifestRequestCode", msg(nil).num(1, App).num(2, App).num(3, out.gid))
 	if e != nil {
 		return out, fmt.Errorf("manifest code: %w", e)
 	}
@@ -110,6 +117,5 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))
 	}
 	out.failed = &sync.Map{}
-	valid = true
 	return out, nil
 }

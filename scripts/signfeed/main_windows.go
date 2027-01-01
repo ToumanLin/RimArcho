@@ -38,6 +38,9 @@ func protect(b []byte, open bool) []byte {
 	return append([]byte(nil), unsafe.Slice(out.Data, out.Size)...)
 }
 func main() {
+	if studyPlan(os.Args) {
+		return
+	}
 	if delivery(os.Args) {
 		return
 	}

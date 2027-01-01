@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 	p "google.golang.org/protobuf/encoding/protowire"
 	"io"
+	"net/http"
 	"time"
 )
 
@@ -74,6 +75,14 @@ func (m msg) u(i p.Number) uint64 {
 var le = binary.LittleEndian
 var errInvalid = errors.New("invalid Steam package response")
 
+type studyLimitKey struct{}
+type steamResult struct {
+	op   string
+	code uint64
+}
+
+func (r steamResult) Error() string { return fmt.Sprintf("Steam %s result %d", r.op, r.code) }
+
 type cm struct {
 	c                  *websocket.Conn
 	user, session, job uint64
@@ -98,6 +107,11 @@ func (s *cm) call(ctx context.Context, kind uint32, method string, b msg) (msg, 
 			return nil, err
 		}
 		res, ok, err := s.parse(data, kind, false)
+		if r, ok := err.(steamResult); ok && (r.code == 84 || r.code == 25) {
+			if stop, _ := ctx.Value(studyLimitKey{}).(func()); stop != nil {
+				stop()
+			}
+		}
 		if err != nil || ok {
 			return res, err
 		}
@@ -143,7 +157,7 @@ func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 	}
 	if kind == 5514 && code == 751 {
 		if b.u(1) != 1 {
-			return nil, false, fmt.Errorf("Steam login result %d", b.u(1))
+			return nil, false, steamResult{"login", b.u(1)}
 		}
 		s.user = h.u(1)
 		s.session = h.u(2)
@@ -151,16 +165,19 @@ func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 	}
 	if h.u(11) == s.job && (code == 147 || code == 5439) {
 		if code == 147 && h.u(13) != 1 {
-			return nil, false, fmt.Errorf("Steam service result %d", h.u(13))
+			return nil, false, steamResult{"service", h.u(13)}
 		}
 		return b, true, nil
 	}
 	return nil, false, nil
 }
 func connect(ctx context.Context, host string) (*cm, error) {
+	return connectWith(ctx, host, nil)
+}
+func connectWith(ctx context.Context, host string, client *http.Client) (*cm, error) {
 	ctx, stop := context.WithTimeout(ctx, 9*time.Second)
 	defer stop()
-	c, _, err := websocket.Dial(ctx, "wss://"+host+"/cmsocket/", nil)
+	c, _, err := websocket.Dial(ctx, "wss://"+host+"/cmsocket/", &websocket.DialOptions{HTTPClient: client})
 	if err != nil {
 		return nil, err
 	}
