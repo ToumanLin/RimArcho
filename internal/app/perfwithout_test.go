@@ -152,3 +152,34 @@ func TestRule19PerfMsIdle(t *testing.T) {
 		}
 	}
 }
+
+// TestRule19PerfWithoutCommand: 19 §10.1: `archo perf run --without` compares by itself, says
+// beforehand what goes with the Mod, and prints what it saved beside what it was charged.
+func TestRule19PerfWithoutCommand(t *testing.T) {
+	t.Parallel()
+	e := withoutEnv(t, func(o app.LagOptions) (*app.LagResult, error) {
+		if len(o.Without) > 0 {
+			return perfResult(250, 0), nil
+		}
+		return perfResult(200, 0.5), nil
+	})
+	out := e.MustRun("perf", "run", "Colony", "--without", "studio.ui.main", "--keep", "fan.workaddon", "--times", "2", "--estimate")
+	for _, want := range []string{"4 runs", "studio.ui.work UI Work  needs it", "other parts of the same Mod", "UI Bills"} {
+		if !strings.Contains(strings.ToLower(out), strings.ToLower(want)) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	if strings.Contains(out, "Work add-on") {
+		t.Errorf("a kept Mod goes:\n%s", out)
+	}
+	out = e.MustRun("perf", "run", "Colony", "--without", "tester.slow", "--times", "2", "--deep")
+	for _, want := range []string{"without Slow Mod", "+50 ticks/s, -1.00 ms a tick at speed 3", "50.0% of the main thread's time, 2.50 ms a tick"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("no %q in\n%s", want, out)
+		}
+	}
+	spec := app.PerfSpec{Kind: app.PerfCompare, A: app.PerfSideSpec{Save: "Colony"}, B: app.PerfSideSpec{Without: []string{"a.b", "c.d"}, Keep: []string{"e.f"}}}
+	if got := strings.Join(app.PerfArgv(spec), " "); got != "perf run --compare --without=a.b --without=c.d --keep=e.f -- Colony" {
+		t.Errorf("the window's command: %s", got)
+	}
+}
