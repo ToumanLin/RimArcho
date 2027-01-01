@@ -499,10 +499,17 @@ func (a *App) carryLag() {
 	}
 }
 
+// perfSaveName is a save's name as the saves page shows it: without the folder RimSaves puts
+// before it. name has no file extension.
+func perfSaveName(name string) string {
+	_, shown := SplitSaveName(name + ".rws")
+	return shown
+}
+
 // lagReport is a single analysis as a report.
 func lagReport(l *LagResult) *PerfReport {
 	return &PerfReport{Format: PerfFormat, Kind: PerfSingle, At: l.At, Times: 1, Deep: l.Deep,
-		Sides: []PerfSide{{Save: l.Save, Plan: l.Plan, Env: l.Env, EnvID: l.EnvID, GameVersion: l.GameVersion}},
+		Sides: []PerfSide{{Save: perfSaveName(l.Save), Plan: l.Plan, Env: l.Env, EnvID: l.EnvID, GameVersion: l.GameVersion}},
 		Runs:  []PerfRun{lagRun(l, 0)}}
 }
 

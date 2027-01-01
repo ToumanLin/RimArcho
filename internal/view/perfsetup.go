@@ -136,13 +136,15 @@ func (s *PerfSetup) start(cur string) {
 type PerfTime struct {
 	Text string `json:"text"`
 	Note string `json:"note"`
+	// Known: Text is a time; otherwise it only says that there is none yet.
+	Known bool `json:"known"`
 }
 
 // PerfTimeOf says an estimate (app.EstimatePerf).
 func PerfTimeOf(total time.Duration, runs int) PerfTime {
 	t := PerfTime{Text: T("Time not known yet"), Note: Tf("Starts the game %d times, on a copy of the save", runs)}
 	if total > 0 {
-		t.Text = Tf("About %s", AboutText(total))
+		t.Text, t.Known = Tf("About %s", AboutText(total)), true
 	}
 	return t
 }

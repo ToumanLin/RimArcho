@@ -252,8 +252,14 @@ func perfCompareDoc(root *render.Node, r *app.PerfReport) {
 		ch := c.Speed(s.speed)
 		n.Add(s.label+": "+perfVerdictText(ch)).KV("ticks/s", "A "+perfFigures(ch.A)+"; B "+perfFigures(ch.B))
 	}
-	e := root.Section(fmt.Sprintf("errors only one side has: %d", len(c.Errors)))
+	if len(c.Errors) == 0 {
+		root.KV("errors only one side has", "none")
+	}
+	var e *render.Node
 	for _, x := range c.Errors {
+		if e == nil {
+			e = root.Section(fmt.Sprintf("errors only one side has (%d)", len(c.Errors)))
+		}
 		e.Add(fmt.Sprintf("%c  %s  [%s] in %d of %d runs", 'A'+x.Side, x.Message, strings.Join(x.Mods, ", "), x.Runs, x.Of))
 	}
 	if !c.Deep {
@@ -325,7 +331,7 @@ func perfGrowthDoc(root *render.Node, r *app.PerfReport) {
 }
 
 func perfRunsDoc(root *render.Node, r *app.PerfReport) {
-	n := root.Section(fmt.Sprintf("runs: %d of %d measured", r.OK(), r.Asked()))
+	n := root.Section(fmt.Sprintf("runs (%d of %d measured)", r.OK(), r.Asked()))
 	var order []string
 	for i, x := range r.Runs {
 		order = append(order, perfSideWord(r, x.Side))

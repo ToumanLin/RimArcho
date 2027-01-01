@@ -33,7 +33,7 @@ func TestRule19PerfCommands(t *testing.T) {
 	}
 	has(e.MustRun("perf", "list"), "performance reports: 0")
 	out := e.MustRun("perf", "run", "Colony", "--plan", "Main", "--plan-b", "Light", "--times", "3", "--deep", "--name", "lists")
-	has(out, "lists", "speed 3: B 100% faster (the runs do not overlap)", "tester.slow", "order: A B B A A B", "errors only one side has: 1", "only in A: tester.slow")
+	has(out, "lists", "speed 3: B 100% faster (the runs do not overlap)", "tester.slow", "order: A B B A A B", "errors only one side has (1)", "only in A: tester.slow")
 	has(e.MustRun("perf", "run", "Colony", "--plan", "Main", "--plan-b", "Light", "--name", "once"), "cannot tell a change from noise")
 	has(e.MustRun("perf", "run", "Colony", "--plan", "Light", "--name", "single"), "Superfast")
 	has(e.MustRun("perf", "list"), "performance reports: 3", "B 100% faster", "lists", "once", "single")

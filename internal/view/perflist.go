@@ -36,7 +36,7 @@ type PerfRow struct {
 	Opened bool      `json:"opened,omitempty"`
 }
 
-// PerfBar is one side's bar: Frac of the tallest in its report.
+// PerfBar is one side's bar: Frac of the tallest in the list, so every bar in it compares.
 type PerfBar struct {
 	Frac float64 `json:"frac"`
 	Tip  string  `json:"tip"`
@@ -49,8 +49,14 @@ func PerfListOf(a *app.App, gameVersion string) *PerfList {
 	if ok, _ := app.LagSupported(gameVersion); !ok {
 		l.Supported, l.Why = false, T("Needs RimWorld 1.7: older versions have no built-in profiler")
 	}
-	for _, s := range a.PerfReports() {
-		l.Rows = append(l.Rows, perfRow(a, s))
+	reports, top := a.PerfReports(), 0.0
+	for _, s := range reports {
+		for _, x := range s.Sides {
+			top = math.Max(top, x.TPS)
+		}
+	}
+	for _, s := range reports {
+		l.Rows = append(l.Rows, perfRow(a, s, top))
 	}
 	return l
 }
@@ -59,12 +65,8 @@ func perfWhen(a *app.App, at time.Time) string {
 	return ShortDate(at) + " " + at.In(a.Loc).Format("15:04")
 }
 
-func perfRow(a *app.App, s app.PerfSummary) PerfRow {
+func perfRow(a *app.App, s app.PerfSummary, top float64) PerfRow {
 	r := PerfRow{ID: s.ID, Kind: s.Kind, Name: s.Title, When: perfWhen(a, s.At), Pinned: s.Pinned, Opened: s.Opened}
-	top := 0.0
-	for _, x := range s.Sides {
-		top = math.Max(top, x.TPS)
-	}
 	for i, x := range s.Sides {
 		b := PerfBar{}
 		if top > 0 {

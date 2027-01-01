@@ -157,7 +157,7 @@ func (a *App) perfSide(s PerfSideSpec) (*perfSideNow, error) {
 	if err != nil {
 		return nil, err
 	}
-	n := &perfSideNow{plan: PlanRef(st.Plan), save: save.Path, PerfSide: PerfSide{Save: save.Name, Plan: st.Plan.Name,
+	n := &perfSideNow{plan: PlanRef(st.Plan), save: save.Path, PerfSide: PerfSide{Save: perfSaveName(save.Name), Plan: st.Plan.Name,
 		Env: e.Name, EnvID: e.ID, GameVersion: e.GameVersion, Mods: a.perfList(st)}}
 	if fi, err := os.Stat(save.Path); err == nil {
 		n.SavedAt, n.SaveSize = fi.ModTime().UTC().Truncate(time.Second), fi.Size()

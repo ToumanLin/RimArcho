@@ -1039,6 +1039,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-finding.said:hover { background: none; }
 .perf-finding.said .need-ic.sev { align-self: flex-start; margin-top: 2px; }
 .perf-finding small { display: block; color: var(--muted); font-size: 12px; }
+/* an icon on the accent: its body mixes with the accent, or the two tones are one dark blot */
+.perf-page .btn.primary svg { --kd-b: color-mix(in srgb, currentColor 40%, var(--accent)); }
 .perf-list, .perf-setup, .perf-running { gap: var(--card-gap); }
 .perf-strip { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 16px; text-align: left; }
 .perf-strip:hover { background: var(--pill); }
@@ -1048,12 +1050,18 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-strip .fill, .perf-running .perf-meter .fill { background: var(--accent); }
 .perf-table { padding: 4px 8px; }
 .perf-row { display: grid; grid-template-columns: 24px minmax(140px, 1.5fr) minmax(110px, 1.3fr) 130px minmax(110px, 1fr) 112px 86px; align-items: center; gap: 12px; min-height: 54px; padding: 4px 8px; border-top: var(--hairline) solid var(--line-2); }
+@media (max-width: 1100px) { /* the row's menu and its page export too */
+  .perf-row { grid-template-columns: 24px minmax(110px, 1.5fr) minmax(90px, 1.2fr) 124px minmax(90px, 1fr) 112px; gap: 10px; }
+  .perf-row > :nth-child(7):nth-child(7) { display: none; }
+}
 .perf-row.head { min-height: 30px; border-top: 0; color: var(--muted); font-size: 12px; }
 .perf-row.link:hover { background: var(--pill); }
 .perf-row.link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-sm); }
 .perf-row .cell { min-width: 0; display: flex; align-items: center; }
 .perf-row input { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
 .perf-row .nm, .perf-row .what, .perf-row .res { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.perf-page .word-facts.word-facts { gap: 0 12px; }
+.perf-finding small.word-facts.word-facts { display: flex; }
 .perf-row .nm b { font-weight: 600; }
 .perf-row .nm .pin { display: inline-flex; margin-left: 6px; color: var(--accent); vertical-align: -2px; }
 .perf-row small, .perf-kind small, .perf-form small, .perf-err small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -1093,7 +1101,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .perf-order { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .perf-dots .perf-order { padding: 0 16px 14px; }
 .perf-growth .perf-order { padding: 0 16px 14px; }
-.perf-about { min-height: 32px; font-size: 32px; font-weight: 600; line-height: 36px; }
+.perf-about { min-height: 36px; font-size: 32px; font-weight: 600; line-height: 36px; }
+.perf-about.unknown { font-size: 15px; }
 .perf-body > .perf-pick { align-self: flex-start; }
 .perf-go .perf-body { padding-top: 14px; }
 .perf-saved { display: flex; flex-wrap: wrap; gap: 4px 8px; }

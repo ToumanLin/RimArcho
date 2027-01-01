@@ -267,3 +267,13 @@ func TestRule19PerfHostileFiles(t *testing.T) {
 		t.Fatalf("cleaned %q, pinned %v, save %d, load %v", r.Name, r.Pinned, len(r.Sides[0].Save), r.Runs[0].LoadSeconds)
 	}
 }
+
+// 19 §10.1: a report names a save as the saves page does, without RimSaves' folder.
+func TestRule19PerfSaveName(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{"Ashfall#§#Landing v1.2": "Landing v1.2", "Autosave-3": "Autosave-3", "Fort 1.5": "Fort 1.5"} {
+		if got := lagReport(&LagResult{Save: in}).Sides[0].Save; got != want {
+			t.Errorf("%q is named %q, want %q", in, got, want)
+		}
+	}
+}

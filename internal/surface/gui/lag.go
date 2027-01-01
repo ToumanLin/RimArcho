@@ -76,16 +76,17 @@ func (s *API) PerfStart(spec app.PerfSpec) error {
 	return nil
 }
 
-// perfSaveName is the save spec measures, without its folder ("" for several).
+// perfSaveName is the name of the save spec measures, the last of several.
 func perfSaveName(spec app.PerfSpec) string {
 	save := spec.A.Save
 	if spec.Kind == app.PerfGrowth {
 		save = spec.Saves[len(spec.Saves)-1]
 	}
 	name := filepath.Base(save)
-	if ext := filepath.Ext(name); ext == ".rws" {
-		name = name[:len(name)-len(ext)]
+	if filepath.Ext(name) != ".rws" {
+		return name
 	}
+	_, name = app.SplitSaveName(name) // without RimSaves' folder
 	return name
 }
 

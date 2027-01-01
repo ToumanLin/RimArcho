@@ -458,6 +458,7 @@ async function estimate() {
   const big = $("#screen .perf-about"), small = $("#screen .perf-runs");
   if (n !== U.seq || !big) return;
   big.textContent = t.text;
+  big.classList.toggle("unknown", !t.known);
   small.textContent = t.note;
 }
 
