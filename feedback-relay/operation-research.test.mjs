@@ -95,6 +95,11 @@ test("17 §2.2 passive timings have their own aggregate cap and no identifying f
    {},{country:"US",regionCode:"CA",asn:-1}),204);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:notes-policy:unknown:unknown:warm950' AND bucket='partial/lt3s/reused/used/api'").get().n,1);
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind LIKE 'op:workshop-read:%' AND bucket='reused/used/api'").get().n,1);
+ const staged={...rec,source:"steam",operation:"delivery",role:"bootstrap",action:"download",lang_group:"zh-Hans",build:"1.3.4-network.4",steps:"login/ok/lt1s,cncdn/fail/lt250ms,cdn/ok/lt3s"};
+ assert.equal(await send(staged),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:steps:beta:bootstrap:zh-Hans:cncdn' AND bucket='fail/lt250ms'").get().n,1);
+ for(const steps of ["","login/ok/lt1s,login/ok/lt1s","cdn/ok/10","cdn/ip/lt1s","version/ok/lt1s","url/ok/lt1s",null])assert.equal(await send({...staged,steps}),400);
+ assert.equal(await send({...staged,source:"github",role:"release",action:"update",steps:"version/ok/lt1s,checksum/ok/lt1s,archive/ok/lt10s,verify/ok/lt250ms"}),204);
  db.exec("UPDATE transport_research_day SET n=2000 WHERE kind='op:accepted'");
  assert.equal(await send(rec),429);
  assert.equal(await send(lookup,{},area),429);

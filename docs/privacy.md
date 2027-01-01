@@ -164,6 +164,10 @@ in the first-run guide (or on a card that asks later) before anything is sent; t
 
 ### Improve network stability
 
+**Network Beta only:** with both settings on and no proxy, an extra idle round can run once per 24 hours, separately from the weekly checks. It samples up to two fixed groups: Steam anonymous connection, delivery servers (64 KiB file prefixes), Workshop public details, GitHub release checksums and signed backup, raw text, or Beijing health. No Steam account, subscriptions or personal files. Signed plans can change weights only. Each round has 30 seconds and 2 MB of socket I/O including plan and upload (not DNS or packet overhead). Separate totals cover test results and time bands by language group, build and plan counts, and paired results by country, mainland region and network provider. No raw address or installation ID is stored for these trials. Destinations see the connecting address.
+
+An update or first Steam Connector download can include stage outcomes and time ranges. For Steam delivery we distinguish two server groups (listed mainland providers and other Steam servers), not individual hosts. Repeated requests within a stage contribute one outcome and the slowest time range. No server address or download URL is included.
+
 This helps me find out where connections fail and what works better, above all in mainland China. It is
 off until you turn it on (Settings › Accounts and network › Privacy, or `network.research`); an AI agent
 cannot turn it on. If you turned it on in an earlier version, it stays on and now measures more: the

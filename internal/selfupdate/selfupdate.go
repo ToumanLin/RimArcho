@@ -56,7 +56,8 @@ func (r *Release) Installable() error {
 }
 
 type Client struct {
-	NetworkBeta bool // Only explicitly enrolled clients see network test builds.
+	Verifying   func() // transition to final archive digest comparison
+	NetworkBeta bool   // Only explicitly enrolled clients see network test builds.
 	// Observe times the complete caller operation, including parsing or checksum verification.
 	Observe      func(raw, operation string) func(error)
 	HTTP         *http.Client

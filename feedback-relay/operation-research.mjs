@@ -25,7 +25,19 @@ const reachFields = { ...fields, source:["gitgud"],operation:["reachability"],ca
   result:["ok","redirect","forbidden","limited","challenge","http","error","dns","connect","tls","headers"] };
 const deliveryFields={...fields,operation:["delivery"],cache:["network"],result:["ok","error","canceled","invalid","external","local","partial"]};
 const deliveryRoles=new Map([["steam",["bootstrap","rsc","steamcmd","fallback","mixed"]],["github",["release"]],["gitgud",["archive"]],["loverslab",["browser","site"]]]);
+function validSteps(o){
+ if(!Object.hasOwn(o,"steps"))return true;
+ if(o.operation!=="delivery"||typeof o.steps!=="string"||o.steps.length>360||
+    !(o.role==="release"&&o.source==="github"||o.role==="bootstrap"&&o.source==="steam"))return false;
+ const allowed=new Set(["login","metadata","manifest","chunks","verify","backup","cdn","cncdn","steamcmd",
+   ...(o.role==="release"?["discovery","version","checksum","archive"]:["github","lanzou","install"])]);
+ return o.steps.split(",").every(row=>{
+  const parts=row.split("/");
+  return parts.length===3&&allowed.delete(parts[0])&&["ok","fail","mixed"].includes(parts[1])&&times.slice(1).includes(parts[2]);
+ });
+}
 function validExtras(o) {
+ if(!validSteps(o))return false;
   if(Object.hasOwn(o,"action") && (!["download","update"].includes(o.action) ||
       !(o.operation==="delivery" || (o.operation==="connector" && (o.delivery || o.steam_kind)))))return false;
   if(Object.hasOwn(o,"build") && (typeof o.build!=="string" || !/^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}(-network[.][1-9][0-9]{0,3})?$/.test(o.build)))return false;
@@ -58,7 +70,7 @@ export function validOperation(o) {
       !/^(none|fresh|reused)\/(off|used|unused)\/(clear|cm|api|web|held)$/.test(o.read_stats))) return false;
   if (Object.hasOwn(o,"read_policy") && (o.operation!=="workshop" || o.role!=="notes" ||
       !o.read_stats || !["warm350","warm950"].includes(o.read_policy))) return false;
-  const extras=["read_policy","action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
+  const extras=["steps","read_policy","action","build","connection","role","delivery","elapsed","read_stats"].filter(k=>Object.hasOwn(o,k));
   if (!validExtras(o) || Object.keys(o).length !== Object.keys(schema(o)).length + Number(grouped)+extras.length ||
       !Object.entries(schema(o)).every(([k,values]) => Object.hasOwn(o,k) && values.includes(o[k]))) return false;
   if (o.operation==="browser-file" && (o.source!=="loverslab" || o.cache!=="network" || !["ok","error","external","canceled"].includes(o.result))) return false;
@@ -169,6 +181,11 @@ export async function operationResearch(request,env,now) {
     const network=networkGroup(o,request.cf);
     const bins=o.operation==="workshop" ? workshopBins(o,network)
       : o.steam_kind ? steamBins(o,network) : operationBins(o);
+    // One marginal per stage per operation, not one per chunk or an event trail.
+    if(o.steps)for(const part of o.steps.split(",")){
+      const [stage,state,wait]=part.split("/");
+      bins.push([["op","steps",network[0],o.role,o.lang_group||"unknown",stage].join(":"),state+"/"+wait]);
+    }
     const job=completedJob(o,network);
     if(job)bins.push(job);
     const r=await env.NETWORK_FALLBACK_DB.prepare(`

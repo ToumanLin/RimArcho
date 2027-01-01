@@ -69,13 +69,16 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	// A release delivery includes metadata, hash and archive. Don't let an
 	// intermediate request consume the cooldown, or attribute Lanzou to GitHub.
 	client.Observe = nil
-	finish := a.BeginDelivery("github", "release")
+	ctx, begin := a.UpdateObserver(ctx)
+	finish := begin("github", "release")
 	defer func() { finish(releaseDelivery(finalErr), deliveredBytes(archivePath)) }()
 	// The release's metadata and checksum never come through an automatic mirror, so a
 	// mirror that relays the ZIP cannot also supply the hash it is checked against; a mirror
 	// the player set still applies to both (17 §2.2).
 	trusted := netcfg.WithoutAutoMirror(ctx)
+	lookup := deliveryStep(ctx, "version")
 	release, githubErr := client.Version(trusted, r.Version)
+	lookup(githubErr)
 	if githubErr == nil && (selfupdate.NetworkBuild(r.Version) || a.LeavingNetworkBeta()) && release.Prerelease != selfupdate.NetworkBuild(r.Version) {
 		return "", errors.New("This beta is no longer available. Check for updates again.")
 	}
@@ -84,13 +87,15 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 		// Retain an obtained checksum even when the ZIP request fails.
 		sumCtx, stop := context.WithTimeout(trusted, 15*time.Second)
 		var sumErr error
+		check := deliveryStep(ctx, "checksum")
 		sum, sumErr = client.Checksum(sumCtx, release)
+		check(sumErr)
 		stop()
 		githubErr = sumErr
 		if githubErr == nil {
 			step(SelfUpdateStep{Phase: "download", Total: release.Zip.Size})
 			var path string
-			path, githubErr = client.DownloadWithChecksum(ctx, release, dir, sum, func(done, total int64) {
+			path, githubErr = measuredArchive(ctx, client, release, dir, sum, func(done, total int64) {
 				step(SelfUpdateStep{Phase: "download", Done: done, Total: total})
 			})
 			if githubErr == nil {

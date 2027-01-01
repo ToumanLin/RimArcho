@@ -47,11 +47,11 @@ func (a *App) researchEnabled() bool {
 	return a.ResearchChosen() && a.AutomaticEnabled() && a.usagePingRelease()
 }
 
-// SampleTransportResearch runs only the paired service study and one GitGud
-// HEAD. GitHub is measured by normal user operations, not a separate job.
+// SampleTransportResearch keeps beta trials separate from the weekly service study.
 func (a *App) SampleTransportResearch(ctx context.Context) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
 		feedback.RunTransportStudies, feedback.UploadTransportStudy, sampleGitGud)
+	a.sampleBetaStudy(ctx)
 }
 
 // watchResearch gives work under parent that ends when may turns false, asked every 250 ms and

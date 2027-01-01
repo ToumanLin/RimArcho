@@ -87,6 +87,13 @@ func (s *API) automaticCycle(parent context.Context) {
 				return
 			}
 		}
-		r.SampleTransportResearch(ctx)
+		r.SampleTransportResearch(app.WithStudyIdle(ctx, func() bool {
+			for _, task := range s.tasks.List() {
+				if !task.Ended() && !task.Idle() {
+					return false
+				}
+			}
+			return true
+		}))
 	}
 }

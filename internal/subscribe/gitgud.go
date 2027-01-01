@@ -47,7 +47,8 @@ const GitGudDenied = "GitGud refused this download (HTTP 403). Open the original
 
 var errHosted = errors.New("External ZIP unavailable. Open the original page.")
 
-// No session jar, referer, signed query, login headers, redirects or retries.
+// No session jar, referer, signed query, login headers or redirects.
+// Only the public transport can resume an interrupted, validated byte range.
 func (l *LoversLab) hostedZIP(ctx context.Context, target, dir string) (string, error) {
 	if !PublicGitGudZIP(target) {
 		return "", errHosted

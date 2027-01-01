@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -19,16 +20,18 @@ const BetaRSC = 3864369932
 
 type source struct {
 	hosts     []string
+	failed    *sync.Map // per package only; never shared with another download
 	key       []byte
 	gid, code uint64
 }
 
-func directory(ctx context.Context) []string {
+func directory(ctx context.Context) []string { return directoryWith(ctx, http.DefaultClient) }
+func directoryWith(ctx context.Context, client *http.Client) []string {
 	ctx, end := context.WithTimeout(ctx, 4*time.Second)
 	defer end()
 	var hosts []string
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets", nil)
-	if r, e := http.DefaultClient.Do(req); e == nil {
+	if r, e := client.Do(req); e == nil {
 		defer r.Body.Close()
 		var d struct {
 			Response struct{ ServerList []struct{ Endpoint string } }
@@ -53,16 +56,21 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	var s *cm
 	var e error
+	login := stage(ctx, "login")
 	for _, h := range directory(ctx) {
 		s, e = connect(ctx, h)
 		if e == nil {
 			break
 		}
 	}
+	login(e == nil)
 	if e != nil {
 		return out, fmt.Errorf("login: %w", e)
 	}
 	defer s.c.CloseNow()
+	meta := stage(ctx, "metadata")
+	valid := false
+	defer func() { meta(valid) }()
 	b, e := s.call(ctx, 151, "PublishedFile.GetDetails", msg(nil).fixed(1, id))
 	if e != nil {
 		return out, fmt.Errorf("details: %w", e)
@@ -80,7 +88,13 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 		return out, fmt.Errorf("depot result %d", b.u(1))
 	}
 	out.key = b.get(3)
-	b, e = s.call(ctx, 151, "ContentServerDirectory.GetManifestRequestCode", msg(nil).num(1, App).num(2, App).num(3, out.gid))
+	out, e = servers(ctx, s, out)
+	valid = e == nil
+	return out, e
+}
+
+func servers(ctx context.Context, s *cm, out source) (source, error) {
+	b, e := s.call(ctx, 151, "ContentServerDirectory.GetManifestRequestCode", msg(nil).num(1, App).num(2, App).num(3, out.gid))
 	if e != nil {
 		return out, fmt.Errorf("manifest code: %w", e)
 	}
@@ -91,7 +105,7 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	for _, v := range b.fields(1) {
 		h := string(v.get(8))
-		local := h == "st.dl.eccdnx.com" || h == "xz.pphimalayanrt.com" || h == "dl.steam.clngaa.com"
+		local := localCDN(h)
 		if (local || strings.HasSuffix(h, ".steamcontent.com")) && !strings.ContainsAny(h, "/:@?#") && v.u(10) == 0 {
 			out.hosts = append(out.hosts, h)
 		}
@@ -102,5 +116,6 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	if len(out.hosts) == 0 {
 		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))
 	}
+	out.failed = &sync.Map{}
 	return out, nil
 }

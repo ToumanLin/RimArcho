@@ -22,7 +22,7 @@ func Download(ctx context.Context, tr http.RoundTripper, dst, digest string, siz
 	if e != nil || len(raw) != 32 || size < 0 || size > 200<<20 {
 		return ErrInvalid
 	}
-	f, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	f, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0600)
 	if e != nil {
 		return e
 	}
@@ -35,6 +35,9 @@ func Download(ctx context.Context, tr http.RoundTripper, dst, digest string, siz
 	h := sha256.New()
 	w := io.MultiWriter(f, h)
 	c := http.Client{Transport: tr, Timeout: 90 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	if size > 2*PartSize {
+		return downloadKnown(ctx, &c, f, digest, size)
+	}
 	var total int64
 	for n := 0; n < 13; n++ {
 		req, e := http.NewRequestWithContext(ctx, "GET", fmt.Sprintf("%s/%s/%d.bin", PreviewOrigin, digest, n), nil)

@@ -41,6 +41,7 @@ func (a *App) commitWorkshopCache(write func()) {
 // Detached readers of the same home share public requests, never another
 // home's cache, a different endpoint or a test's private transport.
 type workshopScope struct {
+	network   netcfg.Generation
 	home, api string
 	client    *http.Client
 }
@@ -91,7 +92,7 @@ func workshopRecheck(ctx context.Context) context.Context {
 // leave independently, including the caller that started the HTTP request.
 func (g *workshopReads[T]) run(ctx context.Context, a *App, ids []string, limit int, background bool,
 	load func(context.Context, []string) map[string]workshopRead[T]) map[string]workshopRead[T] {
-	scope := workshopScope{a.Home, a.SteamAPI, a.HTTP}
+	scope := workshopScope{netcfg.NetworkGeneration(), a.Home, a.SteamAPI, a.HTTP}
 	out := make(map[string]workshopRead[T], len(ids))
 	if err := ctx.Err(); err != nil {
 		for _, id := range ids {

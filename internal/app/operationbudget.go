@@ -57,11 +57,16 @@ func (a *App) BeginDelivery(source, role string) func(string, int64) {
 	return a.BeginFileDelivery(source, role, "update")
 }
 func (a *App) BeginFileDelivery(source, role, action string) func(string, int64) {
+	return a.fileObserver(source, role, action, nil)
+}
+func (a *App) fileObserver(source, role, action string, s *deliverySteps) func(string, int64) {
 	emit := a.operationObserver()
 	start := time.Now()
 	return func(result string, size int64) {
 		if emit != nil {
-			emit(netcfg.Completed(source, role, action, result, time.Since(start), size))
+			p := netcfg.Completed(source, role, action, result, time.Since(start), size)
+			p.Steps = s.bands()
+			emit(p)
 		}
 	}
 }

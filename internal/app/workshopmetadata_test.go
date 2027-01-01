@@ -144,7 +144,7 @@ func TestWorkshopMetadataStaleAndOffline(t *testing.T) {
 func finishMetadata[T any](t *testing.T, g *workshopReads[T], a *App, key string, release chan struct{}) {
 	t.Helper()
 	g.mu.Lock()
-	f := g.active[workshopReadKey{workshopScope{a.Home, a.SteamAPI, a.HTTP}, key}]
+	f := g.active[workshopReadKey{workshopScope{netcfg.NetworkGeneration(), a.Home, a.SteamAPI, a.HTTP}, key}]
 	g.mu.Unlock()
 	close(release)
 	if f == nil {

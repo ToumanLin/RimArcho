@@ -30,6 +30,7 @@ const releaseEndpoint = "https://feedback.zixianz.com/releases/windows-amd64-sta
 // The signed feed and its archive use the same proxy-only route policy.
 // Never lend this pool to mirror-enabled or authenticated requests.
 var signedTransport = netcfg.FeedbackTCP(nil, "")
+var signedPool = netcfg.NewPool(signedTransport)
 
 func (a *App) signedEnabled() bool {
 	return runtime.GOOS == "windows" && runtime.GOARCH == "amd64" && (a.SelfUpdateAPI == "" || a.feedTest != nil) && a.Store != nil && a.Store.Meta("cfg:updates.source") != "github" && a.connectorProxyIssue() == nil
@@ -40,7 +41,7 @@ func (a *App) signedLatest(ctx context.Context) (releasefeed.Release, error) {
 	if e != nil || !a.signedEnabled() {
 		return releasefeed.Release{}, releasefeed.ErrInvalid
 	}
-	read := func(product string) (releasefeed.Release, error) {
+	read := func(ctx context.Context, product string) (releasefeed.Release, error) {
 		if a.feedTest != nil {
 			if product == releasefeed.Product {
 				return a.feedTest.latest(ctx)
@@ -54,16 +55,14 @@ func (a *App) signedLatest(ctx context.Context) (releasefeed.Release, error) {
 		if product == releasefeed.Preview {
 			endpoint = releasefeed.PreviewOrigin + "/network.json"
 		}
-		return releasefeed.ReadFor(ctx, endpoint, key, signedTransport, product)
+		return releasefeed.ReadFor(ctx, endpoint, key, signedPool, product)
 	}
-	r, e := read(releasefeed.Product)
+	r, preview, e := releasefeed.ReadPair(ctx, a.NetworkBetaChosen(), read)
 	if e != nil {
 		return r, e
 	}
-	if a.NetworkBetaChosen() {
-		if preview, err := read(releasefeed.Preview); err == nil && selfupdate.NetworkBase(preview.Version) == r.Version && !selfupdate.Newer(r.Version, "1.3.3") {
-			r = preview
-		}
+	if preview.Product == releasefeed.Preview && a.NetworkBetaChosen() && selfupdate.NetworkBase(preview.Version) == r.Version && !selfupdate.Newer(r.Version, "1.3.3") {
+		r = preview
 	}
 	prev := a.SelfUpdateInfo().Release
 	if prev != nil && !prev.Prerelease && selfupdate.Newer(r.Version, prev.Version) {
@@ -96,7 +95,7 @@ func (a *App) signedArchive(ctx context.Context, dir string, v releasefeed.Relea
 		defer os.RemoveAll(tmp)
 		name := selfupdate.ZipName(v.Version, "windows", "amd64")
 		path := filepath.Join(tmp, name)
-		if err = betaPackage(ctx, steamboot.BetaClient, path, v.Digest, v.Size, signedTransport, steamboot.Fetch); err != nil {
+		if err = betaPackage(ctx, steamboot.BetaClient, path, v.Digest, v.Size, signedPool, steamboot.Fetch); err != nil {
 			return "", err
 		}
 		if !a.NetworkBetaChosen() || time.Now().Unix() >= v.Expires {
@@ -186,7 +185,10 @@ func betaPackage(ctx context.Context, id uint64, path, digest string, size int64
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	if fallback := releasefeed.Download(ctx, tr, path, digest, size); fallback != nil {
+	end := deliveryStep(ctx, "backup")
+	fallback := releasefeed.Download(ctx, tr, path, digest, size)
+	end(fallback)
+	if fallback != nil {
 		return errors.Join(err, fallback)
 	}
 	return nil

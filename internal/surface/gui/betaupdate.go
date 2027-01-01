@@ -67,7 +67,8 @@ func (s *API) scheduleBetaLocked() {
 		defer s.autoWG.Done()
 		defer cancel()
 		defer r.Close()
-		prepared, err := r.PrepareBetaUpdate(ctx, s.a.BeginDelivery)
+		work, begin := s.a.UpdateObserver(ctx)
+		prepared, err := r.PrepareBetaUpdate(work, begin)
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		if b.closed || generation != b.generation {

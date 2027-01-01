@@ -45,6 +45,7 @@ func preferredRoute(host string, routes []route, download bool, now time.Time) s
 	}
 	m := mem.hosts[host]
 	if !now.Before(m.until) {
+		delete(mem.hosts, host)
 		return ""
 	}
 	if download && m.auto != 0 && (routes[0].kind == viaProxy || mem.downloads[m.auto].rank(now) != -1) {
@@ -83,8 +84,36 @@ func recordRoute(generation *Settings, host string, rt route, download, answered
 			return
 		}
 	}
+	if !admitHost(host, now) {
+		return
+	}
 	if mem.hosts == nil {
 		mem.hosts = map[string]memo{}
 	}
 	mem.hosts[host] = memo{key: rt.key(), auto: rt.auto, until: until}
+}
+
+// Route hints are optional. Never evict a fresh preference to admit a new
+// hostname or reject the underlying request when the cache fills up.
+const maxRouteHosts = 256
+
+// Called with mem locked. Scan only under pressure, at most once a minute.
+// Direct reads still remove expired entries immediately.
+func admitHost(host string, now time.Time) bool {
+	if len(mem.hosts) < maxRouteHosts {
+		return true
+	}
+	if _, ok := mem.hosts[host]; ok {
+		return true
+	}
+	if now.Before(mem.pruneAfter) {
+		return false
+	}
+	mem.pruneAfter = now.Add(time.Minute)
+	for h, m := range mem.hosts {
+		if !now.Before(m.until) {
+			delete(mem.hosts, h)
+		}
+	}
+	return len(mem.hosts) < maxRouteHosts
 }

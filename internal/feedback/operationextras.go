@@ -3,6 +3,7 @@ package feedback
 import (
 	"regexp"
 	"slices"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
@@ -23,7 +24,41 @@ func validReadLabels(p netcfg.Performance) bool {
 	return true
 }
 
+func validSteps(p netcfg.Performance) bool {
+	if p.Steps == "" {
+		return true
+	}
+	if p.Operation != "delivery" || len(p.Steps) > 360 || !(p.Role == "bootstrap" && p.Source == "steam" || p.Role == "release" && p.Source == "github") {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, row := range strings.Split(p.Steps, ",") {
+		parts := strings.Split(row, "/")
+		if len(parts) != 3 || seen[parts[0]] || !slices.Contains([]string{"ok", "fail", "mixed"}, parts[1]) || !slices.Contains([]string{"lt250ms", "lt1s", "lt3s", "lt10s", "lt60s", "gte60s"}, parts[2]) {
+			return false
+		}
+		seen[parts[0]] = true
+		switch parts[0] {
+		case "login", "metadata", "manifest", "chunks", "verify", "backup", "cdn", "cncdn", "steamcmd":
+		case "discovery", "version", "checksum", "archive":
+			if p.Role != "release" {
+				return false
+			}
+		case "github", "lanzou", "install":
+			if p.Role != "bootstrap" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
 func operationExtras(p netcfg.Performance) bool {
+	if !validSteps(p) {
+		return false
+	}
 	if !validReadLabels(p) {
 		return false
 	}

@@ -57,19 +57,27 @@ var betaTransport = func() *http.Transport {
 	return tr
 }()
 
+var betaPool = netcfg.NewPool(betaTransport)
+
+func betaArchive(c *http.Client, r *http.Request) (*http.Response, error) {
+	copy := *c
+	copy.Transport = netcfg.AssetTransport{Base: c.Transport, HeaderWait: 12 * time.Second}
+	return copy.Do(r)
+}
+
 // The only alternate API is the injected test server. Never take unattended
 // metadata or checksums from mirrors or environment overrides.
 func (a *App) betaClient() *selfupdate.Client {
 	if a.SelfUpdateAPI != "" {
 		return &selfupdate.Client{API: a.SelfUpdateAPI, HTTP: a.HTTP}
 	}
-	h := &http.Client{Transport: betaTransport, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
+	h := &http.Client{Transport: betaPool, Timeout: 30 * time.Second, CheckRedirect: func(r *http.Request, via []*http.Request) error {
 		if len(via) >= 10 || r.URL.Scheme != "https" {
 			return errors.New("unexpected update redirect")
 		}
 		return nil
 	}}
-	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent}
+	return &selfupdate.Client{HTTP: h, UserAgent: UserAgent, Steady: betaArchive}
 }
 
 // PrepareBetaUpdate only stages a verified archive. Never launch a browser,
@@ -102,21 +110,25 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	}
 	client := a.betaClient()
 	client.NetworkBeta = mode == "preview"
-	candidate, err := client.Latest(ctx, client.NetworkBeta)
+	discover := deliveryStep(ctx, "discovery")
+	candidate, signed, err := a.discoverUpdate(ctx, client)
+	discover(err)
 	if err != nil {
-		if errors.Is(err, selfupdate.ErrNoRelease) && !a.signedEnabled() {
-			return nil, err
-		}
-		return a.prepareSigned(sample, ctx, inst, original, mode, "", err)
+		return nil, err
 	}
-	if v, ok := a.preferredPreview(ctx, mode, candidate); ok {
-		return a.stageSigned(sample, ctx, inst, original, mode, v)
+	if signed != nil {
+		if ctx.Err() != nil || !a.signedEnabled() || mode != a.BetaUpdateMode() {
+			return nil, ErrUpdateBusy
+		}
+		return a.stageSigned(sample, ctx, inst, original, mode, *signed)
 	}
 	if !a.selfCandidate(candidate) || candidate.Via != "" || candidate.Installable() != nil {
 		return nil, nil
 	}
 	sample.start()
+	lookup := deliveryStep(ctx, "version")
 	r, err := client.Version(ctx, candidate.Version)
+	lookup(err)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
@@ -126,7 +138,9 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if (a.SelfUpdateAPI == "" && !officialBetaAssets(r)) || r.Prerelease != selfupdate.NetworkBuild(r.Version) || r.Via != "" || r.Installable() != nil || !a.selfCandidate(r) || a.BetaUpdateMode() != mode {
 		return nil, ErrUpdateBusy
 	}
+	check := deliveryStep(ctx, "checksum")
 	sum, err := client.Checksum(ctx, r)
+	check(err)
 	if err != nil {
 		if !errors.Is(err, selfupdate.ErrNoRelease) && !errors.Is(err, selfupdate.ErrChecksum) {
 			return a.prepareSigned(sample, ctx, inst, original, mode, candidate.Version, err)
@@ -141,7 +155,7 @@ func (a *App) PrepareBetaUpdate(ctx context.Context, begin func(string, string) 
 	if err != nil {
 		return nil, err
 	}
-	path, err := client.DownloadWithChecksum(ctx, r, tmp, sum, nil)
+	path, err := measuredArchive(ctx, client, r, tmp, sum, nil)
 
 	if err != nil {
 		_ = os.Remove(tmp)
@@ -220,11 +234,41 @@ func (a *App) ApplyBetaOnExit(p *PreparedBeta) error {
 	return err
 }
 
-// A Network-only publication may be newer than a reachable GitHub listing.
-func (a *App) preferredPreview(ctx context.Context, mode string, candidate *selfupdate.Release) (releasefeed.Release, bool) {
-	if !a.signedEnabled() || mode != "preview" || candidate == nil {
-		return releasefeed.Release{}, false
+// Keep explicit GitHub-only checks and stable restoration serial. In preview
+// mode a timely newer GitHub release still outranks the signed preview.
+func (a *App) discoverUpdate(ctx context.Context, c *selfupdate.Client) (*selfupdate.Release, *releasefeed.Release, error) {
+	listing := func(work context.Context) (*selfupdate.Release, error) { return c.Latest(work, c.NetworkBeta) }
+	if !c.NetworkBeta || !a.signedEnabled() {
+		r, err := listing(ctx)
+		if err == nil || ctx.Err() != nil || !a.signedEnabled() {
+			return r, nil, err
+		}
+		v, e := a.signedLatest(ctx)
+		if e != nil {
+			return nil, nil, errors.Join(err, e)
+		}
+		return nil, &v, nil
 	}
-	v, e := a.signedLatest(ctx)
-	return v, e == nil && v.Product == releasefeed.Preview && (candidate.Version == v.Version || selfupdate.Newer(candidate.Version, v.Version)) && a.selfCandidate(signedCandidate(v))
+	usable := func(v releasefeed.Release) bool {
+		return v.Product == releasefeed.Preview && a.selfCandidate(signedCandidate(v))
+	}
+	r, err, v, e := releasefeed.Discover(ctx, listing, a.signedLatest, usable)
+	if ctx.Err() != nil {
+		return nil, nil, ctx.Err()
+	}
+	if err != nil {
+		if e != nil {
+			return nil, nil, errors.Join(err, e)
+		}
+		return nil, &v, nil
+	}
+	if e == nil && usable(v) && (r.Version == v.Version || selfupdate.Newer(r.Version, v.Version)) {
+		return nil, &v, nil
+	}
+	// Only shorten the public redirect when we have already verified a
+	// matching alternative. Keep the full allowance on version skew.
+	if e == nil && r.Version == v.Version && a.SelfUpdateAPI == "" && a.selfCandidate(r) && a.signedEnabled() {
+		c.HTTP.Transport = netcfg.ReleaseEntry{Base: c.HTTP.Transport}
+	}
+	return r, nil, nil
 }
