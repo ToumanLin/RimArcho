@@ -13,6 +13,9 @@ import (
 
 const loweredPriority = "nice 10"
 
+// normalPriority is what a check is raised to, whatever it was started with.
+const normalPriority = "nice 0"
+
 // processPriority is the nice value of this process's threads: "nice n" when they agree.
 // On Linux each thread has its own (lowerPriority sets them all).
 func processPriority() string {

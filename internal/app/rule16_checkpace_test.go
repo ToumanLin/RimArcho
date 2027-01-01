@@ -50,8 +50,9 @@ func TestRule16CheckPaceHelper(t *testing.T) {
 // back: there a raised check gets its threads.)
 func TestRule16CheckPace(t *testing.T) {
 	all, few, game := runtime.NumCPU(), app.BackgroundWorkers(runtime.NumCPU(), false), app.BackgroundWorkers(runtime.NumCPU(), true)
-	normal := processPriority()
-	again := normal
+	// as the tests were started: GitHub runs them below normal on Windows and above it on macOS
+	inherited := processPriority()
+	again := normalPriority
 	if runtime.GOOS != "windows" && os.Geteuid() != 0 {
 		again = loweredPriority
 	}
@@ -78,13 +79,13 @@ func TestRule16CheckPace(t *testing.T) {
 			{look(true), state(loweredPriority, few, 0)},
 		}},
 		{"automatic, looked at", "automatic yes no", []step{
-			{nil, state(normal, all, 0)},
+			{nil, state(inherited, all, 0)},
 			{look(false), state(loweredPriority, few, 0)},
 		}},
 		{"by hand", "hand no no", []step{
-			{nil, state(normal, all, 0)},
-			{look(true), state(normal, all, 0)},
-			{look(false), state(normal, all, 0)},
+			{nil, state(inherited, all, 0)},
+			{look(true), state(normalPriority, all, 0)},
+			{look(false), state(normalPriority, all, 0)},
 			{started, state(loweredPriority, few, 0)},
 		}},
 		{"by hand beside a game", "hand yes yes", []step{

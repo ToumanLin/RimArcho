@@ -8,6 +8,9 @@ import (
 
 const loweredPriority = "below normal"
 
+// normalPriority is what a check is raised to, whatever it was started with.
+const normalPriority = "normal"
+
 // processPriority names this process's priority class.
 func processPriority() string {
 	c, err := windows.GetPriorityClass(windows.CurrentProcess())
