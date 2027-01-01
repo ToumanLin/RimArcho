@@ -286,7 +286,7 @@ func (r *Registry) Heal(l List) List {
 			continue
 		}
 		id := r.Resolve(e.Missing).Instance
-		if id == "" || l.Index(id) >= 0 {
+		if id == "" || out.Index(id) >= 0 {
 			continue
 		}
 		if !copied {
