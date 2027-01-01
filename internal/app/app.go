@@ -124,6 +124,15 @@ type App struct {
 	// SavesIndexRunner reads saves into the full-read cache (12 §1.7), the given saves
 	// first; nil means the `archo saves index` child process. Tests run it in-process.
 	SavesIndexRunner func(first []string, progress func(string)) error
+	// Refs builds the log's reference index after this program's checks; nil in a one-shot
+	// command, which builds it only when its log query needs it.
+	Refs *RefBuilds
+	// RefIndexWait bounds how long a log waits for the reference index another process builds
+	// (ErrRefIndexBuilding); 0: as AnalyzeWait. NoRefIndexWait: a reader that shows what there
+	// is, builds nothing and reads again later.
+	RefIndexWait time.Duration
+	// RefIndexRunner replaces the background child of Refs (tests). from is as AnalyzeRunner's.
+	RefIndexRunner func(ctx context.Context, from *App) error
 	// FreeSpace tells the free space of a folder's drive for a pack build (tests); nil
 	// means DiskFree.
 	FreeSpace func(dir string) int64

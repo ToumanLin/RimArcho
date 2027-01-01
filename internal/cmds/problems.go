@@ -22,7 +22,8 @@ var Progress func(string)
 
 func init() {
 	register(&Command{Name: "analyze", Summary: "rebuild the Def and Patch facts (normally run on demand as a child process)", MaxArgs: 0, Run: analyzeCmd,
-		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"}}})
+		Flags: []Flag{gameVersionFlag, {Name: "background", Help: "an automatic check: below normal priority, a few threads"},
+			{Name: "index", Help: "build only the index of Def references the game log is read with, if it is missing (after a check, RimArcho's window does this in the background)"}}})
 	register(&Command{Name: "problems", Summary: "problems: declarations, Defs, Patches, Harmony and the newest log", MaxArgs: 0, Run: readsStored(problemsCmd),
 		Flags: []Flag{{Name: "ref", Value: "<p:ref>", Help: "one problem: meaning, fixes and evidence"}, {Name: "subject", Value: "<ref>", Help: "only problems involving this mod"}, {Name: "code", Value: "<code>", Help: "code or prefix, e.g. dep or patch.no-match"},
 			{Name: "severity", Value: "<error|warning|info>", Help: "only this severity"},
@@ -73,6 +74,14 @@ func analyzeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	app.SetAnalyzeLimits()
 	if a.Bool("background") {
 		c.App.SetAnalyzeBackground()
+	}
+	if a.Bool("index") {
+		n, err := c.App.BuildRefIndex()
+		if err != nil {
+			return nil, err
+		}
+		d, _ := render.New(fmt.Sprintf("reference index: %d Def and patch files", n))
+		return d, nil
 	}
 	r, err := c.App.AnalyzeContext(c.Context, func(s string) {
 		if Progress != nil {
@@ -187,6 +196,15 @@ func analysisText(c *Ctx, s *app.AnalysisState, err error) string {
 	return fmt.Sprintf("a:%d %s", s.Run.ID, c.App.FormatTime(s.Run.Finished))
 }
 
+// pendingLogs says which log is left out because its reference index is still being built.
+func pendingLogs(c *Ctx, root *render.Node, ps *app.ProblemSet) {
+	for _, r := range ps.Logs {
+		if r.Pending && !c.App.LogCacheOnly {
+			root.KV("log", r.Label+" is not counted yet: "+app.ErrRefIndexBuilding.Error())
+		}
+	}
+}
+
 func problemsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if ref := a.Str("ref"); ref != "" {
 		detail := *a
@@ -243,6 +261,7 @@ func problemsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("confirmed-version-warnings", fmt.Sprintf("%d mods confirmed working by community data (%s; archo problems --include-muted --code version.unsupported)", len(ps.Confirmed), app.NoVersionWarningName))
 	}
 	root.KV("analysis", analysisText(c, ps.Analysis, ps.AnalysisErr))
+	pendingLogs(c, root, ps)
 	shown := len(pk.sel)
 	for _, r := range ps.Logs {
 		if !r.Stale() || f.full {

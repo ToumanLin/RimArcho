@@ -296,6 +296,8 @@ func (s *Server) SDK() *sdk.Server { return s.srv }
 
 // Run serves group g's tools over stdio until the client disconnects.
 func Run(ctx context.Context, a *app.App, g Group) error {
+	a.Refs = &app.RefBuilds{} // a check's reference index, built behind the calls (06 §5)
+	defer a.Refs.Close()
 	return New(a, g).srv.Run(ctx, &sdk.StdioTransport{})
 }
 

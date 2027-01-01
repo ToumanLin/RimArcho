@@ -200,6 +200,9 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	if ok, why := LagSupported(e.GameVersion); !ok {
 		return nil, errors.New(why)
 	}
+	if err := a.lagNeedsMonitor(o.Plan); err != nil {
+		return nil, err
+	}
 	mode := "-archoperf"
 	if o.Deep {
 		mode = "-archoperf=deep"
@@ -251,6 +254,34 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		return nil, err
 	}
 	return res, nil
+}
+
+// lagNeedsMonitor refuses an analysis of a list without Archo Monitor before anything starts:
+// without it nothing measures and nothing quits the game, so the run only ended at its time
+// limit, half an hour later.
+func (a *App) lagNeedsMonitor(plan string) error {
+	st, err := a.Loadout()
+	if err != nil {
+		return err
+	}
+	if plan != "" {
+		p, err := a.FindPlan(plan)
+		if err != nil {
+			return err
+		}
+		if st, err = a.PlanState(st, p); err != nil {
+			return err
+		}
+	}
+	if st.Plan == nil {
+		return nil // the test run says so
+	}
+	for _, e := range st.List {
+		if IsMonitor(st.Ix.ByID[e.Instance]) {
+			return nil
+		}
+	}
+	return fmt.Errorf("the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)", LagMonitorMin, PlanRef(st.Plan))
 }
 
 func (a *App) keepLag(res *LagResult) error {

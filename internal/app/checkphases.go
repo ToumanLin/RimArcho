@@ -13,7 +13,7 @@ import (
 // version, how many Mods it read, whether it was automatic, and how long each phase took.
 // Its detail is one line that fits the row's 400 characters:
 //
-//	1.6, 312/1354 Mods: read 320 ms, defs 1.2 s, patches 3.4 s, harmony 800 ms, save 500 ms, refs 300 ms
+//	1.6, 312/1354 Mods: read 320 ms, defs 1.2 s, patches 3.4 s, harmony 800 ms, save 500 ms
 //
 // with ", automatic" after the counts for an automatic check (16 §8.9). The slow-check
 // report (16 §2.14) reads it back with ParseCheckPhases.

@@ -260,6 +260,7 @@ type API struct {
 
 func newAPI(a *app.App) *API {
 	ctx, cancel := context.WithCancel(context.Background())
+	a.Refs = &app.RefBuilds{}
 	s := &API{a: a, open: openURL, busy: map[string]bool{}, branchCtx: ctx, branchCancel: cancel}
 	s.noteAnalysisAuto(a)
 	s.langSetting = cmds.Setting(a, "ui.lang")
@@ -2168,7 +2169,8 @@ func readNeedsChecked(a *app.App, withLog bool) (*view.Needs, *app.LoadoutState,
 	}
 	st := ps.State
 	if withLog {
-		if cur, _ := a.LogPaths(st); cur != "" && a.ProblemLog(st) == cur {
+		pending := slices.ContainsFunc(ps.Logs, func(r *app.LogRun) bool { return r.Pending })
+		if cur, _ := a.LogPaths(st); cur != "" && a.ProblemLog(st) == cur && !pending {
 			a.SelectLog(st, cur)
 		}
 	}
@@ -2486,7 +2488,23 @@ func (s *API) Logs() []string {
 
 // LogPage analyses a log for the Game log tab (the newest when path is empty).
 func (s *API) LogPage(path string) (*view.LogPage, error) {
-	return join(&s.flight, "LogPage|"+path, func() (*view.LogPage, error) { return s.logPageRead(path) })
+	return join(&s.flight, "LogPage|"+path, func() (*view.LogPage, error) {
+		for {
+			p, err := s.logPageRead(path)
+			if !errors.Is(err, app.ErrRefIndexBuilding) {
+				return p, err
+			}
+			// The log needs the index a check left to the background: the page waits for it
+			// here, without the log reader, which Can it run's details use too.
+			for first := true; first || s.a.Refs.Busy(); first = false {
+				select {
+				case <-s.branchCtx.Done():
+					return nil, err
+				case <-time.After(200 * time.Millisecond):
+				}
+			}
+		}
+	})
 }
 
 func (s *API) logPageRead(path string) (*view.LogPage, error) {
@@ -2838,6 +2856,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 	}
 	s.busy["analyze"] = true
 	s.needsAsked = false
+	s.a.Refs.Stop() // the check reads the same files
 	run := s.a.AnalyzeRunner
 	home, env, exe, plan := s.a.Home, s.a.EnvName, s.Exe, s.a.OpenPlanName()
 	mm := s.a.GameVersion
@@ -2859,6 +2878,8 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		from.PlanName = plan
 		from.AnalyzeBackground = background
 	}
+	refs := s.a.AnalyzeFrom(env) // what the log's reference index is built for after it
+	refs.PlanName = plan
 	task := s.tasks.BeginOnce(view.TaskAnalyze, obj, nil) // one row, updated in place (16 §8.9)
 	clock := app.NewCheckClock()                          // the slow-check prompt's wall time and phases (16 §2.14)
 	// the open list's findings will change: its problems button says so while this runs
@@ -2905,9 +2926,13 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 			}
 		}
 		if err == nil {
+			// before the findings are read again: they leave out a log that needs it
+			s.a.Refs.Start(refs, exe, s.refsBuilt)
 			if c, _ := s.cachedNeedsLocked(); c != nil {
 				s.refreshNeedsLocked(c)
 			}
+		} else {
+			s.readPendingLogLocked()
 		}
 		if s.analyzeAfter {
 			// the list changed while this ran: one more check for it as it is now

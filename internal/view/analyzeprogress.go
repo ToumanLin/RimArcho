@@ -42,7 +42,6 @@ var analyzeLines = []struct {
 	{regexp.MustCompile(`^done: (\d+) failed operations, (\d+) findings, (\S+)$`), "done: %d failed operations, %d findings, %s"},
 	// the DLL check (regression 2026-12-11 W2 bug 6: English in a zh status line)
 	{regexp.MustCompile(`^api: (\d+) DLLs bound against the game \((\d+) from the cache\), (\d+) mods use what is not there$`), "api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there"},
-	{regexp.MustCompile(`^(Indexing Def references)$`), "%s"},
 	// the security scan after the analysis (1.1.11 VM round V3, Bug 2: English in a zh window)
 	{regexp.MustCompile(`^(Security: reading what the enabled mods can do)$`), "%s"},
 	{regexp.MustCompile(`^Security: (\d+) enabled mods not read yet · the next check or scan reads them$`), "Security: %d enabled mods not read yet · the next check or scan reads them"},

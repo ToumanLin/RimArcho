@@ -281,7 +281,7 @@ func TestOpLogCheckRow(t *testing.T) {
 		t.Fatalf("check row %+v", c)
 	}
 	p, ok := app.ParseCheckPhases(c.Detail)
-	if !ok || p.Total == 0 || p.Active == 0 || p.Active > p.Total || len(p.Phases) < 5 || p.Phases[0].Name != "read" || p.Phases[len(p.Phases)-1].Name != "refs" {
+	if !ok || p.Total == 0 || p.Active == 0 || p.Active > p.Total || len(p.Phases) < 5 || p.Phases[0].Name != "read" || p.Phases[len(p.Phases)-1].Name != "save" {
 		t.Fatalf("detail %q: %+v", c.Detail, p)
 	}
 	// the row's duration is on the log's clock, which the test environment holds still

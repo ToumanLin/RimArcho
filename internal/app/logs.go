@@ -647,6 +647,9 @@ type attrCtx struct {
 	builtMemo map[string]bool // instance → other Mods build on it (logrefs.go)
 	// dynMemo: instance → its patch classes with a target chosen at run time (loglistmod.go).
 	dynMemo map[string]map[string]bool
+	// refErr: the reference index a cluster needs is not there yet (ErrRefIndexBuilding);
+	// the report is then given up, never made or kept without its referrers.
+	refErr error
 }
 
 // notAnalysed qualifies a "nothing defines it" detail: when some enabled mods were never
@@ -757,6 +760,9 @@ func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails [
 		failAt[f.Mod+"|"+strings.SplitN(f.Desc, "\n", 2)[0]] = f
 	}
 	cx.clusters(rep, lf, comp, fails, failAt, memo)
+	if cx.refErr != nil {
+		return cx.refErr
+	}
 	cx.consequences(rep)
 	rep.LoadedSaves = logLoadedSaves(lf)
 	for _, lc := range rep.Clusters {
@@ -842,6 +848,9 @@ func (cx *attrCtx) clusters(rep *LogReport, lf *logs.File, comp *logs.Companion,
 	if len(qs) > 0 {
 		cx.referrers(qs)
 		cx.textureProviders(qs)
+	}
+	if cx.refErr != nil {
+		return // before memo keeps any of them
 	}
 	if memo != nil {
 		for i, lc := range fresh {
@@ -2145,7 +2154,8 @@ func (a *App) LogRunOf(st *LoadoutState, path string) *LogRun {
 
 // logFindings returns the problem log's clusters as findings (informational ones left out),
 // the methods its error clusters pass through, and the log run. With LogCacheOnly the log
-// is not parsed: a log without a stored report comes back Pending.
+// is not parsed: a log without a stored report comes back Pending, and so does one whose
+// reference index is still being built.
 func (a *App) logFindings(st *LoadoutState) ([]*finding.Finding, map[string]hotMethod, *LogRun) {
 	path := a.ProblemLog(st)
 	if path == "" {
@@ -2160,7 +2170,7 @@ func (a *App) logFindings(st *LoadoutState) ([]*finding.Finding, map[string]hotM
 	}
 	if err != nil {
 		fi, serr := os.Stat(path)
-		if serr != nil || !errors.Is(err, ErrLogNotCached) {
+		if serr != nil || !errors.Is(err, ErrLogNotCached) && !errors.Is(err, ErrRefIndexBuilding) {
 			return nil, nil, nil
 		}
 		r := a.logRun(st, path, LogVersionOf(path), fi.ModTime())
