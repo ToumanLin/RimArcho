@@ -6,6 +6,7 @@ import { factText, S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./st
 import { icon, sourceIcon } from "./icons.js";
 import { fieldList, fieldActions, runFieldAction } from "./fields.js";
 import { voteControl } from "./votes.js";
+import { imageText } from "./imagetext.js";
 
 import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
@@ -512,6 +513,7 @@ function description(d) {
     head(d.pageTitle || T("Description / Mod page"), note);
     blocks(desc, d.page);
   }
+  imageText(desc);
   return desc;
 }
 
@@ -826,6 +828,7 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
     head(d.pageTitle || T("Description / Mod page"));
     blocks(desc, d.page);
   }
+  imageText(desc);
   box.append(desc);
   if (d.history && !opts.noHistory) {
     // the three newest here; the whole history of its Lineage on Updates (16 §2.9)
@@ -872,6 +875,7 @@ export function blocks(root, bs) {
         e = el("img");
         e.loading = "lazy";
         e.alt = "";
+        e.dataset.url = b.URL;
         e.onerror = () => { e.replaceWith(el("p", "dim", Tf("[image, %s]", host(b.URL)))); };
         e.src = "/img?u=" + encodeURIComponent(b.URL);
         break;

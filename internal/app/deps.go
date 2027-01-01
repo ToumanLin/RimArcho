@@ -1,10 +1,12 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -26,6 +28,7 @@ func (a *App) Deps() *deps.Finder {
 	f.Setting = func(key string) string { return a.Store.Meta("cfg:" + key) }
 	f.MovedSteamCMD = a.Store.Meta(steamCMDMovedKey)
 	f.ToddsInstallable = a.ToddsDownloadable
+	f.ImageTextFiles = a.imageTextFiles()
 	f.LookPath = func(name string) (string, error) {
 		if name == "todds" && a.ToddsNoPath || name == "steamcmd" && a.SteamCMDNoPath {
 			return "", exec.ErrNotFound
@@ -54,6 +57,8 @@ func (a *App) InstallDep(name string, progress func(done, total int64)) (path st
 	switch name {
 	case deps.Todds:
 		return a.InstallToddsProgress(progress)
+	case deps.ImageText:
+		return a.InstallImageText(progress)
 	case deps.SteamCMD:
 		if info := a.Deps().Status(name); info.Own {
 			unlock := accounts.Lock(info.Path)
@@ -179,6 +184,12 @@ func (a *App) OfferDep(name string) (*SteamCMDOffer, error) {
 		}
 		offer := a.OfferTodds()
 		return &SteamCMDOffer{URL: offer.URL, Dir: dir, Bytes: offer.Bytes}, nil
+	case deps.ImageText:
+		offer := a.OfferImageText()
+		if offer.Bytes == 0 {
+			return nil, errors.New(deps.ImageTextMissing)
+		}
+		return &SteamCMDOffer{URL: strings.Join(offer.Hosts, ", "), Dir: dir, Bytes: offer.Bytes}, nil
 	default:
 		return nil, fmt.Errorf("unknown installable dependency %q", name)
 	}

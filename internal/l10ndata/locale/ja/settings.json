@@ -729,5 +729,7 @@
   "Downloads": "ダウンロード",
   "Documents": "ドキュメント",
   "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "ダウンロードの安定性を高めるため、Mod サイトや RimArcho への接続を時々テストします。",
-  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "RSC を有効にし、安定したダウンロードのために Mod サイトや RimArcho への接続を時々テストします。"
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "RSC を有効にし、安定したダウンロードのために Mod サイトや RimArcho への接続を時々テストします。",
+  "Image text reader": "画像の文字の読み取り",
+  "Text read in images": "画像から読み取った文字"
 }

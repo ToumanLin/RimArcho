@@ -52,6 +52,8 @@ RimArcho 只向我发送两类东西：你亲自发送的（反馈报告、可�
 | Mod 的更新说明 | `steamcommunity.com`；Git Mod 是 `api.github.com` 或 `gitlab.com` | 它的工坊 ID 或仓库名 | `workshop.fetch off` |
 | 选中没有你的语言的 Mod 时，查找翻译包 | `api.steampowered.com`；翻译对照表里没有时，还有 `steamcommunity.com`（创意工坊搜索） | 翻译包的工坊 ID；搜索时是这个 Mod 的名字和表示你的语言的词 | `workshop.fetch off` |
 | 介绍、网页和 README 里的图片 | 作者使用的图床 | 普通的图片请求 | 工坊介绍里的图片：`workshop.images off`（或 `workshop.fetch off`） |
+| 下载图片文字识别组件，仅一次，在你同意之后 | `huggingface.co` 或 `modelscope.cn`；`files.pythonhosted.org`、`mirrors.aliyun.com` 或 `pypi.tuna.tsinghua.edu.cn` | 不含你的信息；图片在你的电脑上识别，不会发给任何人 | 由你发起 |
+| 图片文字的“网页翻译” | 必应翻译，在你的浏览器里打开 | 你选中的文字，或这张图里的全部文字 | 每次都由你点击 |
 | 合集：导入合集，以及打开“全部列表”时重新读取列表关注的合集 | `api.steampowered.com` | 合集 ID | 没有开关（取消关注该合集） |
 | 添加订阅时，预览你粘贴的网页或 Git 仓库 | 那个网站；README 来自 `raw.githubusercontent.com`、`gitlab.com`、`gitgud.io` 或 `codeberg.org` | 地址；对 LoversLab 还有你的会话 | 由你粘贴 |
 | 从 Git 网站或下载页下载 Mod | 那个网站，以及它让 RimArcho 去取文件的网站 | 地址；对 LoversLab 还有你的会话（从不发给别的网站） | 每次都由你发起 |

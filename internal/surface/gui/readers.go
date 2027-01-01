@@ -304,6 +304,8 @@ func (s *API) Close() {
 	s.closeCommand()
 	s.closeProblemProviders()
 	s.closeFileSearch()
+	s.images.stop()
+	s.images.wg.Wait()
 	if s.branchCancel != nil {
 		s.branchCancel()
 	}

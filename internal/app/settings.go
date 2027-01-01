@@ -66,7 +66,7 @@ func (a *App) DBVacuum() (before, after int64, err error) {
 
 // Cache is one kind of cached data.
 type Cache struct {
-	Kind  string // previews, workshop, images, textures, logs
+	Kind  string // previews, workshop, images, image-text, textures, logs
 	Desc  string
 	Bytes int64
 	Files int
@@ -78,6 +78,7 @@ var cacheKinds = []struct{ kind, dir, desc string }{
 	{"previews", "previews", "Mod thumbnails"},
 	{"workshop", "workshop", "Workshop descriptions"},
 	{"images", "workshop-img", "Images in descriptions"},
+	{"image-text", "image-text", "Text read in images"},
 	{"textures", "textures", "PNG header cache"},
 	{"logs", "", "Player.log analyses"},
 }

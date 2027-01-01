@@ -11,7 +11,7 @@ import (
 func DependencyGroup(a *app.App) SettingGroup {
 	g := SettingGroup{Key: GroupTools, Title: T("External tools"), Attention: AttentionNone, Note: withInterrupted(a, "tools", lastChecked(a, a.AutomaticStatus("tools").Checked))}
 	var parts []string
-	labels := map[string]string{deps.Todds: "todds", deps.SteamCMD: "SteamCMD"}
+	labels := map[string]string{deps.Todds: "todds", deps.SteamCMD: "SteamCMD", deps.ImageText: T("Image text reader")}
 	for _, i := range a.Deps().All() {
 		item := SettingItem{Key: "tool." + i.Name, Label: labels[i.Name], Value: T("Not installed"), Note: i.Path, NotePaths: []string{i.Path}}
 		if i.Version != "" {
@@ -26,7 +26,9 @@ func DependencyGroup(a *app.App) SettingGroup {
 		update := a.ToolUpdate(i.Name)
 		// the list row (16 §2.14 "Layout"): "todds 7.0.2  SteamCMD not installed"; a tool found
 		// but unusable is amber, an update the accent
-		parts = append(parts, labels[i.Name]+" "+item.Value)
+		if i.Name != deps.ImageText { // the row has room for three; it has its own line inside
+			parts = append(parts, labels[i.Name]+" "+item.Value)
+		}
 		if i.Err != "" && i.Path != "" {
 			g.Attention = AttentionAmber
 		} else if update.Pending && i.Own && g.Attention == AttentionNone {

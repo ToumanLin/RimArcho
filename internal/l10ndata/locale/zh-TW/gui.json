@@ -886,5 +886,19 @@
   "No Version Warning": "No Version Warning",
   "Quit RimArcho": "結束 RimArcho",
   "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "RimArcho 的視窗反覆當機，因此沒有再重新載入。\n\n螢幕閱讀器等讀取視窗內容的程式可能引起這個問題。可以再試一次，或者在終端機裡使用 archo。你的 Mod 和清單不受影響。",
-  "The window crashed and was loaded again": "視窗當機後已重新載入"
+  "The window crashed and was loaded again": "視窗當機後已重新載入",
+  "Read text in images": "辨識圖片文字",
+  "Reading %d/%d": "正在辨識 %d/%d",
+  "Images not read: %d": "沒讀成的圖片：%d",
+  "Some text not recognised": "部分文字認不出",
+  "Korean and Russian text in images can't be read yet": "圖片裡的韓文和俄文暫時還認不出",
+  "No text in the images": "圖片裡沒有文字",
+  "Copy all text in this image": "複製這張圖裡的全部文字",
+  "Web translation": "網頁翻譯",
+  "Opens Bing Translator in your browser with this text": "用瀏覽器開啟 Bing 翻譯，並填好這段文字",
+  "Download once: %s": "只需下載一次：%s",
+  "Images are read on this computer and never uploaded.": "圖片只在這台電腦上辨識，不會上傳。",
+  "No text to translate": "沒有可翻譯的文字",
+  "Opened part %d of %d. Click again for the next": "已開啟第 %d 段，共 %d 段。再點一次開啟下一段",
+  "Opened part %d of %d, the last": "已開啟第 %d 段，共 %d 段，這是最後一段"
 }

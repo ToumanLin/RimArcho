@@ -867,5 +867,9 @@
   "waiting for background replacement timed out; try launching again: %w": "백그라운드 교체를 기다리다 시간이 초과됐어요. 다시 실행하세요: %w",
   "wrong number of arguments": "인수 개수가 맞지 않아요",
   "wrong number of arguments (%s)": "인수 개수가 맞지 않아요(%s)",
-  "ws:%s is not a Workshop collection (or it is private)": "ws:%s은(는) 창작마당 모음집이 아니에요(또는 비공개예요)"
+  "ws:%s is not a Workshop collection (or it is private)": "ws:%s은(는) 창작마당 모음집이 아니에요(또는 비공개예요)",
+  "no download source worked: %w": "모든 다운로드 주소에서 받지 못했습니다: %w",
+  "the image text reader is not installed": "이미지 글자 읽기 도구가 설치되지 않았습니다",
+  "the image text reader is not available for this system": "이 시스템에서는 이미지 글자 읽기를 쓸 수 없습니다",
+  "the image text reader does not start on this system: %w": "이미지 글자 읽기 도구가 이 컴퓨터에서 시작되지 않습니다: %w"
 }

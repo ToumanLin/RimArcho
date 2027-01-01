@@ -40,6 +40,7 @@ const (
 	TaskCopyGame         = "copy-game" // a game folder copied as a new game (03 §3.5)
 	TaskSteamCMD         = "install-steamcmd"
 	TaskTodds            = "install-todds"
+	TaskImageText        = "install-image-text"
 	TaskRSC              = "install-rsc" // RSC's own program, on first use (17 §5)
 	TaskDepRemove        = "remove-dependency"
 	TaskData             = "data-update"
@@ -72,7 +73,7 @@ const (
 // IsSettingTask identifies maintenance tasks shared by settings and the guide.
 func IsSettingTask(kind string) bool {
 	switch kind {
-	case TaskSourceDecompile, TaskSourceClean, TaskSourceCheck, TaskWorkshopUpdate, TaskSubscribe, TaskSubscriptionFrom, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskAgentInstall, TaskDriveMove:
+	case TaskSourceDecompile, TaskSourceClean, TaskSourceCheck, TaskWorkshopUpdate, TaskSubscribe, TaskSubscriptionFrom, TaskSteamCMD, TaskTodds, TaskImageText, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskAgentInstall, TaskDriveMove:
 		return true
 	}
 	return false
@@ -237,6 +238,8 @@ func TaskTitle(kind string) string {
 		return T("Download SteamCMD")
 	case TaskTodds:
 		return T("Download todds…")
+	case TaskImageText:
+		return T("Download the image text reader")
 	case TaskRSC:
 		return T("Download RSC")
 	case TaskSelfUpdate:
@@ -722,7 +725,7 @@ func taskTarget(t *app.Task) string {
 		return PageChanges
 	case TaskAccount:
 		return PageSettings
-	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskRSC, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskDriveMove:
+	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskImageText, TaskRSC, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck, TaskDriveMove:
 		return PageSettings
 	case TaskScan:
 		return PageChanges

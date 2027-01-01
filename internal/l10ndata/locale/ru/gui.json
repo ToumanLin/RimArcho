@@ -886,5 +886,19 @@
   "No Version Warning": "No Version Warning",
   "Quit RimArcho": "Выйти из RimArcho",
   "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "Окно RimArcho постоянно аварийно завершается, поэтому больше не перезагружается.\n\nПричиной может быть программа чтения с экрана или другая программа, читающая окно. Попробуйте ещё раз или используйте archo в терминале. Ваши моды и списки не затронуты.",
-  "The window crashed and was loaded again": "Окно аварийно завершилось и было загружено снова"
+  "The window crashed and was loaded again": "Окно аварийно завершилось и было загружено снова",
+  "Read text in images": "Текст на картинках",
+  "Reading %d/%d": "Чтение %d/%d",
+  "Images not read: %d": "Не прочитано: %d",
+  "Some text not recognised": "Часть текста не распознана",
+  "Korean and Russian text in images can't be read yet": "Корейский и русский текст на картинках пока не распознаётся",
+  "No text in the images": "На картинках нет текста",
+  "Copy all text in this image": "Скопировать весь текст с картинки",
+  "Web translation": "Перевод на сайте",
+  "Opens Bing Translator in your browser with this text": "Открывает Переводчик Bing в браузере с этим текстом",
+  "Download once: %s": "Загрузка один раз: %s",
+  "Images are read on this computer and never uploaded.": "Картинки читаются на этом компьютере и никуда не отправляются.",
+  "No text to translate": "Нет текста для перевода",
+  "Opened part %d of %d. Click again for the next": "Открыта часть %d из %d. Нажмите ещё раз, чтобы открыть следующую",
+  "Opened part %d of %d, the last": "Открыта часть %d из %d, последняя"
 }

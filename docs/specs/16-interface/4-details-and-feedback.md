@@ -29,7 +29,11 @@
 
 ### 4.3 Description source and rendering
 
-- OCR is not part of the interface (15 §5).
+- Text in description images is read on this computer, only when the player asks, by a downloaded reader (`internal/imgtext`; behaviour: `TestRule164ImageText*`, `TestRule164Translate*`, `imagetext.mjs`). No AI, no account, no translation of RimArcho's own: "web translation" opens Bing Translator with the text, and that click is what sends it.
+- Looks: one quiet text button at the right of the description's heading is the only thing added to the page; its words change, nothing moves. The text lies transparent on the picture, faintly tinted under the pointer; copy and web translation float at the picture's top right corner while the pointer or the focus is on it (beside a picture under 240 px wide).
+- Outside facts (measured 2026-12-31): Bing Translator's page translates only the first 1,000 characters, refuses an address over about 4,096 characters, keeps line breaks in the source box but joins paragraphs in the translation, and without `to` uses the language chosen last.
+- The model reads Latin, Chinese and Japanese. Korean and Cyrillic come out as low-confidence nonsense (0.64 to 0.86 against 0.90 and more), so such pictures say "some text not recognised" instead.
+- Open: description search does not exist yet, so the text is not searchable across Mods.
 - Look: covered `[spoiler]` text is a solid block in the text colour (light scheme) or the faint grey (dark), as on Steam; open, it is plain text. The TUI draws dim ░ (#72).
 - External fact: `GetPublishedFileDetails` returns only the default text; the localized API needs a Web API key, so translations come from the Workshop page, which shows the default text when there is no translation.
 

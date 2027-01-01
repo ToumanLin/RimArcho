@@ -867,5 +867,9 @@
   "waiting for background replacement timed out; try launching again: %w": "等待后台替换超时；请再启动一次：%w",
   "wrong number of arguments": "参数数量不对",
   "wrong number of arguments (%s)": "参数数量不对（%s）",
-  "ws:%s is not a Workshop collection (or it is private)": "ws:%s 不是工坊合集（或者它是私密的）"
+  "ws:%s is not a Workshop collection (or it is private)": "ws:%s 不是工坊合集（或者它是私密的）",
+  "no download source worked: %w": "下载源都没有成功：%w",
+  "the image text reader is not installed": "还没有安装图片文字识别",
+  "the image text reader is not available for this system": "这个系统还不能用图片文字识别",
+  "the image text reader does not start on this system: %w": "图片文字识别在这台电脑上启动不了：%w"
 }

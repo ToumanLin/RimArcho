@@ -129,7 +129,7 @@ func SettingTask(argv []string) string {
 			return TaskDepRemove
 		}
 		if argv[1] == "install" {
-			return map[string]string{deps.Todds: TaskTodds, deps.SteamCMD: TaskSteamCMD}[argv[2]]
+			return map[string]string{deps.Todds: TaskTodds, deps.SteamCMD: TaskSteamCMD, deps.ImageText: TaskImageText}[argv[2]]
 		}
 	}
 	if len(argv) > 0 && argv[0] == "gc" {
@@ -158,7 +158,7 @@ func TaskPending(kind string) string {
 		return T("Subscribe")
 	case TaskSubscriptionFrom:
 		return T("Updating…")
-	case TaskSteamCMD, TaskTodds:
+	case TaskSteamCMD, TaskTodds, TaskImageText:
 		return T("Downloading…")
 	case TaskDepRemove:
 		return T("Removing…")

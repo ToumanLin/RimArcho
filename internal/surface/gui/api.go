@@ -79,6 +79,7 @@ type API struct {
 	libGate         sync.Mutex // coalesces full inventory builds, never acquired by edits
 	problemLookup   problemLookup
 	search          fileSearch // Search files (filesearch.go)
+	images          imageReads // the text in description images (imagetext.go)
 	subRead         subscriptionReader
 	copyRead        inventoryReader
 	libRead         logReader

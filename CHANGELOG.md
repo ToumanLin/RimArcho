@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Read the text in description images.** Many Workshop pages put their whole description in pictures. "Read text in images", beside the description's heading, reads them on your computer. You can then select the text on the picture, copy it, or open it in Bing Translator with "web translation". The first use asks before it downloads the reader (37 MB on Windows, 42 MB on Linux, 39 MB on a Mac with Apple silicon and macOS 14 or later). Images are never uploaded, and no AI or account is needed. It reads English, Chinese, Japanese and other Latin-script languages, not yet Korean or Russian. Also `archo describe <Mod> --images`, and `images` in the MCP tool `get_description`.
 - Fixed: when the list held one of two Mods with the same package ID, enabling the other did nothing: the row jumped to Enabled and back. It now takes the first one's place, since the game loads only one of the two, and one undo takes it back. Where the game would not load the Mod you pick, its row now says which one to unsubscribe from.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
 - Faster: Game log opens a log with many broken definition files in seconds. Four such logs took 14 to 58 seconds and now take 0.4 to 2.5.

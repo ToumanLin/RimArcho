@@ -34,6 +34,7 @@ var pressExempt = map[string]string{
 	".fact":                     "text that copies on click: the copied tip answers",
 	"dd":                        "text that copies on click: the copied tip answers",
 	".lrow":                     "a log line: hover marks it for reading, a click selects text",
+	".itx":                      "a description image: hover marks its text and shows its buttons",
 	".ev":                       "an evidence line: hover marks it for reading",
 	".h":                        "a heading's hover help",
 	".c":                        "a chart cell's hover value",

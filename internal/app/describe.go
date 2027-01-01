@@ -338,6 +338,25 @@ func validImageURL(u *url.URL) bool {
 	return u != nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil
 }
 
+// descImageName is a picture's file in the image cache, by its address.
+func descImageName(u *url.URL) string {
+	sum := sha1.Sum([]byte(u.String()))
+	return hex.EncodeToString(sum[:10]) + ".png"
+}
+
+func (a *App) descImageFile(name string) string {
+	return filepath.Join(a.cacheDir("workshop-img"), name)
+}
+
+// descImagePath is where a picture's cached copy is, or would be.
+func (a *App) descImagePath(rawURL string) (string, bool) {
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || !validImageURL(u) {
+		return "", false
+	}
+	return a.descImageFile(descImageName(u)), true
+}
+
 // Preview and embedded copies share one download and decode, keyed only by
 // the hashed cache path within the same home and HTTP client.
 type descImageSize struct{ w, h int }
@@ -353,8 +372,7 @@ func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string,
 	if err != nil || !validImageURL(u) {
 		return "", 0, 0, errors.New("not an http(s) image")
 	}
-	sum := sha1.Sum([]byte(u.String()))
-	path = filepath.Join(a.cacheDir("workshop-img"), hex.EncodeToString(sum[:10])+".png")
+	path = a.descImageFile(descImageName(u))
 	if w, h, ok := cachedPNG(path); ok {
 		if a.WorkshopImages() {
 			netcfg.Work(u.String(), "image", "local", a.operationObserver())(nil)

@@ -886,5 +886,19 @@
   "No Version Warning": "No Version Warning",
   "Quit RimArcho": "RimArcho を終了",
   "RimArcho's window keeps crashing, so it was not loaded again.\n\nA screen reader or another program that reads the window can cause this. Try again, or use archo in a terminal. Your Mods and lists are not affected.": "RimArcho のウィンドウが何度もクラッシュするため、再読み込みを止めました。\n\nスクリーンリーダーなど、ウィンドウを読み取るプログラムが原因のことがあります。もう一度試すか、ターミナルで archo を使ってください。Mod とリストに影響はありません。",
-  "The window crashed and was loaded again": "ウィンドウがクラッシュしたため再読み込みしました"
+  "The window crashed and was loaded again": "ウィンドウがクラッシュしたため再読み込みしました",
+  "Read text in images": "画像の文字を読み取る",
+  "Reading %d/%d": "読み取り中 %d/%d",
+  "Images not read: %d": "読み取れなかった画像：%d",
+  "Some text not recognised": "一部の文字を認識できません",
+  "Korean and Russian text in images can't be read yet": "画像内の韓国語とロシア語はまだ読み取れません",
+  "No text in the images": "画像に文字はありません",
+  "Copy all text in this image": "この画像の文字をすべてコピー",
+  "Web translation": "ウェブ翻訳",
+  "Opens Bing Translator in your browser with this text": "この文字を入れた Bing 翻訳をブラウザーで開きます",
+  "Download once: %s": "ダウンロードは一度だけ：%s",
+  "Images are read on this computer and never uploaded.": "画像はこのパソコンで読み取り、アップロードしません。",
+  "No text to translate": "翻訳する文字がありません",
+  "Opened part %d of %d. Click again for the next": "%d/%d 番目を開きました。もう一度クリックすると次を開きます",
+  "Opened part %d of %d, the last": "%d/%d 番目（最後）を開きました"
 }

@@ -60,6 +60,7 @@ import { wireZoom } from "./uizoom.js";
 import { goPlace } from "./places.js";
 import * as tex from "./textures.js";
 import * as tasksPage from "./tasks.js";
+import * as imageText from "./imagetext.js";
 import { slowCheck } from "./slowcheck.js";
 import * as selfUpdate from "./selfupdate.js";
 import { refreshBackgrounds } from "./bg.js";
@@ -2200,7 +2201,8 @@ async function start() {
   on("uninstall", (ev) => uninst.event(ev));
   on("uninstall-close-blocked", () => uninst.closeBlocked());
   on("textures", (ev) => tex.event(ev));
-  on("tasks", (ev) => tasksPage.event(ev));
+  on("tasks", (ev) => { tasksPage.event(ev); imageText.taskEnded(ev?.ended); });
+  on("image-text", (ev) => imageText.event(ev));
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
     if (e.detail?.ok && e.detail.kind === "workshop-recover" && S.screen === "needs") scr.needs(true);
