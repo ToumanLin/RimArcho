@@ -42,7 +42,7 @@ func TestRule168PageCSP(t *testing.T) {
 
 // 16 §8.2, §8.6: the touch pictures come in one request (/archo/archo-s/pat/all, sent
 // no-store, every .webp in name order); the favicons /icon.svg (256) and /icon-small.svg (16)
-// are icon.SVG's vector composition.
+// are icon.SVG's documents.
 func TestRule168TouchBundleAndFavicons(t *testing.T) {
 	r := rule168Get(t, "/archo/archo-s/pat/all")
 	if r.Code != 200 || r.Header().Get("Cache-Control") != "no-store" || r.Body.String() != "AABBB" {

@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- New app icon: the chibi Archo, thinking, with a large question mark. It replaces the portrait in the taskbar, the window, shortcuts, the Mac app and the Linux AppImage. With Archo off, the window keeps the Pearl bow.
 - Fixed: when the list held one of two Mods with the same package ID, enabling the other did nothing: the row jumped to Enabled and back. It now takes the first one's place, since the game loads only one of the two, and one undo takes it back. Where the game would not load the Mod you pick, its row now says which one to unsubscribe from.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
 - Faster: Game log opens a log with many broken definition files in seconds. Four such logs took 14 to 58 seconds and now take 0.4 to 2.5.

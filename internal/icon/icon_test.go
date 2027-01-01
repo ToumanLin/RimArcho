@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 	"testing"
 )
 
@@ -26,12 +25,6 @@ func TestRender(t *testing.T) {
 		if _, _, _, a := img.At(s/2, s/2).RGBA(); a != 0xffff {
 			t.Fatalf("size %d: centre not opaque", s)
 		}
-	}
-	if !strings.Contains(SVG(256), "<path") || !strings.Contains(SVG(16), `viewBox="120 170 790 790"`) {
-		t.Fatal("svg does not carry the portrait")
-	}
-	if len(portrait().ops) < 300 {
-		t.Fatalf("portrait parsed into %d shapes", len(portrait().ops))
 	}
 	if dir := os.Getenv("ICON_PREVIEW"); dir != "" {
 		for _, s := range Sizes {
