@@ -84,13 +84,7 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 	if !p.Complete {
 		v.Stopped = perfStopped(p.Reason)
 	}
-	switch n := len(r.SteamRefused); {
-	case n == 1:
-		v.Steam = Tf("%s asked for Steam, which the analysis runs without: its time may differ in your game", r.SteamRefused[0])
-	case n > 1:
-		v.Steam = Tf("%d Mods asked for Steam, which the analysis runs without: their time may differ in your game", n)
-		v.SteamTip = strings.Join(r.SteamRefused, "\n")
-	}
+	v.Steam, v.SteamTip = lagSteamText(r.SteamRefused)
 	v.When = ShortDate(r.At) + " " + r.At.In(a.Loc).Format("15:04")
 	v.Command = "archo lag --last"
 	for _, s := range p.Stages {
@@ -115,6 +109,18 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 		v.Other = c.UnattributedMs / c.TotalMs
 	}
 	return v
+}
+
+// lagSteamText names the Mods that asked for Steam, which an analysis runs without, and its
+// hover when there are several.
+func lagSteamText(mods []string) (text, tip string) {
+	switch n := len(mods); {
+	case n == 1:
+		return Tf("%s asked for Steam, which the analysis runs without: its time may differ in your game", mods[0]), ""
+	case n > 1:
+		return Tf("%d Mods asked for Steam, which the analysis runs without: their time may differ in your game", n), strings.Join(mods, "\n")
+	}
+	return "", ""
 }
 
 // lagSaveFrom is LagView.SaveFrom: "Newest save · Saved Dec 25 19:20".

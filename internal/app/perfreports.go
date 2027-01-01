@@ -541,12 +541,16 @@ func (a *App) Lag(r *PerfReport, i int) *LagResult {
 }
 
 // LastLag is the newest single analysis of the Game Config with this id made here (nil: none).
-func (a *App) LastLag(envID string) *LagResult { l, _ := a.lastLags(envID); return l }
+func (a *App) LastLag(envID string) *LagResult { return a.lagAt(envID, "", 0) }
 
 // PrevLag is the analysis before the newest (nil: none).
-func (a *App) PrevLag(envID string) *LagResult { _, p := a.lastLags(envID); return p }
+func (a *App) PrevLag(envID string) *LagResult { return a.lagAt(envID, "", 1) }
 
-func (a *App) lastLags(envID string) (last, prev *LagResult) {
+// LagBefore is the single analysis of the same Game Config before the report with this id.
+func (a *App) LagBefore(envID, id string) *LagResult { return a.lagAt(envID, id, 1) }
+
+// lagAt is the n-th analysis, newest first, counted from the report with this id ("": the newest).
+func (a *App) lagAt(envID, id string, n int) *LagResult {
 	var own []PerfSummary
 	for _, s := range a.PerfReports() {
 		if s.Kind == PerfSingle && !s.Opened && s.EnvID == envID && s.Done > 0 {
@@ -554,16 +558,19 @@ func (a *App) lastLags(envID string) (last, prev *LagResult) {
 		}
 	}
 	slices.SortStableFunc(own, func(x, y PerfSummary) int { return y.At.Compare(x.At) })
-	for _, s := range own {
-		r, err := a.readPerf(s.ID)
-		if err != nil {
-			continue
+	if id != "" {
+		i := slices.IndexFunc(own, func(s PerfSummary) bool { return s.ID == id })
+		if i < 0 {
+			return nil
 		}
-		if last == nil {
-			last = a.Lag(r, 0)
-			continue
-		}
-		return last, a.Lag(r, 0)
+		n += i
 	}
-	return last, nil
+	if n >= len(own) {
+		return nil
+	}
+	r, err := a.readPerf(own[n].ID)
+	if err != nil {
+		return nil
+	}
+	return a.Lag(r, 0)
 }

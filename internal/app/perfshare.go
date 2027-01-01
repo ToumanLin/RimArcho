@@ -249,6 +249,13 @@ func (a *App) SharedPerf(r *PerfReport) *PerfReport {
 	return c
 }
 
+// PerfClean is the cleaning SharedPerf gives a report's texts, for a Mod name taken from this
+// computer's list.
+func (a *App) PerfClean() func(string) string {
+	clean := a.perfRedactor()
+	return func(s string) string { return cleanPerfText(clean(s)) }
+}
+
 // PerfData is r as the data file another RimArcho opens.
 func (a *App) PerfData(r *PerfReport) ([]byte, error) {
 	b, err := json.MarshalIndent(a.SharedPerf(r), "", " ")

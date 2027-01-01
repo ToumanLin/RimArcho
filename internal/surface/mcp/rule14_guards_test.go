@@ -180,6 +180,11 @@ func TestRule14ToolArgv(t *testing.T) {
 		{"edit_loadout", `{"action":"stage","refs":["#a"]}`, []string{"stage", "add", "#a"}},
 		{"edit_loadout", `{"action":"unstage","refs":["#a"]}`, []string{"stage", "drop", "#a"}},
 		{"preview_uninstall", `{"all":true}`, []string{"uninstall", "--dry-run", "--all"}},
+		{"performance", `{}`, []string{"perf", "list"}},
+		{"performance", `{"action":"compare","report":"x","with":"last"}`, []string{"perf", "compare", "x", "last"}},
+		{"performance", `{"action":"export","report":"x:b","format":"data","file":"r"}`, []string{"perf", "export", "x:b", "--format", "data", "--out", "r"}},
+		{"performance", `{"action":"unpin","report":"x"}`, []string{"perf", "pin", "x", "--off"}},
+		{"performance", `{"action":"run","saves":["A"],"plan_b":"Light","times":3,"deep":true,"estimate":true}`, []string{"perf", "run", "A", "--plan-b", "Light", "--deep", "--times", "3", "--estimate"}},
 		{"mute_version_warnings", `{"refs":["#a"],"undo":true}`, []string{"problems", "unmute-version", "#a"}},
 		{"manage_library", `{"action":"steam_state","refs":["#a"]}`, []string{"workshop", "state", "#a"}},
 	} {

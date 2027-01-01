@@ -498,3 +498,19 @@ func TrendPerf(r *PerfReport) PerfTrend {
 	}
 	return t
 }
+
+// PerfSpeeds are one side's ticks per second at a speed.
+type PerfSpeeds struct {
+	Runs   []float64
+	Median float64
+}
+
+// PerfSideSpeeds are every side's speeds, in order.
+func PerfSideSpeeds(r *PerfReport, speed string) []PerfSpeeds {
+	out := make([]PerfSpeeds, len(r.Sides))
+	for i := range r.Sides {
+		v := r.speeds(i, speed)
+		out[i] = PerfSpeeds{v, median(v)}
+	}
+	return out
+}

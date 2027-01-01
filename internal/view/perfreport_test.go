@@ -126,7 +126,11 @@ func TestRule16PerfReport(t *testing.T) {
 	// light: no method timing, full speed, smooth frames
 	light := stages(350)
 	light[1].P95Ms, light[1].P99Ms = 17, 19
-	e.App.Store.SetMeta("lag-prev:"+envID, "")
+	for _, kept := range e.App.PerfReports() { // no analysis before this one
+		if _, err := e.App.DeletePerf(kept.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
 	keep("lag:", app.LagResult{EnvID: envID, Save: "Colony", At: time.Now(), Perf: &logs.PerfRecord{V: 1, Complete: true, Stages: light}})
 	r = report()
 	of = nil

@@ -153,6 +153,16 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     pack unlink                               remove the packs' links from Mods/ (only the links, never the packs)
     pack stop <name>                          stop a running pack build (what it copied is removed)
     pattern [<pattern:id>]                    error patterns from public logs: what a kind of log error usually is, its causes, route and fixes
+    perf run <save>…                          measure a save's speed and each Mod's time (1.7) and keep the report; compare two lists, saves or Game Configs in turn, or several saves of one colony
+    perf list                                 list the kept performance reports
+    perf show <report>                        show a performance report
+    perf compare <report> <report>            put two kept reports side by side
+    perf export <report>                      write a report for others: a web page, a data file another RimArcho opens, or text; without user name, file paths or save contents
+    perf open <file>                          keep a report's data file (.archoperf.json) from another RimArcho, to read and compare
+    perf rename <report> <name>               name a report ("" takes the name away)
+    perf pin <report>                         keep a report at the top of the list
+    perf delete <report>                      delete a report (perf restore brings it back for a week)
+    perf restore <id>                         bring a deleted report back
     plan versions [<name> [<versions…>|default]]  show or set the game versions a plan is meant for (1.6, 1.5-1.7, default)
     plan follow <name> <collection link|ID>   make a plan follow a Steam Workshop collection: RimArcho tells you when it changes (uses the network)
     plan unfollow <name> <collection link|ID>  stop following a collection; the plan stays as it is

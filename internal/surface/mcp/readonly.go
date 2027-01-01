@@ -15,7 +15,7 @@ var readCommands = []string{
 	"feedback", "files search", "find", "folder list", "guide", "harmony", "history", "identity list", "identity why",
 	"lag", "library", "links check", "list", "loadout diff", "loadout export", "loadout log", "log", "looks", "looks show",
 	"looks style choices", "looks style list", "mod", "mod-settings", "mod-settings files", "ops", "pack check", "pack list",
-	"patches", "pattern", "plan cost", "plan list", "plan versions", "problems", "problems ignored", "rule list",
+	"patches", "pattern", "perf compare", "perf export", "perf list", "perf show", "plan cost", "plan list", "plan versions", "problems", "problems ignored", "rule list",
 	"saves list", "saves review", "saves show", "source", "source callers", "source diff", "source game", "source search",
 	"status", "subscribe list", "test query", "test session list", "textures cache", "textures status", "translations",
 	"uninstall", "why", "workshop state",

@@ -242,6 +242,7 @@ func TestRule19PerfStop(t *testing.T) {
 		t.Fatalf("kept %+v", l)
 	}
 	ctx, cancel = context.WithCancel(context.Background())
+	defer cancel()
 	n, stopAt = 0, 1
 	if _, err := e.App.RunPerf(ctx, spec, app.PerfHooks{}); !errors.Is(err, context.Canceled) {
 		t.Fatalf("stopped in run 1: %v", err)
