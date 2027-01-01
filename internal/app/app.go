@@ -150,6 +150,10 @@ type App struct {
 	// GameProbe finds the running game of a game folder; nil means the process table
 	// (tests replace it).
 	GameProbe func(gameRoot string) *GameRun
+	// LagRunner replaces one lag analysis of a performance report (tests); nil runs the game.
+	LagRunner func(context.Context, LagOptions) (*LagResult, error)
+	perfMu    sync.Mutex
+	perfCache map[string]perfCached // the report list's summaries, by id (perfreports.go)
 	// TestGameStart replaces cmd.Start for isolated test runs (20 §2).
 	TestGameStart func(*exec.Cmd) error
 	// TestGameStartHidden replaces the hidden-desktop start of 1.7 test runs (20 §2).
