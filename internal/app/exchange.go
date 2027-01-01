@@ -546,7 +546,9 @@ func MergedEntries(st *LoadoutState, il *ImportedList) loadout.List {
 	return mergeEntries(st, il, nil)
 }
 
-// mergeEntries is MergedEntries adding only the entries keep accepts (nil: all).
+// mergeEntries is MergedEntries adding only the entries keep accepts (nil: all). A package the
+// list names already is not added again: another copy of it stays, and an entry that had no
+// installed copy gets the one added.
 func mergeEntries(st *LoadoutState, il *ImportedList, keep func(loadout.Entry) bool) loadout.List {
 	imported, _ := ImportedEntries(st, il)
 	imported = imported[KeptOfficial(st, il):] // the plan's own; neighbours come from the list
@@ -554,6 +556,15 @@ func mergeEntries(st *LoadoutState, il *ImportedList, keep func(loadout.Entry) b
 	for i, e := range imported {
 		if e.Instance == "" || out.Index(e.Instance) >= 0 || (keep != nil && !keep(e)) {
 			continue
+		}
+		if m := st.Ix.ByID[e.Instance]; m != nil {
+			if twinOf(st, out, m) != nil {
+				continue
+			}
+			var in bool
+			if out, _, in = takeMissing(st, out, m, -1); in {
+				continue
+			}
 		}
 		at := len(out)
 		found := false

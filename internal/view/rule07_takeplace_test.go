@@ -1,6 +1,7 @@
 package view
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -13,7 +14,7 @@ import (
 // naming a command (player report 2026-12-30).
 func TestRule07EnableTakesPlaceOfSamePackage(t *testing.T) {
 	SetLang("en")
-	for _, how := range []string{"toggle", "drop"} {
+	for _, how := range []string{"toggle", "drop", "drop with groups", "staged"} {
 		t.Run(how, func(t *testing.T) {
 			e := testkit.New(t)
 			e.AddWorkshop("3491552121", testkit.Mod{PackageID: "tester.legoff", Name: "Leg Off", Supported: []string{"1.6"}})
@@ -54,6 +55,12 @@ func TestRule07EnableTakesPlaceOfSamePackage(t *testing.T) {
 			var r *Result
 			if how == "toggle" {
 				r, err = Toggle(e.App, Inactive, o)
+			} else if how == "drop with groups" {
+				r, err = PlaceIn(e.App, Inactive, o, 1, 0)
+			} else if how == "staged" {
+				if _, err = e.App.Stage(o.Refs); err == nil {
+					r, err = Toggle(e.App, Staging, o)
+				}
 			} else {
 				r, err = Place(e.App, Inactive, o, 1)
 			}
@@ -76,5 +83,39 @@ func TestRule07EnableTakesPlaceOfSamePackage(t *testing.T) {
 				t.Fatalf("one undo did not take it back: %+v", st.List)
 			}
 		})
+	}
+}
+
+// 07 §2.1: enabling a Mod with space or a double-click puts it at the entry that stood for it
+// without a copy, in one step: the list names a package once (TestRandomListOps found the Mod
+// at the end and its entry still there).
+func TestRule07ToggleTakesMissingPlace(t *testing.T) {
+	e := testkit.New(t)
+	e.WriteMod(filepath.Join(e.SteamCMD, "3000000000"), testkit.Sample("t.a", "a"))
+	e.AddWorkshop("3000000001", testkit.Sample("t.b", "b"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "t.a", "t.b")
+	e.AddEnv(true)
+	e.MustRun("scan")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.List[1].Missing != "t.a" {
+		t.Fatalf("list %+v", st.List)
+	}
+	id := ""
+	for _, m := range st.Ix.Mods {
+		if m.PackageID == "t.a" {
+			id = m.ID
+		}
+	}
+	if _, err := Toggle(e.App, Inactive, ObjectOf(st, []string{id})); err != nil {
+		t.Fatal(err)
+	}
+	if st, err = e.App.Loadout(); err != nil {
+		t.Fatal(err)
+	}
+	if len(st.List) != 3 || st.List.Index(id) != 1 {
+		t.Fatalf("list %+v: want %s in place of its entry", st.List, id)
 	}
 }

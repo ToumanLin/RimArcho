@@ -321,12 +321,20 @@ func RestoreAll(a *app.App) (string, error) {
 	if len(staged) == 0 {
 		return T("Staging is empty"), nil
 	}
-	var refs []string
+	var refs, ids []string
 	for _, s := range staged {
-		refs = append(refs, st.Ix.Ref(s.Instance))
+		refs, ids = append(refs, st.Ix.Ref(s.Instance)), append(ids, s.Instance)
 	}
-	if _, err := a.Restore(refs, app.Placement{}); err != nil {
+	r, err := a.Restore(refs, app.Placement{})
+	if err != nil {
 		return "", err
+	}
+	if len(r.LeftOut) > 0 {
+		x, err := leftOut(a, ids, r.LeftOut)
+		if err != nil {
+			return "", err
+		}
+		return x.Text, nil
 	}
 	return Tf("Put %s back in place", Plural(len(refs), "mod")), nil
 }

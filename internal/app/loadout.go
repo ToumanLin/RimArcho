@@ -673,11 +673,11 @@ func (a *App) previewEdit(f func(st *LoadoutState, l loadout.List) (loadout.List
 		return nil, err
 	}
 	before := st.List.Clone()
-	after, notes, err := editGroups(st, f)
+	state := *st // st can be the state kept for the next reader (Loadout)
+	after, notes, err := editGroups(&state, f)
 	if err != nil {
 		return nil, err
 	}
-	state := *st
 	state.List = after
 	return &EditResult{State: &state, Before: before, Notes: notes, Changes: loadout.Diff(before, after, st.LineageOf)}, nil
 }
@@ -712,7 +712,13 @@ func (a *App) editOrigin(op string, staged *string, origin func(ws *store.Worksp
 	if err != nil {
 		return nil, err
 	}
-	before := st.List.Clone()
+	before, groups := st.List.Clone(), st.Groups
+	stored := false
+	defer func() { // st can be the state kept for the next reader (Loadout): a refused edit leaves it
+		if !stored {
+			st.Groups = groups
+		}
+	}()
 	after, notes, err := editGroups(st, f)
 	if err != nil {
 		return nil, err
@@ -734,6 +740,7 @@ func (a *App) editOrigin(op string, staged *string, origin func(ws *store.Worksp
 		st.WS, st.List = &ws, after
 	}
 
+	stored = true
 	r.State = st
 	r.Changes = loadout.Diff(before, st.List, st.LineageOf)
 	return r, nil
@@ -900,6 +907,15 @@ type LeftOut struct {
 	ID, Ref, Name, Why string
 }
 
+// leftOut is m with the reason a single enable gives for refusing it.
+func leftOut(st *LoadoutState, m *store.Mod, err error) LeftOut {
+	ref := st.Ix.Ref(m.ID)
+	why := strings.TrimPrefix(strings.TrimPrefix(err.Error(), "cannot enable "+ref+": "), "Can't enable "+ref+": ")
+	return LeftOut{ID: m.ID, Ref: ref, Name: m.DisplayName(), Why: why}
+}
+
+func (x LeftOut) note() string { return "left out " + x.Ref + " " + x.Name + ": " + x.Why }
+
 func (a *App) enableList(st *LoadoutState, l loadout.List, refs []string, p Placement) (loadout.List, []string, error) {
 	out, notes, _, err := a.enableListLeaving(st, l, refs, p, false)
 	return out, notes, err
@@ -920,13 +936,11 @@ func (a *App) enableListLeaving(st *LoadoutState, l loadout.List, refs []string,
 		if first == nil {
 			first = err
 		}
-		why := strings.TrimPrefix(strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": "), "Can't enable "+st.Ix.Ref(m.ID)+": ")
-		left = append(left, LeftOut{ID: m.ID, Ref: st.Ix.Ref(m.ID), Name: m.DisplayName(), Why: why})
-		notes = append(notes, "left out "+st.Ix.Ref(m.ID)+" "+m.DisplayName()+": "+why)
+		lo := leftOut(st, m, err)
+		left, notes = append(left, lo), append(notes, lo.note())
 		return nil
 	}
 	enabled, inserted := 0, 0
-refs:
 	for _, ref := range refs {
 		m, err := st.Ix.ResolveOne(ref)
 		if err != nil {
@@ -945,37 +959,26 @@ refs:
 			notes = append(notes, st.Ix.Ref(m.ID)+" is already enabled")
 			continue
 		}
-		for _, o := range st.regWith(m.ID).SamePackage(m.ID) {
-			if l.Index(o.ID) >= 0 {
-				err := fmt.Errorf("cannot enable %s: %s with the same packageId %s is enabled; the game keeps only one (archo swap %s %s)",
-					st.Ix.Ref(m.ID), st.Ix.Ref(o.ID), m.PackageID, st.Ix.Ref(o.ID), st.Ix.Ref(m.ID))
-				if err := refuse(m, err); err != nil {
-					return nil, nil, nil, err
-				}
-				continue refs
+		if o := twinOf(st, l, m); o != nil {
+			if err := refuse(m, twinRefusal(st, m, o)); err != nil {
+				return nil, nil, nil, err
 			}
+			continue
 		}
 		enabled++
-		// A missing entry for this package is replaced in place.
-		idx := -1
-		for i, e := range l {
-			if e.Missing != "" && st.Reg.Resolve(e.Missing).Instance == "" && strings.TrimSuffix(e.Missing, "_steam") == m.PackageID {
-				idx = i
+		if p.set() && at < 0 {
+			if at, err = p.target(st, l, len(l)); err != nil {
+				return nil, nil, nil, err
 			}
 		}
-		if idx >= 0 && !p.set() {
-			l[idx] = loadout.Entry{Instance: m.ID}
+		var in bool
+		if l, at, in = takeMissing(st, l, m, at); in {
 			continue
 		}
 		if !p.set() {
 			l = append(l, loadout.Entry{Instance: m.ID})
 			placed++
 			continue
-		}
-		if at < 0 {
-			if at, err = p.target(st, l, len(l)); err != nil {
-				return nil, nil, nil, err
-			}
 		}
 		l = insert(l, at, loadout.Entry{Instance: m.ID})
 		at++
@@ -1005,6 +1008,66 @@ refs:
 		l = out
 	}
 	return l, notes, left, nil
+}
+
+// twinOf is the enabled Mod with m's packageId (nil: none): the game keeps only one of the two.
+// The list is asked too, not only the registry, which does not know a copy that a batch
+// enabled just now and that only a save links into Mods/.
+func twinOf(st *LoadoutState, l loadout.List, m *store.Mod) *store.Mod {
+	for _, o := range st.regWith(m.ID).SamePackage(m.ID) {
+		if l.Index(o.ID) >= 0 {
+			return st.Ix.ByID[o.ID]
+		}
+	}
+	for _, e := range l {
+		if o := st.Ix.ByID[e.Instance]; o != nil && o.ID != m.ID && m.PackageID != "" && strings.EqualFold(o.PackageID, m.PackageID) {
+			return o
+		}
+	}
+	return nil
+}
+
+func twinRefusal(st *LoadoutState, m, o *store.Mod) error {
+	return fmt.Errorf("cannot enable %s: %s with the same packageId %s is enabled; the game keeps only one (archo swap %s %s)",
+		st.Ix.Ref(m.ID), st.Ix.Ref(o.ID), m.PackageID, st.Ix.Ref(o.ID), st.Ix.Ref(m.ID))
+}
+
+// HasPlace: the list keeps a place for a Mod that is not enabled, in its group or as the
+// entry that stands for its package while no copy is installed: enabling it goes there.
+func (st *LoadoutState) HasPlace(id string) bool {
+	m := st.Ix.ByID[id]
+	if m == nil {
+		return false
+	}
+	x, _ := st.Groups.Of(st.EntryKey(loadout.Entry{Instance: id}))
+	return x != nil || len(missingOf(st, st.List, m)) > 0
+}
+
+// missingOf are the places of the entries without an installed copy that name m's package.
+func missingOf(st *LoadoutState, l loadout.List, m *store.Mod) (at []int) {
+	for i, e := range l {
+		if e.Missing != "" && st.Reg.Resolve(e.Missing).Instance == "" && strings.TrimSuffix(e.Missing, "_steam") == m.PackageID {
+			at = append(at, i)
+		}
+	}
+	return at
+}
+
+// takeMissing puts m in place of the missing entry of its package (in: it did). With a place
+// of its own (at, 0-based; negative: none) m is still to go there, and the missing entry only
+// leaves; at is then that place in the list returned. A list names a package once.
+func takeMissing(st *LoadoutState, l loadout.List, m *store.Mod, at int) (out loadout.List, to int, in bool) {
+	gone := missingOf(st, l, m)
+	if at < 0 && len(gone) > 0 {
+		l[gone[0]], gone, in = loadout.Entry{Instance: m.ID}, gone[1:], true
+	}
+	for _, i := range slices.Backward(gone) {
+		l = remove(l, i)
+		if i < at {
+			at--
+		}
+	}
+	return l, at, in
 }
 
 // Disable removes instances (or missing entries named by a packageId) from the workspace.

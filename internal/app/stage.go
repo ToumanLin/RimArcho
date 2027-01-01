@@ -158,7 +158,8 @@ func (a *App) Unstage(refs []string) ([]string, error) {
 
 // Restore enables staged mods again (all of them when refs is empty): each goes back after
 // its anchor, following anchors through mods that are still staged, else to the position
-// it had. With a placement (one mod only) it goes there instead. One undo step.
+// it had. With a placement (one mod only) it goes there instead. One undo step. Of several, one
+// whose package is enabled by now stays staged (EditResult.LeftOut).
 func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 	unlock, err := a.lockLaunch()
 	if err != nil {
@@ -227,12 +228,20 @@ func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 	for _, it := range todo {
 		visit(it)
 	}
-	todo = ordered
+	todo, left, err := restorable(st, ordered)
+	if err != nil {
+		return nil, err
+	}
+	var notes []string
+	for _, x := range left {
+		notes = append(notes, x.note())
+		keep = append(keep, byID[x.ID])
+	}
 	var staged *string
 	if len(todo) > 0 {
 		staged = encodeStaged(keep)
 	}
-	return a.editStaged("restore", staged, func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+	r, err := a.editStaged("restore", staged, func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		for _, it := range todo {
 			m := st.Ix.ByID[it.Instance]
 			if why := whyNotLoadable(st, m); why != "" {
@@ -245,6 +254,10 @@ func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 				if at, err = p.target(st, l, len(l)); err != nil {
 					return nil, nil, err
 				}
+				l, at, _ = takeMissing(st, l, m, at)
+			case len(missingOf(st, l, m)) > 0:
+				l, _, _ = takeMissing(st, l, m, -1)
+				continue
 			case it.Pos > 0:
 				at = min(it.Pos-1, len(l))
 				// The bound stops a cycle of anchors (possible after edits between stagings).
@@ -262,6 +275,33 @@ func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 				return nil, nil, err
 			}
 		}
-		return l, nil, nil
+		return l, notes, nil
 	})
+	if r != nil {
+		r.LeftOut = left
+	}
+	return r, err
+}
+
+// restorable are the staged Mods of todo that can go back. One whose package another copy has
+// in the list by now cannot, as in Enable: alone it is refused, among several it stays staged.
+func restorable(st *LoadoutState, todo []StageItem) (ok []StageItem, left []LeftOut, err error) {
+	l := st.List.Clone()
+	for _, it := range todo {
+		m := st.Ix.ByID[it.Instance]
+		o := twinOf(st, l, m)
+		if o == nil {
+			ok, l = append(ok, it), append(l, loadout.Entry{Instance: m.ID})
+			continue
+		}
+		no := twinRefusal(st, m, o)
+		if err == nil {
+			err = no
+		}
+		left = append(left, leftOut(st, m, no))
+	}
+	if len(ok) > 0 {
+		err = nil
+	}
+	return ok, left, err
 }
