@@ -1092,8 +1092,8 @@
   "Needs it": "依赖它",
   "The list %s is gone, so this runs another one": "列表 %s 已经没有了，这次换成了另一份",
   "The list has changed since this report: it runs as it is now": "这份报告之后列表改过：按现在的样子跑",
-  "Without %s: about %s ticks/s faster, %s ms less per tick": "不带 %s：每秒约快 %s ticks，每 tick 少 %s 毫秒",
-  "Without %s: about %s ticks/s slower, %s ms more per tick": "不带 %s：每秒约慢 %s ticks，每 tick 多 %s 毫秒",
+  "Without %s: about %s ticks/s faster, %s ms less per tick": "不带 %s：每秒约快 %s tick，每 tick 少 %s 毫秒",
+  "Without %s: about %s ticks/s slower, %s ms more per tick": "不带 %s：每秒约慢 %s tick，每 tick 多 %s 毫秒",
   "No difference found without %s": "不带 %s 也看不出差别",
   "%s faster at speed 3": "3 倍速时快了 %s",
   "%s slower at speed 3": "3 倍速时慢了 %s",
@@ -1108,5 +1108,6 @@
   "%d kinds of error only without it: the save may use it": "不带它才有的报错有 %d 种：存档可能用到了它",
   "the test ran on a copy, so your save is as it was": "测试用的是副本，你的存档没动",
   "Compare with and without it": "带它和不带它各跑一遍来比",
-  "B also runs without": "B 还会拿掉"
+  "B also runs without": "B 还会拿掉",
+  "Together with the Mods left out with it.": "和一起拿掉的 Mod 合计。"
 }

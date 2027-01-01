@@ -1108,5 +1108,6 @@
   "%d kinds of error only without it: the save may use it": "뺐을 때만 나는 오류 %d종: 세이브가 이 Mod를 쓸 수 있습니다",
   "the test ran on a copy, so your save is as it was": "테스트는 사본으로 했으니 세이브는 그대로입니다",
   "Compare with and without it": "넣고 뺀 상태로 비교",
-  "B also runs without": "B에서 함께 뺄 것"
+  "B also runs without": "B에서 함께 뺄 것",
+  "Together with the Mods left out with it.": "함께 뺀 Mod까지 합한 값입니다."
 }

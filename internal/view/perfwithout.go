@@ -176,9 +176,13 @@ func perfWithoutBars(w *app.PerfWithoutResult, verdict, saved string) []PerfCost
 		}
 		return v / top
 	}
+	tip := perfShareTip()
+	if len(w.Also) > 0 || len(w.Mods) > 1 {
+		tip = T("Together with the Mods left out with it.") + "\n" + tip
+	}
 	return []PerfCostBar{
 		{Label: T("Charged to it"), Text: joinFacts(Tf("%s ms per tick", perfMsTick(w.ChargedMs)), pctText(w.Share)), Frac: frac(w.ChargedMs),
-			Tip: perfShareTip()},
+			Tip: tip},
 		{Label: T("Saved without it"), Text: saved, Frac: frac(gain), B: true, Tip: T("How much sooner a tick was done at speed 3, measured with and without it")},
 	}
 }

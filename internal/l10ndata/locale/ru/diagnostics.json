@@ -1108,5 +1108,6 @@
   "%d kinds of error only without it: the save may use it": "Видов ошибок только без него: %d. Возможно, он нужен сохранению",
   "the test ran on a copy, so your save is as it was": "тест шёл на копии, ваше сохранение не изменилось",
   "Compare with and without it": "Сравнить с ним и без него",
-  "B also runs without": "В B также убрать"
+  "B also runs without": "В B также убрать",
+  "Together with the Mods left out with it.": "Вместе с убранными с ним модами."
 }
