@@ -5,7 +5,9 @@
 package analyze
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"runtime"
 	"sort"
@@ -25,8 +27,9 @@ const Version = 12 // 12: unresolved content classification fields (12 §2).
 // lists are simulated again, but not in the Def and assembly fact keys, which stay. 1:
 // succeeded operations reached only through a guard are marked (ReasonGuarded, Stats.Guards).
 // 2: touches under <success>Always</success> count as guarded (they cannot fail). 3: a
-// target only in a conditional load folder that does not load is folder-inactive.
-const PatchVersion = 3
+// target only in a conditional load folder that does not load is folder-inactive. 4: broken
+// references (def.refs-missing).
+const PatchVersion = 4
 
 // Mod is one installed instance.
 type Mod struct {
@@ -111,6 +114,9 @@ type Input struct {
 	CPU func() (time.Duration, bool)
 	// AfterSimulation is called with the merged document still live (diagnostics).
 	AfterSimulation func()
+	// BrokenRefs hears every broken reference, those the findings group, and the Defs
+	// (Type/defName) a missing class keeps from loading (diagnostics)
+	BrokenRefs func(all, kept []*BrokenRef, lost map[string]bool)
 	// BeforeDLLs, when set, is called once before the Harmony layer reads the enabled Mods'
 	// DLLs: from there to the end of Run come the DLLs, the game API check and the disabled
 	// Mods' facts (tests: an app test holds this phase).
@@ -282,6 +288,10 @@ type run struct {
 	origin   map[int32]defLoc // top-level node -> where the def came from
 	laps     lapClock         // the Def phase's steps (DefTimes)
 	dlls     func() dllFacts  // the Harmony layer's reading, started once (startDLLs)
+	unread   bool             // an enabled Mod's Def or patch file could not be read
+	codes    chan *listCode   // what startCode reads; nil: no check of references
+	refs     []*BrokenRef     // what xmlRefs found, one a Mod and missing thing
+	code     *xmlWorld        // the classes refs was checked against, while there are any
 	off      *inactiveJob     // the disabled Mods' Def facts, read beside the other layers
 }
 
@@ -323,6 +333,7 @@ func Run(in Input) (*Output, error) {
 	sim := newSim(r.doc, r.root, r.active, in.MM, r.folders)
 	sim.skippedOf, sim.packs = r.skipped, in.packs
 	tops := r.parsePatches()
+	r.startCode()
 	t1s := time.Now()
 	r.out.Stats.PatchParseMs = t1s.Sub(t1).Milliseconds()
 	r.simulate(sim, tops)
@@ -471,6 +482,8 @@ func (r *run) parseFailed(j fileJob, err error, count bool) {
 	cs := r.out.Content[j.mod.Instance]
 	cs.ParseErrors = append(cs.ParseErrors, j.asset.Rel+": "+err.Error())
 	if count {
+		var pe *fs.PathError
+		r.unread = r.unread || errors.As(err, &pe)
 		r.out.Stats.ParseErrors++
 	}
 }
@@ -592,6 +605,7 @@ func (r *run) simulate(sim *sim, tops []*topOp) {
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)
 	st.PeakHeapMB = int(ms.HeapInuse >> 20)
+	sim.release()
 	runtime.GC()
 	runtime.ReadMemStats(&ms)
 	st.LiveHeapMB = int(ms.HeapInuse >> 20)
@@ -626,8 +640,9 @@ func (r *run) patchFindings(sim *sim, tops []*topOp) {
 	}
 	out.Findings = append(out.Findings, defFindings(r.active, r.allDefs, r.isActive)...)
 	out.Findings = append(out.Findings, sim.parentFindings(r.origin, tops, r.isActive)...)
-	r.origin = nil // not needed by the Harmony layer; free it as the unsplit Run did
 	out.Findings = append(out.Findings, sim.findings(tops, out.Patches)...)
+	r.xmlRefs(sim, tops)
+	r.origin = nil // not needed by the Harmony layer; free it as the unsplit Run did
 }
 
 // dllFacts is what harmonyLayer returns.

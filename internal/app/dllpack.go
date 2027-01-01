@@ -159,6 +159,25 @@ func (c *dllPack) Put(key string, asm *harmony.Assembly) {
 	}
 }
 
+// xmlCodeKey names what the broken reference check takes from a DLL; its number changes
+// with dotnet.XMLCode.Encode or what it reads.
+func xmlCodeKey(sum string) string { return "xml1-" + sum }
+
+// XMLCode implements analyze.XMLCodeCache.
+func (c *dllPack) XMLCode(sum string) (string, bool) {
+	z, ok := c.get(&c.facts, xmlCodeKey(sum))
+	if !ok {
+		return "", false
+	}
+	b, err := dllDec().DecodeAll(z, nil)
+	return string(b), err == nil
+}
+
+// PutXMLCode implements analyze.XMLCodeCache.
+func (c *dllPack) PutXMLCode(sum, code string) {
+	c.put(&c.facts, xmlCodeKey(sum), dllEnc().EncodeAll([]byte(code), nil))
+}
+
 // dllSumKey names a DLL as its folder's listing gives it.
 func dllSumKey(f analyze.DLLFile) string {
 	b := binary.AppendVarint(binary.AppendVarint(nil, f.Size), f.MTime)

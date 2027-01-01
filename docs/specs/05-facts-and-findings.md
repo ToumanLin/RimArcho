@@ -49,6 +49,9 @@ Only the rules no test guards. Guarded rules live in the tests named in `docs/pr
 
 - The XPath engine matches .NET XPath 1.0; replaying real logs must mismatch under 0.5% (18).
 - The merged document exists only in the subprocess; files are tokenized by a bounded pool and built in load order.
+- Broken references (`def.refs-missing`): the loader's rules are those of Verse.GenTypes, DirectXmlToObjectNew, XmlInheritance and DefGenerator, decompiled from 1.6.4871 and 1.7.5041 (the same in both). A newer game build that reads XML or names made Defs differently needs them read again.
+- Broken references, measured 2027-01-01 against the game logs of 189 real lists: 1,711 missing classes, 333 missing Defs and 9 missing fields were in the log too, none was false but one Def nobody could explain; the game's own content with every DLC has none. A change of the rules is measured again the same way.
+- Broken references, cost of `archo analyze` measured 2027-01-01 on synthetic homes (543 Mods with 200 enabled, 1,354 with 485; old and new in turn): processor time −0.01 ± 0.10 s of 2.1 s and −0.07 ± 0.20 s of 4.2 s, peak memory +2.5% and +0.7%. The first check after a DLL changed reads its classes once.
 
 ## 5.3 Assemblies and Harmony
 

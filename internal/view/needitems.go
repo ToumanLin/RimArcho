@@ -335,6 +335,8 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.add(Need{rank: 4, Group: GroupList, Text: text,
 			Actions: []Action{disable(st, x, T("Disable")), viewAction(T("See what's missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
 			Title: text, Why: why, Evidence: ev})
+	case "def.refs-missing":
+		b.refsMissing(c)
 	case "dll.api-order":
 		b.apiOrder(c)
 	case "dll.built-in-mod":
@@ -405,6 +407,27 @@ func (b *itemBuilder) item(c problemCtx) {
 		// Harmony warnings without log evidence, overlapping Defs and patches whose target
 		// is simply absent stay in the technical information (16 §5).
 	}
+}
+
+// refsMissing: x's XML names Defs, classes or fields that are not there (05 §5.2 "Broken
+// references"). The game says so for each and goes on, so this is a warning; when y, an
+// installed Mod that is not enabled, has some of them, enabling it comes first. Else the
+// details do: most such Mods play on, so disabling is not the first thing offered.
+func (b *itemBuilder) refsMissing(c problemCtx) {
+	st, p, x, y := b.st, c.p, c.x, c.y
+	text := Tf("%s refers to things that are not there", b.nm(x))
+	why := T("The game shows an error for each of them when it starts and leaves that part out. An update of the mod usually fixes it.")
+	see := problemAction(p.Ref)
+	see.Label = T("See what's missing")
+	acts := []Action{see, disable(st, x, T("Disable"))}
+	if m := st.Ix.ByID[finding.InstID(y)]; m != nil && st.Position(m.ID) == 0 {
+		if cause, _ := app.UnloadableCause(st, m); cause == "" {
+			why = Tf("%s has some of them, but is not enabled.", b.nm(y))
+			acts = []Action{enable(st, y), see}
+		}
+	}
+	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts,
+		Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
 }
 
 // orderViolated keeps an order constraint for the folded order item, or the weak one.

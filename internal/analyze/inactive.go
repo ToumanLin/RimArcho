@@ -163,5 +163,7 @@ func (r *run) finishInactive() {
 	if j.read > 0 {
 		r.in.progress("defs: %d inactive mods indexed (%d cached)", j.read, j.cached)
 	}
+	out.Findings = append(out.Findings, r.refFindings(j.defs)...)
+	r.refs, r.code = nil, nil
 	j.defs, j.newDefs, j.patched = nil, nil, nil
 }

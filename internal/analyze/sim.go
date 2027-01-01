@@ -258,6 +258,12 @@ func (s *sim) topDef(n int32) int32 {
 	return xdoc.None
 }
 
+// release lets go of what only evaluating expressions needs; the facts and findings, which
+// the analysis's peak of memory falls in, read the document and its index.
+func (s *sim) release() {
+	s.cache, s.fast, s.memo, s.plans = map[string]*xpath.Expr{}, map[string]*xdoc.Fast{}, map[string]memoEntry{}, map[string]*fastPlan{}
+}
+
 // defKey is "Type/defName" (or "Type@Name") of the def containing n.
 func (s *sim) defKey(n int32) string {
 	t := s.topDef(n)
