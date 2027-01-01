@@ -57,7 +57,7 @@ function drawList(d) {
   L.rows = d.rows || [];
   for (const id of L.picked) if (!L.rows.some((r) => r.id === id)) L.picked.delete(id);
   S.perfRun = d.running || null;
-  const run = act(T("Run a test"), "play", () => setupNew());
+  const run = act(T("New test"), "play", () => setupNew());
   run.classList.add("primary", "perf-run");
   const w = page("perf-page perf-list", "", act(T("Open a report file"), "folder", fails(openFile)), run);
   if (S.lagFail) w.append(note(S.lagFail, "warn"));
@@ -72,7 +72,7 @@ function drawList(d) {
     card.setAttribute("aria-label", T("Performance reports"));
     const head = el("div", "perf-row head");
     head.setAttribute("role", "row");
-    for (const t of ["", T("Report name"), T("What was compared"), T("At speed 3"), T("Result"), T("Time"), ""]) {
+    for (const t of ["", T("Report name"), T("Compared"), T("Speed 3"), T("Result"), T("Time"), ""]) {
       const c = el("span", "", t);
       c.setAttribute("role", "columnheader");
       head.append(c);
@@ -122,7 +122,7 @@ function row(r) {
   box.onchange = () => { box.checked ? L.picked.add(r.id) : L.picked.delete(r.id); drawBar(); };
   const name = el("span", "nm"), b = el("b", "", r.name);
   name.append(b);
-  if (r.pinned) { const p = el("span", "ic pin"); p.innerHTML = icon.pin; p.title = T("Kept at the top"); name.append(p); }
+  if (r.pinned) { const p = el("span", "ic pin"); p.innerHTML = icon.pin; p.title = T("Kept on top"); name.append(p); }
   const sub = [r.sub, r.opened ? T("From a file") : ""].filter(Boolean).join(" · ");
   if (sub) name.append(el("small", "", sub));
   const ex = act(T("Export"), "export", () => exportReport(r));
@@ -151,7 +151,7 @@ function rowMenu(r, x, px, py, keys = false) {
   pop.menu(px, py, [
     { label: T("Open"), key: "enter", run: () => go(r.id) },
     { label: T("Rename"), key: "F2", run: () => rename(r, () => list()) },
-    { label: r.pinned ? T("No longer at the top") : T("Keep at the top"), run: () => pin([r.id], !r.pinned) },
+    { label: r.pinned ? T("Unpin") : T("Pin"), run: () => pin([r.id], !r.pinned) },
     { label: T("Export"), run: () => exportReport(r) },
     { sep: true },
     { label: T("Delete"), key: "Del", cls: "danger", run: () => remove([r.id]) },
@@ -167,13 +167,13 @@ function drawBar() {
   bar.hidden = !on.length;
   if (!on.length) return;
   if (on.length === 2 && on.every((r) => r.kind === "single")) {
-    const b = act(T("Put side by side"), "compare", () => go([...ids].reverse().join("+"))); // the older one is A
+    const b = act(T("Compare"), "compare", () => go([...ids].reverse().join("+"))); // the older one is A
     b.classList.add("primary");
     bar.append(b);
   }
   if (on.length === 1) bar.append(act(T("Export"), "export", () => exportReport(on[0])));
   const all = on.every((r) => r.pinned);
-  bar.append(act(all ? T("No longer at the top") : T("Keep at the top"), "pin", () => pin(ids, !all)), button(T("Delete"), "", () => remove(ids)));
+  bar.append(act(all ? T("Unpin") : T("Pin"), "pin", () => pin(ids, !all)), button(T("Delete"), "", () => remove(ids)));
 }
 
 const pin = fails(async (ids, on) => { await api.PerfPin(ids, on); L.picked.clear(); await list(); });
@@ -185,7 +185,7 @@ const remove = fails(async (ids) => {
   say("ok", ids.length === 1 ? T("Report deleted") : Tf("%d reports deleted", ids.length), fails(async () => {
     await api.PerfRestore(ids);
     if (S.screen === "performance" && !S.perfRef) await list();
-    say("ok", T("Brought back"));
+    say("ok", T("Restored"));
   }));
 });
 
@@ -203,9 +203,9 @@ export function exportReport(r) {
   const ref = r.ref || r.id, body = el("div", "perf-export");
   let form = "html";
   for (const [id, name, what] of [
-    ["html", T("Web page, one file"), T("Opens anywhere")],
-    ["data", T("Data file"), T("Others can open it in RimArcho and compare it with their own")],
-    ["text", T("Text"), T("Copied, for a forum, a Mod's author or an AI")],
+    ["html", T("Web page, one file"), T("Opens in any browser")],
+    ["data", T("Data file"), T("Opens in RimArcho for comparison")],
+    ["text", T("Text"), T("Copies to the clipboard")],
   ]) {
     const l = el("label", "perf-form"), b = el("input"), t = el("span", "t", name);
     b.type = "radio"; b.name = "perf-form"; b.checked = id === form;
@@ -229,7 +229,7 @@ export function exportReport(r) {
 
 // ---- the setup ----
 
-const kindCards = () => [["single", "play", T("What is slow now?")], ["compare", "compare", T("Which one is faster?")], ["growth", "saves", T("Slower the longer I play?")]];
+const kindCards = () => [["single", "play", T("Single test"), T("Find what slows one save")], ["compare", "compare", T("Comparison"), T("Two lists, saves or Game Configs")], ["growth", "saves", T("Save trend"), T("Several saves of one colony")]];
 // vary: what the two sides differ in ("plan", "save", "env" or "all"); more: the options are open
 const U = { d: null, spec: null, seq: 0, out: null, outSeq: 0, vary: "", more: false };
 // runs a side, as last chosen for each kind: several saves already make a line with one run each
@@ -248,7 +248,7 @@ export function without(d, id) {
 }
 
 export function setup(moved) {
-  return show(moved, T("Run a test"), async () => reply(await api.PerfSetup()), (d) => {
+  return show(moved, T("New test"), async () => reply(await api.PerfSetup()), (d) => {
     U.d = d;
     if (wanted) { U.spec = fit(wanted); wanted = null; U.out = null; }
     U.spec ||= fit(d.start);
@@ -340,10 +340,11 @@ function drawSetup(out = true) {
   if (s.kind === "compare" && !only) settle();
   if (!only) {
     const kinds = el("div", "perf-kinds");
-    for (const [id, ic, name] of kindCards()) {
+    for (const [id, ic, name, tip] of kindCards()) {
       const b = el("button", "perf-kind" + (s.kind === id ? " on" : "")), i = el("span", "ic");
       i.innerHTML = icon[ic];
       b.append(i, el("span", "t", name));
+      b.title = tip;
       b.setAttribute("aria-pressed", String(s.kind === id));
       b.onclick = () => { times[s.kind] = s.times; s.kind = id; s.times = times[id]; drawSetup(); };
       kinds.append(b);
@@ -413,9 +414,9 @@ function sidesCard() {
   const can = things().filter(([k]) => choices(k, "a").length > 1);
   if (can.length > 1) {
     const keys = [...can.map(([k]) => k), "all"];
-    const by = seg([...can.map(([, , n]) => n), T("All of these")], keys.indexOf(U.vary), (i) => { vary(keys[i]); drawSetup(); });
+    const by = seg([...can.map(([, , n]) => n), T("All")], keys.indexOf(U.vary), (i) => { vary(keys[i]); drawSetup(); });
     by.setAttribute("role", "group");
-    by.setAttribute("aria-label", T("What to compare"));
+    by.setAttribute("aria-label", T("Compare by"));
     sec.append(by);
   }
   const on = all ? can.map(([k]) => k) : [U.vary], vs = el("div", "perf-vs");
@@ -429,7 +430,7 @@ function sidesCard() {
   }
   sec.append(vs);
   const rest = same(things().map(([k]) => k).filter((k) => !on.includes(k)));
-  if (rest.childNodes.length) sec.append(el("div", "perf-sub", T("The same for both")), rest);
+  if (rest.childNodes.length) sec.append(el("div", "perf-sub", T("Shared settings")), rest);
   return sec;
 }
 
@@ -439,7 +440,7 @@ function withoutCard() {
   if (!v) return sec; // read in a moment (readOut)
   sec.append(el("h2", "perf-q", v.ask));
   const vs = el("div", "perf-vs"), keys = ["save", "plan", "env"], differ = keys.filter((k) => U.spec.b[k]); // a setup run again can differ in more
-  for (const [side, name, count] of [["a", T("With it"), v.with], ["b", T("Without it"), v.out]]) {
+  for (const [side, name, count] of [["a", T("Mod enabled"), v.with], ["b", T("Mod disabled"), v.out]]) {
     const p = el("div", "perf-side " + side), t = el("span", "t");
     t.append(el("b", "", name), el("small", "", count));
     p.append(modPic(v.mod.name, v.mod.lib), t, ...differ.map((k) => choose(k, side)));
@@ -447,8 +448,8 @@ function withoutCard() {
   }
   sec.append(vs);
   const rows = outRows();
-  if (rows.childNodes.length) sec.append(el("div", "perf-sub", T("Leave these out too")), rows);
-  sec.append(el("div", "perf-sub", T("The same for both")), same(keys.filter((k) => !differ.includes(k))));
+  if (rows.childNodes.length) sec.append(el("div", "perf-sub", T("Also disabled")), rows);
+  sec.append(el("div", "perf-sub", T("Shared settings")), same(keys.filter((k) => !differ.includes(k))));
   return sec;
 }
 
@@ -509,9 +510,9 @@ function pickColony(l) { U.spec.saves = l ? spread([...l].reverse()).map((x) => 
 function growthCard() {
   const s = U.spec, all = colonies(), sec = el("section", "card perf-card");
   const cur = all.find((l) => l.some((x) => s.saves.includes(x.ref))) || all[0];
-  sec.append(needHead(T("Which saves"), cur ? Tf("%d of %d", s.saves.length, cur.length) : ""));
+  sec.append(needHead(T("Saves"), cur ? Tf("%d of %d", s.saves.length, cur.length) : ""));
   if (!cur) {
-    sec.append(el("div", "perf-body", T("This needs two saves of one colony")));
+    sec.append(el("div", "perf-body", T("At least two saves of one colony required")));
     return sec;
   }
   const body = el("div", "perf-body");
@@ -542,21 +543,21 @@ function growthCard() {
 // is folded away with the kept setups' save button.
 function startCard() {
   const d = U.d, s = U.spec, sec = el("section", "card perf-card perf-go"), body = el("div", "perf-start");
-  const start = act(T("Start the test"), "play", fails(begin)), t = el("div", "t");
+  const start = act(T("Start test"), "play", fails(begin)), t = el("div", "t");
   start.classList.add("primary");
   t.append(el("div", "perf-about", " "), el("div", "muted perf-runs", " "));
   body.append(start, t);
   sec.append(body);
-  if (S.live?.running) sec.append(note(T("RimWorld is running: that slows the test"), "warn"));
+  if (S.live?.running) sec.append(note(T("RimWorld is running. Results may be affected."), "warn"));
   const more = el("details", "perf-more"), sum = el("summary", "", T("More options")), g = el("div", "perf-how");
   more.open = U.more;
   more.ontoggle = () => { U.more = more.open; };
   if (s.kind !== "single") {
-    g.append(el("span", "k", s.kind === "compare" ? T("Runs a side") : T("Runs a save")),
+    g.append(el("span", "k", s.kind === "compare" ? T("Runs per side") : T("Runs per save")),
       seg(d.times.map(String), d.times.indexOf(s.times), (i) => { s.times = d.times[i]; drawSetup(false); }));
   }
-  g.append(el("span", "k", T("Each Mod")), seg([T("Time them"), T("Skip it")], s.deep ? 0 : 1, (i) => { s.deep = !i; drawSetup(false); }, [T("About a minute and a half more a run"), ""]),
-    el("span"), button(T("Save these settings"), "", () => pop.ask(T("Save these settings"), T("Name"), fails(async (name) => { d.saved = await api.PerfSaveSetup(name, asked()); drawSetup(false); }))));
+  g.append(el("span", "k", T("Mod timing")), seg([T("On"), T("Off")], s.deep ? 0 : 1, (i) => { s.deep = !i; drawSetup(false); }, [T("Adds about 1.5 min per run"), ""]),
+    el("span"), button(T("Save as preset"), "", () => pop.ask(T("Save as preset"), T("Name"), fails(async (name) => { d.saved = await api.PerfSaveSetup(name, asked()); drawSetup(false); }))));
   more.append(sum, g);
   sec.append(more);
   if (d.saved?.length) {
@@ -565,8 +566,8 @@ function startCard() {
       const r = el("span", "perf-savedrow"), b = el("button", "perf-pick", x.name), no = el("button", "btn icon quiet");
       b.onclick = () => { U.spec = fit(x.spec); drawSetup(); };
       no.innerHTML = icon.close;
-      no.title = T("Forget these settings");
-      no.setAttribute("aria-label", T("Forget these settings") + ": " + x.name);
+      no.title = T("Delete preset");
+      no.setAttribute("aria-label", T("Delete preset") + ": " + x.name);
       no.onclick = fails(async () => { d.saved = await api.PerfDropSetup(x.name); drawSetup(false); });
       r.append(b, no);
       l.append(r);
@@ -634,7 +635,7 @@ function drawRun() {
     };
     for (const r of p.done) add(r.failed ? "err" : "ok", r.failed ? "bad" : "ok", r.name, r.text);
     if (p.now) add("play", "now", p.now, p.step);
-    if (p.left > 0) add("play", "wait", p.left === 1 ? T("1 run to go") : Tf("%d runs to go", p.left), "");
+    if (p.left > 0) add("play", "wait", p.left === 1 ? T("1 run left") : Tf("%d runs left", p.left), "");
     body.append(l);
   } else body.append(lagSteps(p.steps, p.at));
   const acts = el("div", "acts");

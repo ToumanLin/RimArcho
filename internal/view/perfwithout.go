@@ -73,11 +73,11 @@ func PerfWithoutOf(a *app.App, spec app.PerfSpec, from *app.PerfReport) (*PerfWi
 		return v, nil
 	}
 	pic := func(m app.PerfWithoutMod) PerfModPic { return PerfModPic{m.Name, m.Lib} }
-	v.Ask, v.Mod = Tf("How much faster without %s?", w.Asked[0].Name), pic(w.Asked[0])
+	v.Ask, v.Mod = Tf("Performance impact of %s", w.Asked[0].Name), pic(w.Asked[0])
 	v.With, v.Out = Plural(w.Listed, "Mod"), Plural(w.Listed-len(w.OutIDs()), "Mod")
 	family := map[string]bool{}
 	if len(w.Family) > 0 {
-		f := &PerfWithoutRow{Note: T("Parts of the same Mod"), Named: true, On: true}
+		f := &PerfWithoutRow{Note: T("Same series"), Named: true, On: true}
 		var all []string
 		for _, m := range w.Family {
 			family[m.ID] = true
@@ -93,7 +93,7 @@ func PerfWithoutOf(a *app.App, spec app.PerfSpec, from *app.PerfReport) (*PerfWi
 		}
 	}
 	for _, m := range w.Needs {
-		v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Mods: []PerfModPic{pic(m)}, Name: m.Name, Note: T("Needs it"), On: m.Out})
+		v.Rows = append(v.Rows, PerfWithoutRow{IDs: []string{m.ID}, Mods: []PerfModPic{pic(m)}, Name: m.Name, Note: T("Requires this Mod"), On: m.Out})
 	}
 	return v, nil
 }
@@ -102,12 +102,12 @@ func PerfWithoutOf(a *app.App, spec app.PerfSpec, from *app.PerfReport) (*PerfWi
 func perfSince(a *app.App, side app.PerfSideSpec, was app.PerfSide) []string {
 	if !strings.EqualFold(strings.TrimPrefix(side.Plan, "plan:"), was.Plan) {
 		if _, err := a.FindPlan(was.Plan); err != nil {
-			return []string{Tf("The list %s is gone, so this runs another one", was.Plan)}
+			return []string{Tf("List %s not found. Using another list.", was.Plan)}
 		}
 		return nil // the player chose another
 	}
 	if len(was.Mods) > 0 && a.PerfListChanged(side, was) {
-		return []string{T("The list has changed since this report: it runs as it is now")}
+		return []string{T("List changed since this report. Using the current version.")}
 	}
 	return nil
 }
@@ -148,21 +148,21 @@ func perfWithoutFindings(c *app.PerfComparison, names map[string]string, note st
 	saved := ""
 	switch ch.Verdict {
 	case "up":
-		f.Level, f.Text = "ok", Tf("Without %s: about %s ticks/s faster, %s ms less per tick", n, perfNum(w.TPS), perfMsTick(w.SavedMs))
+		f.Level, f.Text = "ok", Tf("Without %s: +%s ticks/s · −%s ms per tick", n, perfNum(w.TPS), perfMsTick(w.SavedMs))
 		f.Note = joinFacts(Tf("%s faster at speed 3", pctText(ch.Change)), note)
 		saved = Tf("%s ms per tick", perfMsTick(w.SavedMs))
 	case "down":
-		f.Level, f.Text = "bad", Tf("Without %s: about %s ticks/s slower, %s ms more per tick", n, perfNum(-w.TPS), perfMsTick(-w.SavedMs))
+		f.Level, f.Text = "bad", Tf("Without %s: −%s ticks/s · +%s ms per tick", n, perfNum(-w.TPS), perfMsTick(-w.SavedMs))
 		f.Note = joinFacts(Tf("%s slower at speed 3", pctText(-ch.Change)), note)
 		saved = T("Nothing")
 	case "same":
-		f.Level, f.Text = "ok", Tf("No difference found without %s", n)
+		f.Level, f.Text = "ok", Tf("Without %s: no difference found", n)
 		saved = T("No difference found")
 	default: // perfCompareFindings' own sentence says why not
 		return nil, nil
 	}
 	if w.Capped {
-		f.Note = joinFacts(f.Note, T("the game reaches its full speed without it, so it may save more"))
+		f.Note = joinFacts(f.Note, T("speed limit reached without it, the actual saving may be larger"))
 	}
 	var bars []PerfCostBar
 	if w.Charged {
@@ -170,10 +170,10 @@ func perfWithoutFindings(c *app.PerfComparison, names map[string]string, note st
 	}
 	out := []PerfFinding{f}
 	if len(w.Also) > 0 {
-		out = append(out, PerfFinding{Level: "info", Text: Tf("%d Mods that need it were left out too", len(w.Also)), Note: perfFew(perfModNames(w.Also, names))})
+		out = append(out, PerfFinding{Level: "info", Text: Tf("%d dependent Mods also disabled", len(w.Also)), Note: perfFew(perfModNames(w.Also, names))})
 	}
 	if len(w.Kept) > 0 {
-		out = append(out, PerfFinding{Level: "info", Text: Tf("%d Mods that need it stayed", len(w.Kept)), Note: perfFew(perfModNames(w.Kept, names))})
+		out = append(out, PerfFinding{Level: "info", Text: Tf("%d dependent Mods kept", len(w.Kept)), Note: perfFew(perfModNames(w.Kept, names))})
 	}
 	return out, bars
 }
@@ -192,12 +192,12 @@ func perfWithoutBars(w *app.PerfWithoutResult, verdict, saved string) []PerfCost
 	}
 	tip := perfShareTip()
 	if len(w.Also) > 0 || len(w.Mods) > 1 {
-		tip = T("Together with the Mods left out with it.") + "\n" + tip
+		tip = T("Includes the Mods disabled with it.") + "\n" + tip
 	}
 	return []PerfCostBar{
-		{Label: T("Charged to it"), Text: joinFacts(Tf("%s ms per tick", perfMsTick(w.ChargedMs)), pctText(w.Share)), Frac: frac(w.ChargedMs),
+		{Label: T("Attributed time"), Text: joinFacts(Tf("%s ms per tick", perfMsTick(w.ChargedMs)), pctText(w.Share)), Frac: frac(w.ChargedMs),
 			Tip: tip},
-		{Label: T("Saved without it"), Text: saved, Frac: frac(gain), B: true, Tip: T("How much sooner a tick was done at speed 3, measured with and without it")},
+		{Label: T("Actual saving"), Text: saved, Frac: frac(gain), B: true, Tip: T("Measured time saved per tick at speed 3")},
 	}
 }
 

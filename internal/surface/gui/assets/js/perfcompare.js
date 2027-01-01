@@ -71,7 +71,7 @@ function sideKey(c) {
 
 // speedsCard: a dot for every run, A above the line and B below it, on one scale from 0.
 function speedsCard(c, runs) {
-  const sec = card("perf-dots", T("Speed"), T("ticks/s, a dot for each run"));
+  const sec = card("perf-dots", T("Speed"), T("ticks/s · 1 dot per run"));
   const body = el("div", "perf-dotrows");
   for (const s of c.speeds) {
     const r = el("div", "perf-dotrow"), track = el("span", "track");
@@ -106,10 +106,10 @@ function runMarks(runs) {
 
 // modsCard: each Mod's time a tick on both sides, as two bars on one scale.
 function modsCard(c) {
-  const sec = card("perf-pairs", T("Mods whose time changed most"), c.mods?.length ? T("ms per tick") : "");
+  const sec = card("perf-pairs", T("Largest Mod changes"), c.mods?.length ? T("ms per tick") : "");
   if (!c.mods?.length) {
     const l = el("div", "perf-line pad");
-    l.append(sevMark("hint"), el("span", "t", T("The Mods were not timed on both sides")));
+    l.append(sevMark("hint"), el("span", "t", T("Mod timing missing on one side")));
     sec.append(l);
     return sec;
   }
@@ -131,7 +131,7 @@ function modsCard(c) {
 }
 
 function errorsCard(c) {
-  const sec = card("perf-errs", T("Errors only one side has"));
+  const sec = card("perf-errs", T("One-sided errors"));
   const list = el("div", "perf-errrows");
   for (const e of c.errors) {
     const r = el("div", "perf-err"), t = el("span", "t", e.text);
@@ -146,7 +146,7 @@ function errorsCard(c) {
 
 // sidesCard: what each side ran, and its runs as a report of their own.
 function sidesCard(d, go) {
-  const sec = card("perf-sides", T("What ran"));
+  const sec = card("perf-sides", T("Test conditions"));
   const g = el("div", "perf-sidegrid"), refs = d.ref.includes("+") ? d.ref.split("+") : [d.ref + ":a", d.ref + ":b"];
   const [a, b] = [d.compare.a, d.compare.b];
   g.append(el("span"), tag("A", 0), tag("B", 1));

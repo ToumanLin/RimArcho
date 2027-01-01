@@ -94,7 +94,7 @@ func perfRow(a *app.App, s app.PerfSummary, top float64) PerfRow {
 		if r.Bars[0].Frac > 0 {
 			r.Result = Tf("%s ticks/s", perfNum(s.Sides[0].TPS))
 		} else {
-			r.Result = T("Nothing measured")
+			r.Result = T("No measurement")
 		}
 	}
 	if s.Done < s.Asked {
@@ -143,25 +143,25 @@ func perfResult(c app.PerfChange) (text, level string) {
 	case "same":
 		return T("No difference found"), "ok"
 	case "unsure":
-		return T("One run cannot tell"), ""
+		return T("Not enough runs"), ""
 	case "target":
 		return T("Not comparable"), ""
 	}
-	return T("Nothing measured"), "warn"
+	return T("No measurement"), "warn"
 }
 
 func perfTrendText(verdict string) (text, level string) {
 	switch verdict {
 	case "down":
-		return T("Slower and slower"), "warn"
+		return T("Getting slower"), "warn"
 	case "up":
-		return T("Faster and faster"), "ok"
+		return T("Getting faster"), "ok"
 	case "same":
-		return T("No steady change"), "ok"
+		return T("No clear trend"), "ok"
 	case "unsure":
-		return T("Too few runs to tell"), ""
+		return T("Not enough runs"), ""
 	}
-	return T("Nothing measured"), "warn"
+	return T("No measurement"), "warn"
 }
 
 // PerfPage is one report as its page: One, Compare or Growth by its kind. Ref opens it again
@@ -512,7 +512,7 @@ func perfModPair(m app.PerfModChange, names map[string]string, top float64) Perf
 	case "down":
 		p.Level = "ok"
 	case "unsure":
-		tip = append(tip, T("One run cannot tell"))
+		tip = append(tip, T("Not enough runs"))
 	default:
 		tip = append(tip, T("No difference found"))
 	}
@@ -581,7 +581,7 @@ func perfCompareFindings(r *app.PerfReport, c *app.PerfComparison, v *PerfCompar
 		return ""
 	}
 	if n := c.NewErrors(1); n > 0 && c.Without != nil {
-		out = append(out, PerfFinding{"info", Tf("%d kinds of error only without it: the save may use it", n), joinFacts(T("the test ran on a copy, so your save is as it was"), first(1))})
+		out = append(out, PerfFinding{"info", Tf("%d error types only without it. The save may depend on it.", n), joinFacts(T("original save unchanged"), first(1))})
 	} else if n > 0 {
 		out = append(out, PerfFinding{"bad", Tf("Only B has %d kinds of error", n), first(1)})
 	}

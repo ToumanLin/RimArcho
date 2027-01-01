@@ -232,7 +232,7 @@ func perfRunView(a *app.App, last, prev *app.LagResult, names map[string]string,
 	if c := p.Cost; c != nil && c.TotalMs > 0 {
 		r.Split = perfSplit(c)
 		r.ModCount = c.ModCount
-		r.ModsNote, r.ModsTip = T("A Mod's share includes what it does for the game"), perfShareTip()
+		r.ModsNote, r.ModsTip = T("Shares include game code run by the Mod"), perfShareTip()
 		shown := 0.0
 		for i, m := range c.Mods {
 			// the costliest, then any Mod that spikes often however little time it takes

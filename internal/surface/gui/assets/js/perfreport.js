@@ -42,7 +42,7 @@ function draw(d) {
   sc.innerHTML = "";
   const kept = d.id && !/[:+]/.test(d.ref);
   const w = page("fill perf-page", d.lead,
-    d.again && act(T("Change and run again"), "play", () => listPage.again(d.again)),
+    d.again && act(T("Edit and rerun"), "play", () => listPage.again(d.again)),
     kept && act(T("Rename"), "edit", () => listPage.rename(d, () => open(d.ref))),
     act(T("Export"), "export", () => listPage.exportReport(d)));
   const grid = d.compare ? compareGrid(d, (ref) => ui.go("perf:" + ref)) : d.growth ? growthGrid(d, (ref) => ui.go("perf:" + ref)) : singleGrid(d);
@@ -71,7 +71,7 @@ function singleGrid(p) {
 
 // leaving: a Mod's row opens the comparison with and without it, filled in (perflist.js).
 function leaving(r, d) {
-  const label = T("Compare with and without it"), run = () => listPage.without(d, r.dataset.leave);
+  const label = T("Measure impact"), run = () => listPage.without(d, r.dataset.leave);
   const b = act("", "compare", run);
   b.classList.add("icon", "quiet");
   b.title = label;

@@ -29,9 +29,9 @@ func TestRule16PerfWithoutAnswer(t *testing.T) {
 		first string
 		cost  []string
 	}{
-		{"faster", withoutReport([]float64{100, 101}, []float64{125, 126}, 4), "ok: Without Slow Mod: about 25 ticks/s faster, 1.98 ms less per tick", []string{"4.00 ms per tick", "1.98 ms per tick"}},
-		{"no difference", withoutReport([]float64{100, 104}, []float64{101, 105}, 4), "ok: No difference found without Slow Mod", []string{"4.00 ms per tick", "No difference found"}},
-		{"slower", withoutReport([]float64{125, 126}, []float64{100, 101}, 1), "bad: Without Slow Mod: about 25 ticks/s slower, 1.98 ms more per tick", []string{"1.00 ms per tick", "Nothing"}},
+		{"faster", withoutReport([]float64{100, 101}, []float64{125, 126}, 4), "ok: Without Slow Mod: +25 ticks/s · −1.98 ms per tick", []string{"4.00 ms per tick", "1.98 ms per tick"}},
+		{"no difference", withoutReport([]float64{100, 104}, []float64{101, 105}, 4), "ok: Without Slow Mod: no difference found", []string{"4.00 ms per tick", "No difference found"}},
+		{"slower", withoutReport([]float64{125, 126}, []float64{100, 101}, 1), "bad: Without Slow Mod: −25 ticks/s · +1.98 ms per tick", []string{"1.00 ms per tick", "Nothing"}},
 		{"one run", withoutReport([]float64{100}, []float64{125}, 4), "info: With one run on a side", nil},
 	} {
 		p := view.PerfPageOf(e.App, nil, c.r, "x")
@@ -62,7 +62,7 @@ func TestRule16PerfWithoutAnswer(t *testing.T) {
 	}
 	p := view.PerfPageOf(e.App, nil, r, "x")
 	all := perfTexts(p)
-	for _, want := range []string{"info: 1 kind of error only without it", "your save is as it was", "so it may save more"} {
+	for _, want := range []string{"info: 1 error type only without it", "original save unchanged", "the actual saving may be larger"} {
 		if !strings.Contains(all, want) {
 			t.Errorf("no %q in %s", want, all)
 		}
@@ -92,10 +92,10 @@ func TestRule16PerfWithoutSetup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v.Ask != "How much faster without Part A?" || v.With != "5 Mods" || v.Out != "3 Mods" || v.Mod.Lib == "" || v.Rows[0].Mods[0].Lib == "" || len(v.Rows) != 1 || v.Rows[0].Name != "More" || !v.Rows[0].On || v.Rows[0].Named || v.Family == nil || v.Family.Name != "Part B" || v.Family.On || !v.Family.Named {
+	if v.Ask != "Performance impact of Part A" || v.With != "5 Mods" || v.Out != "3 Mods" || v.Mod.Lib == "" || v.Rows[0].Mods[0].Lib == "" || len(v.Rows) != 1 || v.Rows[0].Name != "More" || !v.Rows[0].On || v.Rows[0].Named || v.Family == nil || v.Family.Name != "Part B" || v.Family.On || !v.Family.Named {
 		t.Errorf("setup %+v, family %+v", v, v.Family)
 	}
-	if len(v.Notes) != 1 || !strings.HasPrefix(v.Notes[0], "The list has changed since this report") {
+	if len(v.Notes) != 1 || !strings.HasPrefix(v.Notes[0], "List changed since this report") {
 		t.Errorf("notes %q", v.Notes)
 	}
 	spec.B = app.PerfSideSpec{Without: []string{"s.ui.a", "s.ui.b"}, Keep: []string{"fan.more"}}

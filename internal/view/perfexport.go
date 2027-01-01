@@ -85,13 +85,13 @@ func perfText(p *PerfPage, r *app.PerfReport) string {
 			line("  " + s.Tip + ": " + s.Result)
 		}
 		if len(c.Mods) > 0 {
-			head(T("Mods whose time changed most") + " (" + T("ms per tick") + "):")
+			head(T("Largest Mod changes") + " (" + T("ms per tick") + "):")
 			for _, m := range c.Mods {
 				line("  " + m.Delta + "  " + strings.ReplaceAll(m.Tip, "\n", "; "))
 			}
 		}
 		if len(c.Errors) > 0 {
-			head(T("Errors only one side has") + ":")
+			head(T("One-sided errors") + ":")
 			for _, e := range c.Errors {
 				line("  " + e.Tag + "  " + joinFacts(e.Mods, e.Text, "("+e.Runs+")"))
 			}
@@ -198,8 +198,8 @@ type perfDocPoint struct {
 func perfHTML(p *PerfPage) ([]byte, error) {
 	d := perfDoc{PerfPage: p, Findings: p.allFindings(), T: map[string]string{
 		"lang": Lang(), "report": T("RimWorld performance report"), "speed": T("Speed reached"), "ticks": T("ticks/s"), "fps": T("fps"),
-		"speeds": T("Speed"), "dot": T("ticks/s, a dot for each run"), "mods": T("Mods whose time changed most"), "tick": T("ms per tick"),
-		"time": T("Main thread time"), "share": T("Share of time"), "errors": T("Errors only one side has"), "speed3": T("Speed 3"),
+		"speeds": T("Speed"), "dot": T("ticks/s · 1 dot per run"), "mods": T("Largest Mod changes"), "tick": T("ms per tick"),
+		"time": T("Main thread time"), "share": T("Share of time"), "errors": T("One-sided errors"), "speed3": T("Speed 3"),
 		"private": T("No user name, file paths or save contents are in this file."),
 	}}
 	n := len(p.Growth)
