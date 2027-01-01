@@ -20,11 +20,15 @@ import (
 // undo and redo have to give back.
 type opsWorld struct {
 	opsList
-	e     *testkit.Env
-	other *app.App // another process on the same home: the command line beside the window
-	st    *app.LoadoutState
-	trace []string
-	kind  string // the step under way
+	e *testkit.Env
+	// other and third are other processes on the same home, the command line and an AI client's
+	// server beside the window. third reads nothing until it is its turn.
+	other, third *app.App
+	opened       map[*app.App]int // the step number each was opened at
+	stepNo       int
+	st           *app.LoadoutState
+	trace        []string
+	kind         string // the step under way
 
 	copies   []*opsCopy
 	away     opsList  // the list that is not open
@@ -58,7 +62,7 @@ type opsCopy struct {
 
 func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 	e := testkit.New(tb)
-	w := &opsWorld{e: e, kind: "start", wrote: true, opsList: opsList{name: store.DefaultPlanName, saved: map[int]*opsState{}}}
+	w := &opsWorld{e: e, kind: "start", opened: map[*app.App]int{e.App: 0}, wrote: true, opsList: opsList{name: store.DefaultPlanName, saved: map[int]*opsState{}}}
 	active := []string{"ludeon.rimworld"}
 	var home []string
 	for i, m := range mods {
@@ -85,7 +89,9 @@ func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 		about.Workshop = first
 		add(1, filepath.Join(e.Game, "Mods", n), "")
 		add(8, filepath.Join(e.SteamCMD, first), "")
-		if m.On == 3 {
+		if m.On == 4 {
+			active = append(active, pkg+"_steam", pkg)
+		} else if m.On == 3 {
 			active = slices.Insert(active, 1, pkg)
 		} else if m.On > 0 {
 			active = append(active, pkg+map[bool]string{true: "_steam"}[m.On == 2])
@@ -105,7 +111,7 @@ func newOpsWorld(tb *opsTB, mods []opsMod) *opsWorld {
 	e.AddEnv(true)
 	_, err := e.App.Scan(false)
 	w.must(err)
-	w.other = w.session()
+	w.other, w.third = w.session(), w.session()
 	w.trace = append(w.trace, "installed: "+strings.Join(home, " ")+"; enabled: "+strings.Join(active, " "))
 	w.now = w.read()
 	w.file, w.saved[1] = w.now.Pkgs, w.now
@@ -118,7 +124,21 @@ func (w *opsWorld) session() *app.App {
 	a, err := w.e.ChildApp()
 	w.must(err)
 	w.e.T.Cleanup(func() { a.Close() })
+	w.opened[a] = w.stepNo
 	return a
+}
+
+// mark is s as a step of the history: who made it, and when.
+func (w *opsWorld) mark(s *opsState) *opsState {
+	x := *s
+	w.stepNo++
+	x.by, x.step = w.e.App, w.stepNo
+	return &x
+}
+
+// elsewhere: another process made step s since this one opened.
+func (w *opsWorld) elsewhere(s *opsState) bool {
+	return s.by != w.e.App && s.step > w.opened[w.e.App]
 }
 
 func opsCopies(n int) string {
@@ -248,9 +268,9 @@ func init() { // the table names String and parseOpsRun's readers, which read it
 		{"undo", 10, func(w *opsWorld, _ opsStep) { w.back(false) }}, {"redo", 6, func(w *opsWorld, _ opsStep) { w.back(true) }},
 		{"save", 5, opSave}, {"reopen", 2, opReopen}, {"load-version", 3, opLoadVersion},
 		{"gone", 4, opGone}, {"outside", 4, opOutside},
-		{"other-process", 3, func(w *opsWorld, _ opsStep) {
+		{"other-process", 6, func(w *opsWorld, _ opsStep) {
 			w.trace = append(w.trace, "go on in the other process")
-			w.e.App, w.other = w.other, w.e.App
+			w.e.App, w.other, w.third = w.other, w.third, w.e.App
 		}},
 		{"jump", 3, opJump}, {"other-list", 3, opOtherList}, {"export", 2, opExport}, {"import", 3, opImport}, {"drop-into", 3, opDropInto},
 	}
@@ -552,9 +572,10 @@ func opGroupRename(w *opsWorld, s opsStep) {
 	w.edit(opsEdit{say: fmt.Sprintf("rename group %s to %s", g.Name, name), group: id, call: func() error {
 		return resultErr(view.RenameGroup(w.e.App, id, name))
 	}, check: func(before, after *opsState) {
-		before.g = before.g.Clone()
-		before.g.ByID(id).Name = after.g.ByID(id).Name
-		w.samePlaces("only-the-name", before, after)
+		was := *before // an export or an undo step can hold before
+		was.g = was.g.Clone()
+		was.g.ByID(id).Name = after.g.ByID(id).Name
+		w.samePlaces("only-the-name", &was, after)
 	}})
 }
 
@@ -945,7 +966,7 @@ func opJump(w *opsWorld, s opsStep) {
 	w.must(err)
 	cur := w.now
 	for range n {
-		*to = append(*to, cur)
+		*to = append(*to, w.mark(cur))
 		cur = (*from)[len(*from)-1]
 		*from = (*from)[:len(*from)-1]
 	}
@@ -1070,6 +1091,35 @@ func opGone(w *opsWorld, s opsStep) {
 	}
 }
 
+// twoCopies: pkg is both in Mods/ and in the Workshop.
+func (w *opsWorld) twoCopies(pkg string) bool {
+	mods, workshop := false, false
+	for _, c := range w.copies {
+		if c.pkg == pkg && !c.gone {
+			mods = mods || filepath.Base(filepath.Dir(c.dir)) == "Mods"
+			workshop = workshop || c.workshop != ""
+		}
+	}
+	return mods && workshop
+}
+
+// notTheGames names an entry that is not the copy the game loads: the one in Mods/ when there
+// is one. Only for a list just read from a file that names the package (07 §4.1).
+func (w *opsWorld) notTheGames() string {
+	for _, x := range w.st.List {
+		m := w.st.Ix.ByID[x.Instance]
+		if m == nil {
+			continue
+		}
+		for _, c := range w.copies {
+			if c.pkg == m.PackageID && !c.gone && filepath.Base(filepath.Dir(c.dir)) == "Mods" && filepath.Base(m.RealPath) != filepath.Base(c.dir) {
+				return m.PackageID + " is " + m.RealPath
+			}
+		}
+	}
+	return ""
+}
+
 // opOutside writes ModsConfig.xml as the game's own Mod list does. An unchanged list takes it
 // in as one step; a changed one is left alone and the file kept as a version (07 §4.3).
 func opOutside(w *opsWorld, s opsStep) {
@@ -1092,13 +1142,20 @@ func opOutside(w *opsWorld, s opsStep) {
 		p := list[i]
 		list = slices.Insert(slices.Delete(list, i, i+1), 1+(s.C/2)%(n-1), p)
 	}
-	w.trace = append(w.trace, "ModsConfig.xml changed outside: "+strings.Join(list, " "))
+	// The file can name both copies of a Mod: the game loads the plain one (07 §4.1).
+	file := slices.Clone(list)
+	if n := len(list); n > 1 && s.C%3 == 0 {
+		if p := list[1+s.B%(n-1)]; w.twoCopies(p) {
+			file = slices.Insert(file, 1+s.A%n, p+"_steam")
+		}
+	}
+	w.trace = append(w.trace, "ModsConfig.xml changed outside: "+strings.Join(file, " "))
 	same := slices.Equal(w.file, w.now.Pkgs) // nothing the file did not have
 	clean := same && len(w.st.Changes()) == 0
 	w.file = list
 	before := w.now
 	w.outN++
-	w.e.WriteModsConfig(fmt.Sprintf("1.6.4633 rev%d", 1262+w.outN), list...)
+	w.e.WriteModsConfig(fmt.Sprintf("1.6.4633 rev%d", 1262+w.outN), file...)
 	after := w.read()
 	w.now = after
 	w.say("\n      %s", w.shown())
@@ -1109,12 +1166,14 @@ func opOutside(w *opsWorld, s opsStep) {
 		w.fail("outside-change", "loaded over unsaved changes: before\n%s\nafter\n%s", before.stored(), after.stored())
 	case clean && mods && !slices.Equal(after.Pkgs, list):
 		w.fail("outside-change", "the file has\n%v\nthe list\n%v", list, after.Pkgs)
+	case clean && mods && w.notTheGames() != "":
+		w.fail("the-game's-copy", "the file has\n%v\nand the list %s", file, w.notTheGames())
 	case after.Undo != before.Undo+map[bool]int{true: 1}[loaded]:
 		w.fail("one-step", "outside change, loaded %v: undo %d → %d", loaded, before.Undo, after.Undo)
 	}
 	w.sameGroups(before, after)
 	if loaded {
-		w.undo, w.redo = append(w.undo, before), nil
+		w.undo, w.redo = append(w.undo, w.mark(before)), nil
 	}
 	if after.Versions > before.Versions {
 		vs, err := w.e.App.Store.Versions(w.st.Plan.ID)

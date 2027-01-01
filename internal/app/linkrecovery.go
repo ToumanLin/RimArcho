@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -14,6 +15,7 @@ type linkRecovery struct {
 	row                 store.ManagedLink
 	path, target, phase string
 	absent              bool
+	shell               bool // absent but for the empty folder a link is made from (emptyShell)
 	snapshot            *source.LinkInfo
 }
 
@@ -25,26 +27,9 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 			continue
 		}
 		r := &linkRecovery{row: row, path: filepath.Join(row.Mods, row.Name), target: row.Target, phase: "rolled-back"}
-		forward := row.Phase == "records-updated" || row.Target == ""
-		if row.From != "" {
-			forward = row.Phase == "records-updated"
-			if !forward && missingTarget(row.From) {
-				forward = row.To == ""
-				if row.To != "" {
-					state, _ := source.ProbeTarget(row.To)
-					forward = state == source.TargetPresent
-				}
-			}
-		} else if !forward && missingTarget(row.Target) {
-			if row.NextTarget == "" {
-				forward = true
-			} else if row.Instance != "" {
-				m, err := a.Store.Mod(row.Instance)
-				if err != nil {
-					return nil, err
-				}
-				forward = m != nil && env.PathKey(physicalLinkPath(m.RealPath)) == env.PathKey(physicalLinkPath(row.NextTarget))
-			}
+		forward, err := a.recoverForward(row)
+		if err != nil {
+			return nil, err
 		}
 		if forward {
 			r.path, r.target, r.phase = row.NextPath, row.NextTarget, "complete"
@@ -74,8 +59,8 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 			}
 		} else if state, reason := source.ProbeTarget(r.target); state == source.TargetPresent {
 			l.State = state
-			if _, err := os.Lstat(r.path); os.IsNotExist(err) {
-				r.absent = true
+			if _, err := os.Lstat(r.path); os.IsNotExist(err) || emptyShell(r.path) {
+				r.absent, r.shell = true, err == nil
 				l.Action = "recover link"
 			} else if err == nil {
 				info, err := source.ReadLink(r.path)
@@ -94,6 +79,51 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 	return out, nil
 }
 
+// recoverForward: the unfinished step of row is completed, not taken back.
+func (a *App) recoverForward(row store.ManagedLink) (bool, error) {
+	if row.Phase == "records-updated" {
+		return true, nil
+	}
+	if row.From != "" {
+		if !missingTarget(row.From) {
+			return false, nil
+		}
+		if row.To == "" {
+			return true, nil
+		}
+		state, _ := source.ProbeTarget(row.To)
+		return state == source.TargetPresent, nil
+	}
+	if row.Target == "" {
+		return true, nil
+	}
+	if !missingTarget(row.Target) {
+		return false, nil
+	}
+	if row.NextTarget == "" {
+		return true, nil
+	}
+	if row.Instance == "" {
+		return false, nil
+	}
+	m, err := a.Store.Mod(row.Instance)
+	if err != nil {
+		return false, err
+	}
+	return m != nil && env.PathKey(physicalLinkPath(m.RealPath)) == env.PathKey(physicalLinkPath(row.NextTarget)), nil
+}
+
+// emptyShell: path is an empty folder and no link. Windows makes a junction out of one, so that
+// is what a RimArcho that ended in between leaves where its link was to be (09 §3).
+func emptyShell(path string) bool {
+	fi, err := os.Lstat(path)
+	if err != nil || !fi.IsDir() || source.IsLink(path) {
+		return false
+	}
+	ents, err := os.ReadDir(path)
+	return err == nil && len(ents) == 0
+}
+
 // inPlace reports whether row is part of a replacement in place (a SteamCMD update, a
 // download page update): the target keeps its path, nothing moves.
 func inPlace(row store.ManagedLink) bool {
@@ -107,8 +137,8 @@ func inPlace(row store.ManagedLink) bool {
 // creation left (now dangling) stays for the ordinary link check, which offers to remove it.
 // It reports false when the path holds something else, which stays for manual resolution.
 func (a *App) closeDeadAdd(r *linkRecovery, l *GameLink) bool {
-	if _, err := os.Lstat(r.path); os.IsNotExist(err) {
-		r.absent = true
+	if _, err := os.Lstat(r.path); os.IsNotExist(err) || emptyShell(r.path) {
+		r.absent, r.shell = true, err == nil
 	} else if info, err := source.ReadLink(r.path); err == nil && info.Kind == r.row.Kind && env.PathKey(physicalLinkPath(info.Target)) == env.PathKey(physicalLinkPath(r.target)) {
 		r.snapshot = info
 	} else {
@@ -202,7 +232,7 @@ func (a *App) verifyRecovery(l *GameLink, current map[int64]store.ManagedLink, p
 		if path == "" {
 			path = filepath.Join(r.row.Mods, r.row.Name)
 		}
-		if _, err := os.Lstat(path); !os.IsNotExist(err) {
+		if _, err := os.Lstat(path); !os.IsNotExist(err) && !(r.shell && emptyShell(path)) {
 			return fmt.Errorf("recovery path changed: %s", path)
 		}
 	} else if err := source.VerifyLink(r.snapshot); err != nil {
@@ -237,6 +267,11 @@ func (a *App) finishRecoveries(selected []*GameLink, probe func(string) *GameRun
 	}
 	for _, l := range selected {
 		r := l.recovery
+		if r.shell {
+			if err := fileop.Remove(r.path); err != nil { // fails on a folder that is no longer empty
+				return err
+			}
+		}
 		if l.Action == "recover link" {
 			if probe(l.Game) != nil {
 				return fmt.Errorf("Affected game running: %s", l.Game)

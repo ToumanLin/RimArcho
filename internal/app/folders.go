@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -227,7 +228,7 @@ func (a *App) sharedSource(label, root string) (*source.Source, error) {
 	if err := a.checkRoots(root); err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(root, 0o755); err != nil {
+	if err := fileop.MkdirAll(root, 0o755); err != nil {
 		return nil, err
 	}
 	all, err := a.Store.AllSources()

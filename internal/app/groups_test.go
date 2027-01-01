@@ -474,6 +474,30 @@ func TestRule07GroupsVersions(t *testing.T) {
 	wantShown(t, e, "[One: a b] c")
 }
 
+// 07 §2.6, §3.3: a version comes back with its own groups: a Mod of it that stands where
+// another Mod is now does not join that Mod's group.
+func TestRule07GroupsVersionAsItWas(t *testing.T) {
+	t.Parallel()
+	e := groupEnv(t, "a", "b")
+	newGroup(t, e, "One", 0, "a")
+	e.MustRun("disable", "pkg:t.a")
+	r, err := e.App.Save(false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("enable", "pkg:t.a")
+	e.MustRun("disable", "pkg:t.b")
+	wantShown(t, e, "[One: a]")
+	if _, _, err := e.App.Checkout(fmt.Sprintf("v%d", r.Version)); err != nil {
+		t.Fatal(err)
+	}
+	wantShown(t, e, "b [One:]")
+	e.MustRun("enable", "pkg:t.a")
+	if x, _ := state(t, e).Groups.Of("t.a"); x == nil || x.Name != "One" {
+		t.Fatalf("a is not in its group again: %+v", state(t, e).Groups)
+	}
+}
+
 // 07 §2.6, §4.3: taking in an outside change of ModsConfig.xml keeps the groups; a Mod it
 // removed is in its group again when it comes back.
 func TestRule07GroupsOutsideChange(t *testing.T) {

@@ -152,19 +152,23 @@ func TestEnvUseKeepsSelectedMonitorVersion(t *testing.T) {
 	}
 }
 
+// A switch to another game keeps which copy of a Mod the list names: the one in Mods/ by its
+// package id, the Workshop's as "_steam".
 func TestEnvUsePreservesLocalWorkshopTokens(t *testing.T) {
 	t.Parallel()
-	e := testkit.New(t)
-	e.AddWorkshop("5100", testkit.Sample("tester.same", "Workshop Same"))
-	e.WriteMod(filepath.Join(e.Game, "Mods", "Same"), testkit.Sample("tester.same", "Local Same"))
-	e.AddEnv(false)
-	e.WriteModsConfig("1.6", "ludeon.rimworld", "tester.same", "tester.same_steam")
-	scanNow(t, e)
-	g2 := secondGame(e, "OtherGame")
-	e.MustRun("env", "add", "other", "--game", g2)
-	e.MustRun("env", "use", "other")
-	if got := active(t, e); !slices.Equal(got, []string{"Core", "Local Same", "Workshop Same"}) {
-		t.Fatalf("local and Workshop tokens changed their meaning: %v", got)
+	for token, want := range map[string]string{"tester.same": "Local Same", "tester.same_steam": "Workshop Same"} {
+		e := testkit.New(t)
+		e.AddWorkshop("5100", testkit.Sample("tester.same", "Workshop Same"))
+		e.WriteMod(filepath.Join(e.Game, "Mods", "Same"), testkit.Sample("tester.same", "Local Same"))
+		e.AddEnv(false)
+		e.WriteModsConfig("1.6", "ludeon.rimworld", token)
+		scanNow(t, e)
+		g2 := secondGame(e, "OtherGame")
+		e.MustRun("env", "add", "other", "--game", g2)
+		e.MustRun("env", "use", "other")
+		if got := active(t, e); !slices.Equal(got, []string{"Core", want}) {
+			t.Errorf("%s changed its meaning: %v, want %s", token, got, want)
+		}
 	}
 }
 

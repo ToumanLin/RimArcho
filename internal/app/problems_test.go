@@ -8,6 +8,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -90,15 +91,28 @@ func TestC1DependencyMissing(t *testing.T) {
 	}
 }
 
-// C2: the workshop and the local copy of one packageId both enabled → pkg.duplicate-active.
+// C2: two copies of one packageId enabled → pkg.duplicate-active. A file that names both is read
+// as one (TestRule07OneCopyOfTwoInTheFile), so the second is one the game does not see yet: a
+// copy in SteamCMD's folder, which a launch links.
 func TestC2DuplicateActive(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
 	m := testkit.Sample("tester.dup", "Dup")
 	e.WriteMod(filepath.Join(e.Game, "Mods", "DupLocal"), m)
-	e.AddWorkshop("700", m)
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.dup", "tester.dup_steam")
+	e.WriteMod(filepath.Join(e.SteamCMD, "700"), m)
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.dup")
+	e.MustRun("env", "set", "main", "--steamcmd", e.SteamCMD)
 	scanNow(t, e)
+	st := state(t, e)
+	ws := *st.WS
+	for _, m := range st.Ix.Mods {
+		if filepath.Base(m.RealPath) == "700" {
+			ws.Entries = append(st.List.Clone(), loadout.Entry{Instance: m.ID}).Encode()
+		}
+	}
+	if err := e.App.Store.SetWorkspace(&ws); err != nil {
+		t.Fatal(err)
+	}
 	ps := problems(t, e)
 	d := byCode(ps.List, "pkg.duplicate-active")
 	if len(d) != 1 || len(d[0].Subjects) != 2 || d[0].Severity != finding.Error {

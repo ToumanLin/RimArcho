@@ -70,7 +70,7 @@ func (b *App) ReadOptions(a *App) {
 	b.OpenPlan, b.PlanName = a.OpenPlan, a.PlanName
 	b.AnalyzeRunner, b.AnalyzeExe, b.AnalyzeWait = a.AnalyzeRunner, a.AnalyzeExe, a.AnalyzeWait
 	b.SavesIndexRunner = a.SavesIndexRunner
-	b.Pace = a.Pace
+	b.Pace, b.steps = a.Pace, a.steps
 	b.Refs, b.RefIndexRunner, b.RefIndexWait = a.Refs, a.RefIndexRunner, a.RefIndexWait
 	b.ImageTextRunner, b.ImageTextFiles, b.ImageTextLimit = a.ImageTextRunner, a.ImageTextFiles, a.ImageTextLimit
 	b.LazyLog, b.LogCacheOnly = a.LazyLog, a.LogCacheOnly

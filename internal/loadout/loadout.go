@@ -124,6 +124,15 @@ func kindRank(k source.Kind) int {
 	}
 }
 
+// FolderBefore is the order Windows gives a folder's entries in, and so the game's: by the
+// capital letters, where "_" comes after every letter.
+func FolderBefore(a, b string) bool {
+	if x, y := strings.ToUpper(a), strings.ToUpper(b); x != y {
+		return x < y
+	}
+	return a < b
+}
+
 // NewRegistry registers candidates in game order. It keeps cands for Given: the caller
 // must not change them afterwards.
 func NewRegistry(cands []Candidate) *Registry {
@@ -132,7 +141,7 @@ func NewRegistry(cands []Candidate) *Registry {
 		if a, b := kindRank(cs[i].Kind), kindRank(cs[j].Kind); a != b {
 			return a < b
 		}
-		return cs[i].Folder < cs[j].Folder
+		return FolderBefore(cs[i].Folder, cs[j].Folder)
 	})
 	r := &Registry{byToken: map[string]*Candidate{}, byFolder: map[string]*Candidate{}, token: map[string]string{},
 		byID: map[string]*Candidate{}, byPkg: map[string][]*Candidate{}, given: slices.Clip(cands)}
@@ -213,7 +222,7 @@ func (r *Registry) SamePackage(id string) []*Candidate {
 type Resolution struct {
 	Token    string
 	Instance string // "" when missing
-	Via      string // "id", "folder", "steam-suffix", "missing", "duplicate"
+	Via      string // "id", "folder", "steam-suffix", "missing", "duplicate", "other-copy"
 }
 
 // Resolve maps one token per 07 §4.2: full id, then folder name, then id without _steam.
@@ -234,7 +243,8 @@ func (r *Registry) Resolve(token string) Resolution {
 }
 
 // FromTokens resolves activeMods into a list. An instance enabled twice keeps only its
-// first position (the game deactivates the later one).
+// first position (the game deactivates the later one). Of two copies of one Mod the one the
+// game loads stays (OneCopy); the other's token is "other-copy".
 func (r *Registry) FromTokens(tokens []string) (List, []Resolution) {
 	var l List
 	var res []Resolution
@@ -252,7 +262,51 @@ func (r *Registry) FromTokens(tokens []string) (List, []Resolution) {
 		}
 		res = append(res, x)
 	}
+	l, left := r.OneCopy(l)
+	for _, e := range left {
+		for i := range res {
+			if e.Instance != "" && res[i].Instance == e.Instance && res[i].Via != "duplicate" {
+				res[i].Via = "other-copy"
+			}
+		}
+	}
 	return l, res
+}
+
+// OneCopy leaves out of l the copies of a Mod the game does not load beside another: with a
+// packageId and its "_steam" both enabled, ModsConfig disables the one registered later, the
+// Workshop's, wherever it stands in the list (1.6.4871 and 1.7.5041 alike). left are the
+// entries left out.
+func (r *Registry) OneCopy(l List) (one, left List) {
+	plain := map[string]bool{}
+	for _, e := range l {
+		if t := r.copyToken(e); t != "" && !strings.HasSuffix(t, "_steam") {
+			plain[t] = true
+		}
+	}
+	for i, e := range l {
+		base, second := strings.CutSuffix(r.copyToken(e), "_steam")
+		if second && plain[base] {
+			if left == nil {
+				one = l[:i:i]
+			}
+			left = append(left, e)
+		} else if left != nil {
+			one = append(one, e)
+		}
+	}
+	if left == nil {
+		return l, nil
+	}
+	return one, left
+}
+
+// copyToken is the name e has in ModsConfig.xml ("" for a copy the game does not register).
+func (r *Registry) copyToken(e Entry) string {
+	if e.Instance != "" {
+		return r.token[e.Instance]
+	}
+	return e.Missing
 }
 
 // Tokens renders a list as activeMods identifiers. Missing entries are written back as

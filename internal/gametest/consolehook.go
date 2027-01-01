@@ -6,6 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 // consoleHook is a .NET startup hook that sets the console encoding to UTF-8 (consolehook/).
@@ -37,7 +39,7 @@ func utf8Console(cmd *exec.Cmd, runDir string) error {
 // console as a test run (a 1.7 pack run, 10 §3).
 func UTF8ConsoleEnv(dir string) (string, error) {
 	path := filepath.Join(dir, consoleHookName)
-	if err := os.WriteFile(path, consoleHook, 0o644); err != nil {
+	if err := fileop.WriteFile(path, consoleHook, 0o644); err != nil {
 		return "", fmt.Errorf("write console hook: %w", err)
 	}
 	hooks := path

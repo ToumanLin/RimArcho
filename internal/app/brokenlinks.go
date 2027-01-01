@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
@@ -199,11 +200,11 @@ func (a *App) takeOutLink(ix *Index, l *GameLink, h *oplog.Handle, probe func(st
 		return nil
 	}
 	dir := filepath.Join(filepath.Dir(l.Mods), MovedLinksDir)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := fileop.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
 	dest := movedName(dir, filepath.Base(l.Path))
-	if err := os.Rename(l.Path, dest); err != nil {
+	if err := fileop.Rename(l.Path, dest); err != nil {
 		return err
 	}
 	l.Action, l.MovedTo = "moved", dest

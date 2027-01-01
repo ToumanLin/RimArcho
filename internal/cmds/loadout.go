@@ -189,6 +189,10 @@ func swapCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	return editDoc(c, r), nil
 }
 
+// MadeElsewhere follows the answer of undo and redo when another process made the change
+// (07 §3.1).
+const MadeElsewhere = " (made by another RimArcho process)"
+
 func undoRedo(c *Ctx, a *Args, redo bool) (*render.Doc, error) {
 	if len(a.Pos) == 1 {
 		n, err := strconv.Atoi(a.Pos[0])
@@ -218,6 +222,9 @@ func undoRedo(c *Ctx, a *Args, redo bool) (*render.Doc, error) {
 	verb := "undid"
 	if redo {
 		verb = "redid"
+	}
+	if r.Elsewhere {
+		op += MadeElsewhere
 	}
 	d.Nodes[0].Children = append([]*render.Node{{Line: verb + ": " + op}}, d.Nodes[0].Children...)
 	return d, nil

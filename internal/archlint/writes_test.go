@@ -16,6 +16,8 @@ var writeFuncs = map[string]map[string]bool{
 		"Remove": true, "RemoveAll": true, "Rename": true, "Mkdir": true, "MkdirAll": true, "Chtimes": true,
 		"Chmod": true, "Chown": true, "Lchown": true, "Symlink": true, "Link": true, "Truncate": true},
 	"io/ioutil": {"WriteFile": true, "TempFile": true, "TempDir": true},
+	"github.com/ToumanLin/RimArcho/internal/fileop": {"WriteFile": true, "Remove": true, "RemoveAll": true, "Rename": true,
+		"Mkdir": true, "MkdirAll": true},
 }
 
 var openWriteFlags = map[string]bool{"O_WRONLY": true, "O_RDWR": true, "O_CREATE": true, "O_APPEND": true, "O_TRUNC": true}

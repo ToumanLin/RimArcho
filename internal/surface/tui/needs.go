@@ -902,7 +902,7 @@ func (m *model) needsKey(s string) tea.Cmd {
 		return m.chooseLog()
 	}
 	if s == "u" || s == "ctrl+z" { // undo what an item or F just did, as in the window
-		m.act(T("Undid the last change"), "undo")
+		m.undoRedo("undo")
 		m.prob.loaded = false
 		return m.ensureProblems()
 	}

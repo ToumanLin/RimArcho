@@ -7,12 +7,15 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // A pack run takes the Game Config's own links out of Mods/ (the _Archo_ links of Mods the
@@ -41,6 +44,9 @@ type packRun struct {
 	Started time.Time `json:"started"`
 	// Seen: the game was seen running (a direct start is seen as it starts).
 	Seen bool `json:"seen"`
+	// Starting: the launch has begun to change Mods/ and its game has not started. Left by a
+	// RimArcho that ended there, it is due as soon as no RimArcho holds the launch lock.
+	Starting bool `json:"starting,omitempty"`
 	// Removed: the Game Config's links the run took out, to put back.
 	Removed []packRunLink `json:"removed,omitempty"`
 }
@@ -89,7 +95,7 @@ func (a *App) updatePackRuns(change func([]packRun) []packRun) error {
 	runs = change(runs)
 	path := a.packRunsPath()
 	if len(runs) == 0 {
-		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		if err := fileop.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
 		return nil
@@ -99,7 +105,7 @@ func (a *App) updatePackRuns(change func([]packRun) []packRun) error {
 		return err
 	}
 	tmp := path + ".tmp"
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+	if err := fileop.WriteFile(tmp, b, 0o644); err != nil {
 		return err
 	}
 	return renameRead(tmp, path)
@@ -111,11 +117,12 @@ func (a *App) PackRunPending() bool {
 	return err == nil
 }
 
-// recordPackRun notes a pack run whose game started: removed are the launch's link changes;
+// recordPackRun notes a pack run before it changes Mods/ (starting), and again once its game
+// started: removed are the launch's link changes;
 // the Game Config's links among them are what a restore puts back. A run not yet restored
 // in the same Mods/ keeps what it took out.
-func (a *App) recordPackRun(e *env.Environment, mods, pack, method string, removed []LinkChange) error {
-	run := packRun{Mods: realOrAbs(mods), Game: e.GameRoot, Pack: pack, EnvID: e.ID, Started: a.Now().UTC(), Seen: method == "direct"}
+func (a *App) recordPackRun(e *env.Environment, mods, pack, method string, removed []LinkChange, starting bool) error {
+	run := packRun{Mods: realOrAbs(mods), Game: e.GameRoot, Pack: pack, EnvID: e.ID, Started: a.Now().UTC(), Seen: method == "direct" && !starting, Starting: starting}
 	for _, c := range removed {
 		if c.Op == "remove" && !packLink(c.Name) && c.Target != "" {
 			run.Removed = append(run.Removed, packRunLink{Name: c.Name, Target: c.Target, Mod: c.Mod})
@@ -229,6 +236,15 @@ func (a *App) packRunStates() (due []packRun, seen map[string]bool, err error) {
 	probe := a.probe()
 	seen = map[string]bool{}
 	for _, r := range runs {
+		if r.Starting {
+			unlock, err := a.tryLaunch()
+			if err != nil {
+				continue // its launch is at work
+			}
+			unlock()
+			due = append(due, r)
+			continue
+		}
 		if probe(r.Game) != nil {
 			if !r.Seen {
 				seen[env.PathKey(r.Mods)] = true
@@ -263,9 +279,49 @@ func (a *App) settlePackRuns(seen, done map[string]bool) error {
 	})
 }
 
+// dropRunSteps closes the link ledger's unfinished steps on the links r changes: a RimArcho
+// that ended while it started or restored the run left them. The restore reads Mods/ as it is
+// and makes every one of these links what the Game Config has, so nothing is left to finish.
+// Any other unfinished step stays for the confirmed repair.
+func (a *App) dropRunSteps(r packRun) error {
+	rows, err := a.Store.ManagedLinks()
+	if err != nil {
+		return err
+	}
+	var mine []store.ManagedLink
+	for _, row := range rows {
+		ours := packLink(row.Name) || slices.ContainsFunc(r.Removed, func(l packRunLink) bool { return strings.EqualFold(l.Name, row.Name) })
+		if !store.LinkFinished(row.Phase) && row.From == "" && row.To == "" && ours && env.PathKey(row.Mods) == env.PathKey(r.Mods) {
+			mine = append(mine, row)
+		}
+	}
+	if len(mine) == 0 {
+		return nil
+	}
+	unlock, err := lockGameLinks(realOrAbs(r.Mods))
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	for _, row := range mine {
+		if p := filepath.Join(row.Mods, row.Name); emptyShell(p) {
+			if err := fileop.Remove(p); err != nil {
+				return err
+			}
+		}
+		if err := a.Store.LinkEntryPhase(row.Operation, row.Mods, row.Name, "rolled-back"); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // restorePackRun puts r's Mods/ back as the Game Config had it.
 func (a *App) restorePackRun(r packRun) (PackRestore, error) {
 	res := PackRestore{Mods: r.Mods, Pack: r.Pack}
+	if err := a.dropRunSteps(r); err != nil {
+		return res, err
+	}
 	links, err := a.packLinksIn(r.Mods)
 	if errors.Is(err, os.ErrNotExist) {
 		return res, nil

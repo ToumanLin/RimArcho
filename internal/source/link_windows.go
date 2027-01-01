@@ -10,6 +10,8 @@ import (
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 // IsLink reports whether p is a reparse point (junction or symbolic link).
@@ -72,13 +74,13 @@ func CreateLink(link, target string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.Mkdir(link, 0o755); err != nil {
+	if err := fileop.Mkdir(link, 0o755); err != nil {
 		return err
 	}
 	ok := false
 	defer func() {
 		if !ok {
-			os.Remove(link)
+			fileop.Remove(link)
 		}
 	}()
 	sub := utf16.Encode([]rune(`\??\` + abs))
@@ -113,6 +115,7 @@ func CreateLink(link, target string) error {
 		return &os.PathError{Op: "junction", Path: link, Err: err}
 	}
 	ok = true
+	fileop.Done("link", link)
 	return nil
 }
 

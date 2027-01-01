@@ -129,7 +129,9 @@ type App struct {
 	// Pace tells this program's running check whether the player looks at it, and when the
 	// game starts (CheckPace); nil in a one-shot command.
 	Pace *CheckPace
-	pace *checkPace // this process's own, in a check's process (FollowPace)
+	// steps tells this program's list edits from another process's (stepauthor.go).
+	steps *stepAuthors
+	pace  *checkPace // this process's own, in a check's process (FollowPace)
 	// Refs builds the log's reference index after this program's checks; nil in a one-shot
 	// command, which builds it only when its log query needs it.
 	Refs *RefBuilds
@@ -423,7 +425,7 @@ func OpenWith(home string, o OpenOptions) (a *App, err error) {
 	if err != nil {
 		return nil, err
 	}
-	a = &App{Home: home, Store: st, Config: cfg, Now: time.Now, Rand: rand.Reader, Loc: time.Local}
+	a = &App{Home: home, Store: st, Config: cfg, Now: time.Now, Rand: rand.Reader, Loc: time.Local, steps: newStepAuthors(st)}
 	a.Ops = oplog.New(st, oplog.OriginFromEnv(oplog.CLI))
 	a.Ops.Now = func() time.Time { return a.Now() }
 	a.ApplyNetwork()

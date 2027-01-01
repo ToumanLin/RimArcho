@@ -73,15 +73,18 @@ func (st *LoadoutState) GroupBy(ref string) (*loadout.Group, error) {
 // editGroups runs an edit's callback on a copy of st's list, and settles what the edit means
 // for the groups: a Mod put in another's place (another copy, a replacement) takes its
 // place in the group, and an entry added in the middle of a group it is not in goes after
-// the group.
+// the group. A list that brings its groups with it is taken as it is.
 func editGroups(st *LoadoutState, f func(st *LoadoutState, l loadout.List) (loadout.List, []string, error)) (loadout.List, []string, error) {
 	before := st.List
-	st.Groups = st.Groups.Clone()
+	st.Groups, st.withGroups = st.Groups.Clone(), false
 	after, notes, err := f(st, before.Clone())
 	if err != nil || len(st.Groups) == 0 {
 		return after, notes, err
 	}
 	defer func() { st.Groups.Back(st.packageKeys(after)) }()
+	if st.withGroups {
+		return after, notes, nil
+	}
 	was, is := st.entryKeys(before), st.entryKeys(after)
 	had := map[string]bool{}  // by package too: another copy of a Mod is no Mod added
 	instead := map[int]bool{} // the Mods put in another's place stay in it
@@ -249,7 +252,7 @@ func (st *LoadoutState) sharedGroups() loadout.Groups {
 // cannot hold groups says nothing about them: the list's own stay, less those with no Mod left.
 func (st *LoadoutState) importGroups(l loadout.List, il *ImportedList) {
 	if il.Format == FormatArcho {
-		st.Groups = il.Groups.Clone()
+		st.Groups, st.withGroups = il.Groups.Clone(), true
 		return
 	}
 	in := map[string]bool{}

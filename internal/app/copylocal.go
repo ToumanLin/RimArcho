@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -131,7 +132,7 @@ func (a *App) copyLocalFrom(m *store.Mod, root, name string, git, dry bool, src,
 // copyTree copies dir (whose path relative to the mod root is rel) into dst.
 func copyTree(root, dir, dst, rel string, res *CopyResult) error {
 	if !res.dry {
-		if err := os.MkdirAll(dst, 0o755); err != nil {
+		if err := fileop.MkdirAll(dst, 0o755); err != nil {
 			return err
 		}
 	}
@@ -203,6 +204,7 @@ func copyFile(src, dst string, fi os.FileInfo) error {
 	if err != nil {
 		return err
 	}
+	fileop.Done("create", dst)
 	if _, err := io.Copy(out, in); err != nil {
 		out.Close()
 		return err
@@ -210,7 +212,9 @@ func copyFile(src, dst string, fi os.FileInfo) error {
 	if err := out.Close(); err != nil {
 		return err
 	}
-	return os.Chtimes(dst, fi.ModTime(), fi.ModTime())
+	err = os.Chtimes(dst, fi.ModTime(), fi.ModTime())
+	fileop.Done("write", dst)
+	return err
 }
 
 // gitBaseline makes the copy a repository with one commit of everything, ignored files

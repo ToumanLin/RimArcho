@@ -661,6 +661,7 @@
   "pack %q has format %d; this RimArcho reads up to %d": "모드팩 %q의 형식은 %d입니다. 이 RimArcho 버전은 형식 %d까지 읽을 수 있습니다",
   "pack %q: %v": "모드팩 %q: %v",
   "pack %s: copying settings: %w": "모드팩 %s의 설정 복사 실패: %w",
+  "pack %s: recording the run: %w": "팩 %s: 실행 기록 실패: %w",
   "pack copy sizes overflow": "모드팩 사본의 총 크기가 계산 범위를 초과합니다",
   "pack has format %d; this RimArcho reads formats 1–%d": "모드팩 형식은 %d입니다. 이 RimArcho 버전은 형식 1~%d을(를) 읽을 수 있습니다",
   "pack has revision %d": "모드팩 판 번호가 잘못되었습니다: %d",

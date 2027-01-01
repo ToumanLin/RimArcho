@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -212,10 +213,10 @@ func (a *App) writeOrigin(ix *Index, m *store.Mod, dir string) error {
 	b, _ := json.MarshalIndent(o, "", "  ")
 	// RimArcho's marker is not an update of the mod: the folder keeps its time (update date).
 	fi, _ := os.Stat(dir)
-	if err := os.MkdirAll(filepath.Join(dir, ".rimarcho"), 0o755); err != nil {
+	if err := fileop.MkdirAll(filepath.Join(dir, ".rimarcho"), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(scan.OriginFile)), append(b, '\n'), 0o644); err != nil {
+	if err := fileop.WriteFile(filepath.Join(dir, filepath.FromSlash(scan.OriginFile)), append(b, '\n'), 0o644); err != nil {
 		return err
 	}
 	if fi != nil {

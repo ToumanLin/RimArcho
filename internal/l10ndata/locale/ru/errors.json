@@ -661,6 +661,7 @@
   "pack %q has format %d; this RimArcho reads up to %d": "Формат сборки %q — %d. Эта версия RimArcho читает форматы до %d",
   "pack %q: %v": "Сборка %q: %v",
   "pack %s: copying settings: %w": "Сборка %s. Не удалось скопировать настройки: %w",
+  "pack %s: recording the run: %w": "сборка %s: не удалось записать запуск: %w",
   "pack copy sizes overflow": "Суммарный размер копий в сборке слишком велик для подсчёта",
   "pack has format %d; this RimArcho reads formats 1–%d": "Формат сборки — %d. Эта версия RimArcho читает форматы 1–%d",
   "pack has revision %d": "Недопустимый номер ревизии сборки: %d",

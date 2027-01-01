@@ -661,6 +661,7 @@
   "pack %q has format %d; this RimArcho reads up to %d": "MODパック %q の形式は %d です。この RimArcho で読み取れるのは形式 %d までです",
   "pack %q: %v": "MODパック %q：%v",
   "pack %s: copying settings: %w": "MODパック %s の設定をコピーできません：%w",
+  "pack %s: recording the run: %w": "パック %s：起動の記録に失敗しました：%w",
   "pack copy sizes overflow": "MODパック内のコピーの合計サイズが計算範囲を超えています",
   "pack has format %d; this RimArcho reads formats 1–%d": "MODパックの形式は %d です。この RimArcho で読み取れるのは形式 1～%d です",
   "pack has revision %d": "MODパックの版番号が無効です：%d",

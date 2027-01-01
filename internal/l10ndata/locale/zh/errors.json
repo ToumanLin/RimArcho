@@ -661,6 +661,7 @@
   "pack %q has format %d; this RimArcho reads up to %d": "整合包 %q 使用格式 %d，当前 RimArcho 最高支持格式 %d",
   "pack %q: %v": "整合包 %q：%v",
   "pack %s: copying settings: %w": "整合包 %s：复制设置失败：%w",
+  "pack %s: recording the run: %w": "整合包 %s：记录这次启动失败：%w",
   "pack copy sizes overflow": "整合包副本总大小超出计算范围",
   "pack has format %d; this RimArcho reads formats 1–%d": "整合包使用格式 %d，当前 RimArcho 支持格式 1–%d",
   "pack has revision %d": "整合包版本号无效：%d",

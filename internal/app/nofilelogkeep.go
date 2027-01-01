@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/fileop"
 )
 
 // The player's own 1.7 logs around a -NoFileLog start (03 §6.3). A 1.7 game started with
@@ -40,7 +41,7 @@ func (a *App) keepDefaultLogs(e *env.Environment) error {
 	if exists(filepath.Join(keep, "from")) {
 		return nil
 	}
-	if err := os.RemoveAll(keep); err != nil {
+	if err := fileop.RemoveAll(keep); err != nil {
 		return err
 	}
 	marked := false
@@ -50,10 +51,7 @@ func (a *App) keepDefaultLogs(e *env.Environment) error {
 			continue
 		}
 		if !marked {
-			if err := os.MkdirAll(keep, 0o755); err != nil {
-				return err
-			}
-			if err := os.WriteFile(filepath.Join(keep, "from"), []byte(dir), 0644); err != nil {
+			if err := fileop.MkdirAll(keep, 0o755); err != nil {
 				return err
 			}
 			marked = true
@@ -62,7 +60,11 @@ func (a *App) keepDefaultLogs(e *env.Environment) error {
 			return err
 		}
 	}
-	return nil
+	if !marked {
+		return nil
+	}
+	// Last: copies without it are not complete and are made again.
+	return fileop.WriteFile(filepath.Join(keep, "from"), []byte(dir), 0644)
 }
 
 var keptLogsMu sync.Mutex
@@ -127,7 +129,7 @@ func (a *App) restoreKeptLogs(e *env.Environment) (err error) {
 	case stub || exists(restoring) && sameModTime(cur, keptCur):
 		if curErr == nil && stub {
 			// If the second replacement fails, the stub will no longer signal a retry.
-			if err := os.WriteFile(restoring, nil, 0644); err != nil {
+			if err := fileop.WriteFile(restoring, nil, 0644); err != nil {
 				return err
 			}
 			if err := copyKeptLog(keptCur, cur); err != nil {
@@ -139,7 +141,7 @@ func (a *App) restoreKeptLogs(e *env.Environment) (err error) {
 				return err
 			}
 		} else if stubHeader(prev, prevHeader) || sameModTime(prev, keptCur) {
-			if err := os.Remove(prev); err != nil && !errors.Is(err, os.ErrNotExist) {
+			if err := fileop.Remove(prev); err != nil && !errors.Is(err, os.ErrNotExist) {
 				return err
 			}
 		}
@@ -152,7 +154,7 @@ func (a *App) restoreKeptLogs(e *env.Environment) (err error) {
 	default:
 		return nil // the run may still be going
 	}
-	return os.RemoveAll(keep)
+	return fileop.RemoveAll(keep)
 }
 
 func sameModTime(a, b string) bool {
@@ -177,15 +179,17 @@ func copyKeptLog(src, dst string) error {
 	if err != nil {
 		return err
 	}
+	fileop.Done("create", tmp)
 	if _, err := io.Copy(out, in); err != nil {
 		out.Close()
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return err
 	}
 	if err := out.Close(); err != nil {
-		os.Remove(tmp)
+		fileop.Remove(tmp)
 		return err
 	}
+	fileop.Done("write", tmp)
 	fi, err := in.Stat()
 	if err != nil {
 		return err
@@ -193,5 +197,5 @@ func copyKeptLog(src, dst string) error {
 	if err := os.Chtimes(tmp, fi.ModTime(), fi.ModTime()); err != nil {
 		return err
 	}
-	return os.Rename(tmp, dst)
+	return fileop.Rename(tmp, dst)
 }

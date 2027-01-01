@@ -30,7 +30,7 @@ type opsRun struct {
 type opsMod struct {
 	Copies int // bits: 1 Mods/, 2 Workshop, 4 a second Workshop item, 8 SteamCMD's folder, 16 none of them there at first; 0 not installed
 	After  int // loads after the package that many before it; 0 none
-	On     int // 0 not enabled, 1 enabled, 2 enabled as <id>_steam, 3 enabled before the others
+	On     int // 0 not enabled, 1 enabled, 2 enabled as <id>_steam, 3 enabled before the others, 4 both as <id>_steam and <id>
 }
 
 // opsStep is a kind of step (opKinds) and what it picks.
@@ -105,7 +105,7 @@ func randomOps(seed uint64) opsRun {
 	var run opsRun
 	copies := []int{1, 2, 2, 2, 3, 3, 6, 7, 8, 9, 10, 0}
 	for i := range 3 + r.IntN(8) {
-		m := opsMod{Copies: copies[r.IntN(len(copies))], On: min(1, r.IntN(4))}
+		m := opsMod{Copies: copies[r.IntN(len(copies))], On: []int{0, 1, 1, 1, 4}[r.IntN(5)]}
 		if r.IntN(12) == 0 {
 			m.Copies |= 16
 		}
@@ -312,6 +312,26 @@ func TestRandomListOps(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// TestListOpsFound plays what longer runs found, in its shortest form.
+func TestListOpsFound(t *testing.T) {
+	t.Parallel()
+	for name, run := range map[string]string{
+		// 07 §3.1: an outside change that adds no undo step does not make the newest one, another
+		// process's, this one's.
+		"no step of its own": "2.0.1;disable.1.0.0,other-process.0.0.0,gone.0.0.0,outside.0.0.0,outside.0.0.0",
+		// 07 §3.3: a version's Mod does not join the group of the Mod in its place.
+		"version with another Mod there": "2.0.1,2.0.1;group.1.0.0,disable.1.0.0,other-list.0.0.0,enable.0.0.0,stage.2.0.1,load-version.0.0.0",
+	} {
+		r, err := parseOpsRun(run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f := r.play(t); f != nil {
+			t.Errorf("%s: %s", name, f.report(r, 0))
+		}
 	}
 }
 
