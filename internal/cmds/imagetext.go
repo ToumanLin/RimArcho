@@ -42,6 +42,9 @@ func imageTexts(c *Ctx, doc *render.Doc, root *render.Node, urls []string) error
 		i++
 		s := n.Section(fmt.Sprintf("image %d", i))
 		s.KV("url", t.URL)
+		if t.Scaled {
+			s.KV("read from", "the smaller cached copy; the original could not be loaded, run again to retry")
+		}
 		switch t.State {
 		case app.ImageTextFound:
 			for _, l := range strings.Split(t.Text(), "\n") {

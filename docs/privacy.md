@@ -89,6 +89,7 @@ replies, which have their own switches.
 | Pictures in descriptions, pages and READMEs | the image hosts the author used | an ordinary image request | `workshop.images off` (or `workshop.fetch off`) for Workshop descriptions |
 | The reader for text in images, once, when you agree to download it | `huggingface.co` or `modelscope.cn`; `files.pythonhosted.org`, `mirrors.aliyun.com` or `pypi.tuna.tsinghua.edu.cn` | nothing of yours; images are read on your PC and not sent anywhere | you start it |
 | "Web translation" of text in an image | Bing Translator, in your browser | the selected text, or all text of that image | you click it each time |
+| The full-size originals of a description's pictures, when you read the text in them | the image hosts the author used | an ordinary image request | you start it; `workshop.images off` reads the smaller copies instead |
 | Collections: importing one, and re-reading those your lists follow when you open All lists | `api.steampowered.com` | the collection IDs | no switch (unfollow the collection) |
 | Preview of a page or Git repository you paste into Add a subscription | that site; a README comes from `raw.githubusercontent.com`, `gitlab.com`, `gitgud.io` or `codeberg.org` | the address; to LoversLab, your session | you paste it |
 | Downloading a Mod from a Git host or download page | that site, and the file hosts it sends RimArcho to | the address; to LoversLab, your session (never to another host) | you start each one |

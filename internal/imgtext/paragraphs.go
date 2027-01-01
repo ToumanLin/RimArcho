@@ -7,7 +7,8 @@ import (
 
 // paragraphs puts lines of one size and colour that stand right under each other together,
 // numbers the paragraphs in reading order and returns the lines paragraph by paragraph.
-func paragraphs(lines []Line) []Line {
+func paragraphs(lines []Line, w int) []Line {
+	row := int(rowStep * max(1, float64(w)/rowWidth))
 	sort.SliceStable(lines, func(i, j int) bool {
 		// lines side by side differ by a few pixels in height: the left one comes first
 		if d := lines[i].Y - lines[j].Y; d != 0 {
@@ -41,7 +42,7 @@ next:
 	// paragraphs that start on one line read from left to right
 	sort.SliceStable(ps, func(i, j int) bool {
 		a, b := lines[ps[i].at[0]], lines[ps[j].at[0]]
-		return a.Y/rowStep < b.Y/rowStep || a.Y/rowStep == b.Y/rowStep && a.X < b.X
+		return a.Y/row < b.Y/row || a.Y/row == b.Y/row && a.X < b.X
 	})
 	out := make([]Line, 0, len(lines))
 	for n, p := range ps {
@@ -54,8 +55,9 @@ next:
 	return out
 }
 
-// rowStep: paragraphs whose tops are in the same band of this many pixels are a row.
-const rowStep = 12
+// rowStep: paragraphs whose tops are in the same band of this many pixels are a row, in a
+// picture up to rowWidth wide; the band grows with a wider one.
+const rowStep, rowWidth = 12, 720
 
 func near(a, b [3]float64) bool {
 	return math.Abs(a[0]-b[0])+math.Abs(a[1]-b[1])+math.Abs(a[2]-b[2]) < 100

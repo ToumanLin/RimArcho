@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"compress/flate"
 	"context"
 	"crypto/sha256"
@@ -314,7 +315,7 @@ func imageTextOf(u string, r *imgtext.Result) ImageText {
 }
 
 // KeptImageTexts are the pictures among urls whose text was read before: nothing is read,
-// downloaded or started.
+// downloaded or started. One with Scaled set can be read better once its original is there.
 func (a *App) KeptImageTexts(urls []string) []ImageText {
 	var out []ImageText
 	for _, u := range urls {
@@ -347,16 +348,24 @@ func (a *App) ReadImageTexts(ctx context.Context, urls []string, done func(Image
 	defer func() { <-imageTextTurn }()
 	// The pictures load while the reader works, which takes those that are ready together:
 	// one process for several pictures loads the models once.
-	ctx, stop := context.WithCancel(ctx)
-	defer stop()
+	ctx, stop := context.WithCancel(netcfg.WithPriority(ctx, netcfg.PriorityVisible))
+	originals, err := a.originalsDir()
+	if err != nil {
+		stop()
+		return err
+	}
 	ready := make(chan loadedImage, imageTextBatch)
+	loaded := make(chan struct{})
+	defer func() {
+		stop()
+		<-loaded
+		os.RemoveAll(originals)
+	}()
 	go func() {
+		defer close(loaded)
 		defer close(ready)
 		for _, u := range urls {
-			im := loadedImage{url: u}
-			if png, _, _, err := a.DescImageContext(netcfg.WithPriority(ctx, netcfg.PriorityVisible), u); err == nil {
-				im.name = filepath.Base(png)
-			}
+			im := a.loadForText(ctx, u, originals)
 			select {
 			case ready <- im:
 			case <-ctx.Done():
@@ -375,8 +384,93 @@ func (a *App) ReadImageTexts(ctx context.Context, urls []string, done func(Image
 	}
 }
 
-// loadedImage is a picture on its way to the reader; name is "" when it did not load.
-type loadedImage struct{ url, name string }
+// loadedImage is a picture on its way to the reader; name is "" when it did not load. task
+// is what the helper gets: the name, and for a picture that was scaled down for the cache
+// also where its original is, or noOriginal.
+type loadedImage struct{ url, name, task string }
+
+const (
+	originalsPrefix = "originals-"
+	noOriginal      = "/-"
+)
+
+// originalsDir is a new folder for the originals of one reading, which removes it again.
+// One that a killed process left goes after a day.
+func (a *App) originalsDir() (string, error) {
+	dir := a.cacheDir("image-text")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", err
+	}
+	old, _ := filepath.Glob(filepath.Join(dir, originalsPrefix+"*"))
+	for _, d := range old {
+		if fi, err := os.Stat(d); err == nil && time.Since(fi.ModTime()) > 24*time.Hour {
+			os.RemoveAll(d)
+		}
+	}
+	return os.MkdirTemp(dir, originalsPrefix)
+}
+
+// loadForText gets a picture's cached copy, and its original when that copy was scaled down
+// and nothing final is known of it. The cache keeps only the copy.
+func (a *App) loadForText(ctx context.Context, u, originals string) loadedImage {
+	im := loadedImage{url: u}
+	png, w, h, err := a.DescImageContext(ctx, u)
+	if err != nil {
+		return im
+	}
+	im.name = filepath.Base(png)
+	im.task = im.name
+	if w < DescImageMaxWidth {
+		return im
+	}
+	if r, ok := a.keptImageText(png); ok && !r.Scaled {
+		return im
+	}
+	switch full, err := a.fetchOriginal(ctx, u, w, h, filepath.Join(originals, im.name)); {
+	case err != nil:
+		im.task += noOriginal
+	case full:
+		im.task += "/" + filepath.Base(originals)
+	}
+	return im
+}
+
+// fetchOriginal stores the file behind u at to when it is larger than the cached copy of
+// w×h; false without an error means the copy has its full size.
+func (a *App) fetchOriginal(ctx context.Context, rawURL string, w, h int, to string) (bool, error) {
+	if !a.WorkshopImages() {
+		return false, errors.New("image downloads are off (workshop.images)")
+	}
+	u, err := url.Parse(strings.TrimSpace(rawURL))
+	if err != nil || !validImageURL(u) {
+		return false, errors.New("not an http(s) image")
+	}
+	body, invalid, err := a.fetchImage(ctx, u)
+	if err != nil {
+		return false, err
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(body))
+	if err != nil {
+		invalid()
+		return false, err
+	}
+	if !readableSize(cfg) {
+		return false, errImageSize
+	}
+	// Another shape is another picture (replaced since, or a host's "not found"): its lines
+	// would not lie on the one shown.
+	if d := cfg.Height*w/cfg.Width - h; cfg.Width < w || d < -1 || d > 1 {
+		return false, errors.New("the picture at this address has changed")
+	}
+	if cfg.Width == w {
+		return false, nil
+	}
+	return true, os.WriteFile(to, body, 0o600)
+}
+
+func readableSize(c image.Config) bool {
+	return c.Width >= 1 && c.Height >= 1 && c.Width <= int(imgtext.MaxPixels)/c.Height && max(c.Width, c.Height) <= imgtext.MaxSide
+}
 
 // imageTextBatch is how many pictures one helper process reads at most.
 const imageTextBatch = 12
@@ -404,20 +498,20 @@ func nextImages(ready <-chan loadedImage) []loadedImage {
 
 func (a *App) readImageBatch(ctx context.Context, batch []loadedImage, done func(ImageText)) error {
 	waiting := map[string][]string{} // a picture to read → its addresses
-	var names []string
+	var tasks, again []string
 	for _, im := range batch {
 		if im.name == "" {
 			done(ImageText{URL: im.url, State: ImageTextNoImage})
-		} else if r, ok := a.keptImageText(a.descImageFile(im.name)); ok {
+		} else if r, ok := a.keptImageText(a.descImageFile(im.name)); ok && (!r.Scaled || strings.HasSuffix(im.task, noOriginal)) {
 			done(imageTextOf(im.url, r))
 		} else {
 			if waiting[im.name] == nil {
-				names = append(names, im.name)
+				tasks = append(tasks, im.task)
 			}
 			waiting[im.name] = append(waiting[im.name], im.url)
 		}
 	}
-	return a.readImageFiles(ctx, names, func(name, state string) {
+	finish := func(name, state string) {
 		r, ok := a.keptImageText(a.descImageFile(name))
 		for _, u := range waiting[name] {
 			if state == ImageTextFound && ok {
@@ -426,6 +520,24 @@ func (a *App) readImageBatch(ctx context.Context, batch []loadedImage, done func
 				done(ImageText{URL: u, State: ImageTextFailed})
 			}
 		}
+	}
+	err := a.readImageFiles(ctx, tasks, func(task, state string) {
+		name, original, _ := strings.Cut(task, "/")
+		if strings.HasPrefix(original, originalsPrefix) {
+			os.Remove(filepath.Join(a.cacheDir("image-text"), original, name))
+			if state == ImageTextFailed { // too much for this computer: the copy may do
+				again = append(again, name+noOriginal)
+				return
+			}
+		}
+		finish(name, state)
+	})
+	if err != nil || len(again) == 0 {
+		return err
+	}
+	return a.readImageFiles(ctx, again, func(task, state string) {
+		name, _, _ := strings.Cut(task, "/")
+		finish(name, state)
 	})
 }
 
@@ -521,10 +633,10 @@ func imageTextEnv(system string) []string {
 	return nil
 }
 
-var imageFileName = regexp.MustCompile(`^[0-9a-f]{20}\.png$`)
+var imageTask = regexp.MustCompile(`^([0-9a-f]{20}\.png)(?:/(-|originals-[0-9]+))?$`)
 
-// ImageTextWorker is the helper: it reads the named pictures of the image cache, stores each
-// result and reports it. check only loads the models.
+// ImageTextWorker is the helper: it reads the named pictures of the image cache (or their
+// originals, see loadedImage), stores each result and reports it. check only loads the models.
 func (a *App) ImageTextWorker(names []string, check bool, report func(string)) error {
 	dir := a.Deps().Status(deps.ImageText).Dir
 	r, err := imgtext.Open(dir, min(4, max(1, runtime.NumCPU()/2)))
@@ -538,10 +650,6 @@ func (a *App) ImageTextWorker(names []string, check bool, report func(string)) e
 	}
 	for _, name := range names {
 		state := ImageTextFound
-		if _, ok := a.keptImageText(a.descImageFile(name)); ok {
-			report(imageTextLine + name + " " + state)
-			continue
-		}
 		if err := a.storeImageText(r, name); err != nil {
 			state = ImageTextFailed
 		}
@@ -550,16 +658,24 @@ func (a *App) ImageTextWorker(names []string, check bool, report func(string)) e
 	return nil
 }
 
-func (a *App) storeImageText(r *imgtext.Reader, name string) error {
-	if !imageFileName.MatchString(name) {
-		return fmt.Errorf("%q is not a cached picture", name)
+func (a *App) storeImageText(r *imgtext.Reader, task string) error {
+	m := imageTask.FindStringSubmatch(task)
+	if m == nil {
+		return fmt.Errorf("%q is not a cached picture", task)
 	}
-	png := a.descImageFile(name)
+	png := a.descImageFile(m[1])
 	key, err := a.imageTextKey(png)
 	if err != nil {
 		return err
 	}
-	f, err := os.Open(png)
+	if kept, ok := a.keptImageText(png); ok && (!kept.Scaled || m[2] == "-") {
+		return nil // another process was faster
+	}
+	from := png
+	if strings.HasPrefix(m[2], originalsPrefix) {
+		from = filepath.Join(filepath.Dir(key), m[2], m[1])
+	}
+	f, err := os.Open(from)
 	if err != nil {
 		return err
 	}
@@ -568,7 +684,7 @@ func (a *App) storeImageText(r *imgtext.Reader, name string) error {
 	if err != nil {
 		return err
 	}
-	if cfg.Width < 1 || cfg.Height < 1 || cfg.Width > int(imgtext.MaxPixels)/cfg.Height {
+	if !readableSize(cfg) {
 		return errImageSize
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
@@ -582,6 +698,7 @@ func (a *App) storeImageText(r *imgtext.Reader, name string) error {
 	if err != nil {
 		return err
 	}
+	res.Scaled = m[2] == "-"
 	b, err := json.Marshal(res)
 	if err != nil {
 		return err

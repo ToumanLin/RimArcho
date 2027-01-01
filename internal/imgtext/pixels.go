@@ -7,24 +7,27 @@ import (
 	"sort"
 )
 
-// flatten copies r of src onto an opaque ground: Steam's dark page colour, or white when
-// the picture's own pixels are dark (dark text on a transparent picture).
+// flatten copies r of src onto an opaque ground: Steam's dark page colour, for which authors
+// draw, or white when a see-through picture holds nothing light (dark text only).
 func flatten(src image.Image, r image.Rectangle) *image.RGBA {
 	im := image.NewRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
 	draw.Draw(im, im.Rect, src, r.Min, draw.Src)
-	var clear bool
-	var light, weight float64
+	clear, light, solid := false, 0, 0
 	for i := 0; i < len(im.Pix); i += 4 {
 		p := im.Pix[i : i+4]
 		clear = clear || p[3] < 255
-		light += .299*float64(p[0]) + .587*float64(p[1]) + .114*float64(p[2]) // premultiplied
-		weight += float64(p[3]) / 255
+		if p[3] >= 128 {
+			solid++
+			if 299*int(p[0])+587*int(p[1])+114*int(p[2]) > 120*1000 {
+				light++
+			}
+		}
 	}
 	if !clear {
 		return im
 	}
 	ground := [3]uint32{27, 40, 56}
-	if weight > 0 && light/weight < 100 {
+	if solid > 0 && light*200 < solid {
 		ground = [3]uint32{255, 255, 255}
 	}
 	for i := 0; i < len(im.Pix); i += 4 {
@@ -91,6 +94,34 @@ func tensor(im *image.RGBA, box image.Rectangle, w, h, W int, n norm) []float32 
 	return out
 }
 
+// shrunk is an opaque im at the size w×h.
+func shrunk(im *image.RGBA, w, h int) *image.RGBA {
+	out := image.NewRGBA(image.Rect(0, 0, w, h))
+	cols := weights(im.Rect.Dx(), w)
+	row := make([]float32, 3*w)
+	for y, k := range weights(im.Rect.Dy(), h) {
+		clear(row)
+		for j, v := range k.v {
+			src := im.Pix[(k.at+j)*im.Stride:]
+			for x, c := range cols {
+				var r, g, b float32
+				for i, u := range c.v {
+					p := src[4*(c.at+i):]
+					r, g, b = r+u*float32(p[0]), g+u*float32(p[1]), b+u*float32(p[2])
+				}
+				row[3*x] += v * r
+				row[3*x+1] += v * g
+				row[3*x+2] += v * b
+			}
+		}
+		for x := range w {
+			p := out.Pix[y*out.Stride+4*x:]
+			p[0], p[1], p[2], p[3] = uint8(row[3*x]+.5), uint8(row[3*x+1]+.5), uint8(row[3*x+2]+.5), 255
+		}
+	}
+	return out
+}
+
 type weight struct {
 	at int
 	v  []float32
@@ -124,8 +155,9 @@ func weights(n, m int) []weight {
 func ink(im *image.RGBA, b image.Rectangle) [3]float64 {
 	count := map[[3]uint8]int{}
 	each := func(f func(p []uint8)) {
-		for y := b.Min.Y; y < b.Max.Y; y++ {
-			for x := b.Min.X; x < b.Max.X; x++ {
+		step := max(1, b.Dy()/64) // large letters need no more samples than small ones
+		for y := b.Min.Y; y < b.Max.Y; y += step {
+			for x := b.Min.X; x < b.Max.X; x += step {
 				f(im.Pix[im.PixOffset(x, y):])
 			}
 		}

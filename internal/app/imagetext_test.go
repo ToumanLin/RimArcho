@@ -34,6 +34,9 @@ type textApp struct {
 	broken map[string]string // host → how it fails: "down", "wrong", "whole"
 	say    func(name string) *imgtext.Result
 	checks error
+	given  []string // the originals the helper was given
+	pics   int      // picture downloads
+	off    bool     // the picture host is down
 }
 
 func sumOf(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
@@ -71,6 +74,10 @@ func (x *textApp) serve(r *http.Request) (*http.Response, error) {
 		return &http.Response{StatusCode: code, Status: http.StatusText(code), Header: http.Header{}, ContentLength: int64(len(b)), Body: io.NopCloser(bytes.NewReader(b)), Request: r}, nil
 	}
 	if host == "images.steamusercontent.com" {
+		x.pics++
+		if x.off {
+			return nil, errors.New("offline")
+		}
 		if strings.Contains(r.URL.Path, "gone") {
 			return answer(404, nil)
 		}
@@ -106,8 +113,18 @@ func (x *textApp) run(ctx context.Context, args []string, line func(string)) err
 	if args[0] == "--check" {
 		return x.checks
 	}
-	for _, name := range args {
-		r := x.say(name)
+	for _, task := range args {
+		name, from, _ := strings.Cut(task, "/")
+		if strings.HasPrefix(from, originalsPrefix) {
+			b, err := os.ReadFile(filepath.Join(x.cacheDir("image-text"), from, name))
+			if err != nil {
+				return err
+			}
+			x.mu.Lock()
+			x.given = append(x.given, string(b))
+			x.mu.Unlock()
+		}
+		r := x.say(task)
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
@@ -118,11 +135,13 @@ func (x *textApp) run(ctx context.Context, args []string, line func(string)) err
 		if err != nil {
 			return err
 		}
-		b, _ := json.Marshal(r)
+		kept := *r
+		kept.Scaled = from == "-"
+		b, _ := json.Marshal(kept)
 		if err := writeCacheFile(key, b); err != nil {
 			return err
 		}
-		line(name + " " + ImageTextFound)
+		line(task + " " + ImageTextFound)
 	}
 	return nil
 }
@@ -333,7 +352,7 @@ func TestRule164ImageTextTimeAndStop(t *testing.T) {
 // The helper takes only names of cached pictures, never a path.
 func TestImageTextWorkerNames(t *testing.T) {
 	x := imageTextApp(t)
-	for _, n := range []string{"../../secret.png", `C:\secret.png`, "x.png", ""} {
+	for _, n := range []string{"../../secret.png", `C:\secret.png`, "x.png", "", "0123456789abcdef0123.png/../secret", "0123456789abcdef0123.png/originals-1/../2"} {
 		if err := x.storeImageText(nil, n); err == nil {
 			t.Errorf("%q was read", n)
 		}
@@ -345,5 +364,139 @@ func TestDescImageURLs(t *testing.T) {
 	got := DescImageURLs("x [img]"+a+"[/img] [img]"+b+"[/img]", "[img]"+a+"[/img]")
 	if !slices.Equal(got, []string{a, b}) {
 		t.Fatalf("%v", got)
+	}
+}
+
+// wide is a picture wider than the cache keeps them; its cached copy is made, as the page
+// does before anything is read.
+func (x *textApp) wide(t *testing.T, name string, w, h int) string {
+	t.Helper()
+	u := "https://images.steamusercontent.com/ugc/" + name + "/"
+	x.files["/ugc/"+name+"/"] = encodePNG(t, w, h)
+	if _, got, _, err := x.DescImage(u); err != nil || got != min(w, DescImageMaxWidth) {
+		t.Fatalf("cached copy %d wide, %v", got, err)
+	}
+	x.pics = 0
+	return u
+}
+
+func (x *textApp) leftovers(t *testing.T) {
+	t.Helper()
+	if left, _ := filepath.Glob(filepath.Join(x.cacheDir("image-text"), originalsPrefix+"*")); len(left) > 0 {
+		t.Errorf("originals left: %v", left)
+	}
+}
+
+// 16 §4.3: a picture the cache holds scaled down is read from its original, downloaded for
+// the reading only; the cache and the page keep the small copy. One the cache holds in full
+// size is not downloaded again, and nothing is once the result is there.
+func TestRule164ImageTextOriginal(t *testing.T) {
+	x := imageTextApp(t)
+	x.install(t)
+	x.say = func(string) *imgtext.Result {
+		return &imgtext.Result{W: 1440, H: 600, Lines: textResult(.97, "Tomb maker").Lines}
+	}
+	big, exact, small := x.wide(t, "big", 1440, 600), x.wide(t, "exact", 720, 300), x.wide(t, "small", 300, 100)
+	png, _ := x.descImagePath(big)
+	before, _ := os.ReadFile(png)
+	got := x.read(t, big, exact, small)
+	if x.pics != 2 || len(x.given) != 1 || x.given[0] != string(x.files["/ugc/big/"]) {
+		t.Fatalf("%d downloads, %d originals read", x.pics, len(x.given))
+	}
+	for _, u := range []string{big, exact, small} {
+		if got[u].State != ImageTextFound || got[u].Scaled {
+			t.Errorf("%s: %+v", u, got[u])
+		}
+	}
+	if got[big].W != 1440 {
+		t.Errorf("boxes in a picture %d wide", got[big].W)
+	}
+	if after, _ := os.ReadFile(png); !bytes.Equal(before, after) {
+		t.Error("the cached picture changed")
+	}
+	x.leftovers(t)
+	x.pics, x.runs = 0, nil
+	x.read(t, big, exact, small)
+	if k := x.KeptImageTexts([]string{big, exact, small}); len(k) != 3 || x.pics != 0 || len(x.runs) != 0 {
+		t.Errorf("again: %d kept, %d downloads, runs %v", len(k), x.pics, x.runs)
+	}
+}
+
+// 16 §4.3: without the original (offline, downloads off, another picture at its address) the
+// scaled copy is read and kept as provisional: it shows, looking at it asks nothing of the
+// network, a later reading tries the original again, and only the original's result is final.
+func TestRule164ImageTextProvisional(t *testing.T) {
+	for name, c := range map[string]struct{ breaks, mends func(*textApp) }{
+		"offline":         {func(x *textApp) { x.off = true }, func(x *textApp) { x.off = false }},
+		"downloads off":   {func(x *textApp) { x.Store.SetMeta("cfg:workshop.images", "off") }, func(x *textApp) { x.Store.SetMeta("cfg:workshop.images", "on") }},
+		"another picture": {func(x *textApp) { x.files["/ugc/big/"] = x.files["/ugc/other/"] }, func(x *textApp) { x.files["/ugc/big/"] = x.files["/ugc/keep/"] }},
+		"too large":       {func(x *textApp) { x.files["/ugc/big/"] = make([]byte, descImageMaxBytes+1) }, func(x *textApp) { x.files["/ugc/big/"] = x.files["/ugc/keep/"] }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			x := imageTextApp(t)
+			x.install(t)
+			x.say = func(string) *imgtext.Result { return textResult(.95, "Tomb maker") }
+			big := x.wide(t, "big", 1440, 600)
+			x.files["/ugc/keep/"], x.files["/ugc/other/"] = x.files["/ugc/big/"], encodePNG(t, 900, 900)
+			c.breaks(x)
+			if got := x.read(t, big)[big]; got.State != ImageTextFound || !got.Scaled || len(x.given) != 0 {
+				t.Fatalf("without the original: %+v, %d originals", got, len(x.given))
+			}
+			x.pics, x.runs = 0, nil
+			if k := x.KeptImageTexts([]string{big}); len(k) != 1 || !k[0].Scaled || x.pics != 0 {
+				t.Fatalf("kept %+v, %d downloads", k, x.pics)
+			}
+			if got := x.read(t, big)[big]; !got.Scaled || len(x.runs) != 0 {
+				t.Fatalf("still without it, the copy was read again: %+v, runs %v", got, x.runs)
+			}
+			c.mends(x)
+			if got := x.read(t, big)[big]; got.Scaled || len(x.given) != 1 {
+				t.Fatalf("with the original: %+v, %d originals", got, len(x.given))
+			}
+			x.leftovers(t)
+		})
+	}
+}
+
+// 16 §4.3: an original this computer cannot read (time, memory, a broken file) falls back to
+// the copy; a stop takes the downloaded originals away.
+func TestRule164ImageTextOriginalTooMuch(t *testing.T) {
+	x := imageTextApp(t)
+	x.install(t)
+	big := x.wide(t, "big", 1440, 600)
+	x.say = func(task string) *imgtext.Result {
+		if !strings.HasSuffix(task, noOriginal) {
+			return nil
+		}
+		return textResult(.95, "Tomb maker")
+	}
+	if got := x.read(t, big)[big]; got.State != ImageTextFound || !got.Scaled {
+		t.Fatalf("%+v", got)
+	}
+	x.leftovers(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	x.say = func(string) *imgtext.Result { cancel(); return nil }
+	if err := x.ReadImageTexts(ctx, []string{big}, func(ImageText) {}); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	x.leftovers(t)
+}
+
+// A folder of originals that a killed process left goes after a day; a fresh one may belong
+// to another process.
+func TestImageTextOldOriginals(t *testing.T) {
+	x := imageTextApp(t)
+	old, err := x.originalsDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fresh, _ := x.originalsDir()
+	past := time.Now().Add(-25 * time.Hour)
+	os.Chtimes(old, past, past)
+	now, _ := x.originalsDir()
+	for dir, want := range map[string]bool{old: false, fresh: true, now: true} {
+		if _, err := os.Stat(dir); (err == nil) != want {
+			t.Errorf("%s there: %v, want %v", filepath.Base(dir), err == nil, want)
+		}
 	}
 }

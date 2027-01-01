@@ -112,7 +112,7 @@ func TestReadTallPictureInPieces(t *testing.T) {
 		}
 	}
 	at := 0
-	for _, x := range tiles(5000) { // the pieces' own rows meet without a gap
+	for _, x := range tiles(600, 5000) { // the pieces' own rows meet without a gap
 		if x.from != at || x.y0 > x.from || x.y1 < x.to {
 			t.Fatalf("piece %+v after %d", x, at)
 		}
@@ -120,6 +120,49 @@ func TestReadTallPictureInPieces(t *testing.T) {
 	}
 	if at != 5000 {
 		t.Fatalf("pieces end at %d", at)
+	}
+}
+
+// 16 §4.3: a picture far larger than the page is searched for lines on a small copy, so
+// memory stays bounded, while the letters come from the full picture and the boxes are in
+// its pixels: the same share of the picture as on a copy a quarter of the size.
+func TestRule164ImageTextLargePicture(t *testing.T) {
+	scale := func(b image.Rectangle, k int) image.Rectangle {
+		return image.Rect(k*b.Min.X, k*b.Min.Y, k*b.Max.X, k*b.Max.Y)
+	}
+	bars := []image.Rectangle{image.Rect(60, 40, 500, 70), image.Rect(60, 400, 460, 424), image.Rect(60, 900, 600, 930)}
+	read := func(k int) (*Result, *detNet) {
+		det, rec := &detNet{}, &recNet{words: []string{"one", "two", "three"}, sure: .95}
+		var big []image.Rectangle
+		for _, b := range bars {
+			big = append(big, scale(b, k))
+		}
+		got, err := (&Reader{det: det, rec: rec, dict: letters}).Read(picture(720*k, 1000*k, big...))
+		if err != nil || len(got.Lines) != len(bars) {
+			t.Fatalf("at %d: %+v %v", k, got, err)
+		}
+		return got, det
+	}
+	small, _ := read(1)
+	large, det := read(4)
+	if large.W != 2880 || large.H != 4000 || large.Text() != small.Text() {
+		t.Fatalf("%dx%d %q, small %q", large.W, large.H, large.Text(), small.Text())
+	}
+	for _, s := range det.sizes {
+		if s.X*s.Y > 2_200_000 {
+			t.Errorf("searched at %v", s)
+		}
+	}
+	for i, l := range large.Lines {
+		b := image.Rect(l.X, l.Y, l.X+l.W, l.Y+l.H)
+		if !scale(bars[i], 4).In(b) {
+			t.Errorf("line %d at %v misses %v", i, b, scale(bars[i], 4))
+		}
+		for name, d := range map[string]int{"x": l.X/4 - small.Lines[i].X, "y": l.Y/4 - small.Lines[i].Y, "w": l.W/4 - small.Lines[i].W, "h": l.H/4 - small.Lines[i].H} {
+			if d < -8 || d > 8 {
+				t.Errorf("line %d: %s is %d px off on the page", i, name, d)
+			}
+		}
 	}
 }
 
@@ -178,7 +221,7 @@ func TestParagraphs(t *testing.T) {
 		l("warning", 20, 108, 300, 20, gold),
 		l("later", 20, 150, 300, 20, white),
 		l("right", 400, 58, 200, 20, white), l("column", 400, 84, 200, 20, white),
-	})}).Text()
+	}, 720)}).Text()
 	if want := "Title\nfirst second\nright column\nwarning\nlater"; got != want {
 		t.Fatalf("%q, want %q", got, want)
 	}
@@ -234,6 +277,25 @@ func TestFlattenTransparent(t *testing.T) {
 		if p := got.RGBAAt(10, 10); p.R != c.text {
 			t.Errorf("text %d became %v", c.text, p)
 		}
+	}
+}
+
+// A dark picture that fades out keeps its light letters readable: only one with nothing light
+// in it gets a white ground.
+func TestFlattenDarkPictureWithLightText(t *testing.T) {
+	im := image.NewNRGBA(image.Rect(0, 0, 200, 20))
+	draw.Draw(im, image.Rect(0, 0, 150, 20), image.Black, image.Point{}, draw.Src)
+	draw.Draw(im, image.Rect(150, 5, 160, 15), image.NewUniform(color.NRGBA{220, 220, 220, 255}), image.Point{}, draw.Src)
+	if p := flatten(im, im.Rect).RGBAAt(190, 10); p.R > 60 {
+		t.Errorf("light letters on %v", p)
+	}
+}
+
+func TestShrunkKeepsColours(t *testing.T) {
+	im := picture(400, 200, image.Rect(0, 0, 200, 200))
+	got := shrunk(im, 100, 50)
+	if got.Rect.Dx() != 100 || got.Rect.Dy() != 50 || got.RGBAAt(20, 25) != im.RGBAAt(80, 100) || got.RGBAAt(80, 25) != im.RGBAAt(320, 100) {
+		t.Errorf("%v: %v %v", got.Rect, got.RGBAAt(20, 25), got.RGBAAt(80, 25))
 	}
 }
 

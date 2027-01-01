@@ -15,7 +15,7 @@ const shown = new Set(); // the descriptions on screen: { desc, key, urls, … }
 export function imageText(desc) {
   const pics = [...desc.querySelectorAll("img[data-url]")];
   if (!pics.length) return;
-  const d = { desc, urls: [...new Set(pics.map((p) => p.dataset.url))], texts: new Map(), info: null };
+  const d = { desc, urls: [...new Set(pics.map((p) => p.dataset.url))], texts: new Map(), again: new Set(), info: null };
   d.key = d.urls.join("\n");
   for (const p of pics) {
     const box = el("div", "itx");
@@ -35,7 +35,8 @@ export function imageText(desc) {
 
 async function load(d) {
   try { d.info = await api.ImageTexts(d.urls); } catch { return; } // no reader, no button
-  for (const t of d.info?.texts || []) place(d, t);
+  // one read from a smaller copy shows, and the button offers to read it from the original
+  for (const t of d.info?.texts || []) { place(d, t); if (t.again) d.again.add(t.url); }
   drawSlot(d);
 }
 
@@ -178,7 +179,7 @@ function drawSlot(d) {
   if (!d.info?.available && !d.info?.ready) return s.replaceChildren();
   if (ofRun(d)) return act(Tf("Reading %d/%d", Math.min(run.n + 1, run.total), run.total), () => api.StopImageTexts().catch(() => {}), T("Stop"));
   if (want === d.key) return s.replaceChildren(el("span", "desc-note", T("Downloading…") + (d.got ? " " + d.got + "%" : "")));
-  const r = summary([...d.texts.values()], d.urls.length);
+  const r = summary([...d.texts.values()].filter((t) => !d.again.has(t.url)), d.urls.length);
   if (r.kind === "ask") return act(T("Read text in images"), () => read(d));
   if (r.kind === "retry") return act(r.text, () => read(d), T("Try again"));
   const note = el("span", "desc-note", r.text || "");
@@ -197,7 +198,7 @@ async function read(d) {
     return;
   }
   // those in view first, then from the top
-  const urls = d.urls.filter((u) => d.texts.get(u)?.state !== "text" && d.texts.get(u)?.state !== "none");
+  const urls = d.urls.filter((u) => d.again.has(u) || d.texts.get(u)?.state !== "text" && d.texts.get(u)?.state !== "none");
   const seen = new Set([...d.desc.querySelectorAll(".itx")].filter(inView).map((b) => b.querySelector("img")?.dataset.url));
   urls.sort((a, b) => seen.has(b) - seen.has(a));
   const old = run;
@@ -241,7 +242,7 @@ export function event(ev) {
     return;
   }
   run.n = ev.n;
-  for (const d of ds) { place(d, ev.text); drawSlot(d); }
+  for (const d of ds) { d.again.delete(ev.text.url); place(d, ev.text); drawSlot(d); }
   // the player went to another Mod: what is read is kept, the rest waits for a new click
   if (!ds.length) api.StopImageTexts().catch(() => {});
 }

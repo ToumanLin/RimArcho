@@ -102,7 +102,7 @@ Never do the following:
 
 Surfaces (`internal/surface/**`) and `internal/cmds` call app or view for every write. `TestArchSurfaceWrites` lists their remaining own writes, each with its reason; those marked "open question" are to move into app.
 
-Public README previews under cache/network-readme (32 MiB) use a hash of the raw revision URL and store text and validators. Description pictures under cache/workshop-img (512 MiB) are decoded PNGs. Text read in them is under cache/image-text (32 MiB), one JSON file per picture content. All three evict oldest known entries first. Session page reuse is in memory only.
+Public README previews under cache/network-readme (32 MiB) use a hash of the raw revision URL and store text and validators. Description pictures under cache/workshop-img (512 MiB) are decoded PNGs. Text read in them is under cache/image-text (32 MiB), one JSON file per picture content. While a reading runs, originals of scaled-down pictures lie in cache/image-text/originals-*; it removes them, and a folder left by a killed process goes after a day. All three evict oldest known entries first. Session page reuse is in memory only.
 
 Confirmed Steam Workshop repair (11 §1) stages only changed files under cache/workshop-connector, then replaces verified files individually via temporary siblings in the installed item. It does not edit ACF, remove extra files or change subscriptions.
 

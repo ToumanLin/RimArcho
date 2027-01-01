@@ -401,9 +401,38 @@ func (a *App) DescImageContext(ctx context.Context, rawURL string) (path string,
 }
 
 func (a *App) downloadImage(ctx context.Context, path string, u *url.URL) (w, h int, err error) {
+	// Download whole, then wait for a decode slot: a slow server holds no slot.
+	body, invalid, err := a.fetchImage(ctx, u)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer func() {
+		if err != nil {
+			invalid()
+		}
+	}()
+	w, h, err = makeCachedPNGContext(ctx, path, DescImageMaxWidth, func() (io.ReadSeeker, func(), error) {
+		return bytes.NewReader(body), func() {}, nil
+	})
+	var bad decodeError
+	switch {
+	case errors.Is(err, errImageSize):
+		return 0, 0, errors.New("image size out of range")
+	case errors.As(err, &bad):
+		return 0, 0, errors.New("cannot decode the image")
+	case err != nil:
+		return 0, 0, err
+	}
+	trimMedia(filepath.Dir(path), ".png", path, 512<<20)
+	return w, h, nil
+}
+
+// fetchImage downloads a description image's file as it is; invalid notes on the transfer
+// that the file turned out to be no picture.
+func (a *App) fetchImage(ctx context.Context, u *url.URL) (body []byte, invalid func(), err error) {
 	req, err := http.NewRequestWithContext(ctx, "GET", imageURL(u), nil)
 	if err != nil {
-		return 0, 0, errors.New("invalid image request")
+		return nil, nil, errors.New("invalid image request")
 	}
 	req.Header.Set("User-Agent", UserAgent)
 	client := a.OperationClient("image")
@@ -422,39 +451,26 @@ func (a *App) downloadImage(ctx context.Context, path string, u *url.URL) (w, h 
 	resp, err := client.Do(req)
 	if err != nil {
 		// Even nested transport errors can contain signed URLs.
-		return 0, 0, errors.New("image download failed")
+		return nil, nil, errors.New("image download failed")
 	}
 	defer resp.Body.Close()
+	invalid = func() { netcfg.TransferOutcome(resp, "invalid") }
 	defer func() {
 		if err != nil {
 			netcfg.TransferOutcome(resp, "invalid")
 		}
 	}()
 	if resp.StatusCode != http.StatusOK {
-		return 0, 0, fmt.Errorf("image download failed: HTTP %d", resp.StatusCode)
+		return nil, nil, fmt.Errorf("image download failed: HTTP %d", resp.StatusCode)
 	}
-	// Download whole, then wait for a decode slot: a slow server holds no slot.
-	body, err := io.ReadAll(io.LimitReader(resp.Body, descImageMaxBytes+1))
+	body, err = io.ReadAll(io.LimitReader(resp.Body, descImageMaxBytes+1))
 	if err != nil {
-		return 0, 0, errors.New("image download failed")
+		return nil, nil, errors.New("image download failed")
 	}
 	if len(body) > descImageMaxBytes {
-		return 0, 0, errors.New("image larger than 16 MB")
+		return nil, nil, errors.New("image larger than 16 MB")
 	}
-	w, h, err = makeCachedPNGContext(ctx, path, DescImageMaxWidth, func() (io.ReadSeeker, func(), error) {
-		return bytes.NewReader(body), func() {}, nil
-	})
-	var bad decodeError
-	switch {
-	case errors.Is(err, errImageSize):
-		return 0, 0, errors.New("image size out of range")
-	case errors.As(err, &bad):
-		return 0, 0, errors.New("cannot decode the image")
-	case err != nil:
-		return 0, 0, err
-	}
-	trimMedia(filepath.Dir(path), ".png", path, 512<<20)
-	return w, h, nil
+	return body, invalid, nil
 }
 
 // descImageMaxBytes is the most a description image may download.

@@ -22,15 +22,19 @@ import (
 
 // Version names what decides a result: the models and the steps around them. A change
 // makes stored results stale.
-const Version = "ppocr6s-1"
+const Version = "ppocr6s-2"
 
 // Limits of one picture.
 const (
 	MaxSide   = 40000 // longest side the reader accepts
 	MaxPixels = 40e6
-	tileH     = 1600 // a taller picture is read in pieces, so memory stays bounded
-	tileLap   = 200
-	maxLines  = 2000
+	// Lines are found on the picture at most findW wide, in pieces at most tileH high (and
+	// findArea large), so memory stays bounded; the letters are read from the full picture.
+	findW    = 1200
+	findArea = 1.6e6
+	tileH    = 1600
+	tileLap  = 200
+	maxLines = 2000
 )
 
 // Line is one line of text and its box in the picture's pixels.
@@ -54,6 +58,8 @@ type Result struct {
 	// Unread counts the places that look like a line of text but could not be read: another
 	// script, or ornament.
 	Unread int `json:"unread,omitempty"`
+	// Scaled: this was read from a smaller copy, for want of the original.
+	Scaled bool `json:"scaled,omitempty"`
 }
 
 // Text is the picture's text: one line per paragraph.
@@ -157,7 +163,7 @@ func (r *Reader) Read(src image.Image) (*Result, error) {
 		return nil, errSize
 	}
 	out := &Result{W: w, H: h}
-	for _, t := range tiles(h) {
+	for _, t := range tiles(w, h) {
 		part := flatten(src, image.Rect(b.Min.X, b.Min.Y+t.y0, b.Max.X, b.Min.Y+t.y1))
 		lines, unread, err := r.readPart(part)
 		if err != nil {
@@ -176,24 +182,29 @@ func (r *Reader) Read(src image.Image) (*Result, error) {
 			return nil, fmt.Errorf("more than %d lines of text", maxLines)
 		}
 	}
-	out.Lines = paragraphs(out.Lines)
+	out.Lines = paragraphs(out.Lines, w)
 	return out, nil
 }
+
+// shrink is how many times smaller a picture w wide is made to find its lines.
+func shrink(w int) float64 { return max(1, float64(w)/findW) }
 
 // tile reads rows y0 to y1 and keeps the lines whose middle is in from to to.
 type tile struct{ y0, y1, from, to int }
 
-func tiles(h int) []tile {
-	if h <= tileH+tileLap {
+func tiles(w, h int) []tile {
+	k := shrink(w)
+	high, lap := int(k*min(tileH, findArea*k/float64(w))), int(k*tileLap)
+	if h <= high+lap {
 		return []tile{{0, h, 0, h}}
 	}
 	var out []tile
-	for y := 0; ; y += tileH - tileLap {
-		t := tile{y0: y, y1: y + tileH, from: y + tileLap/2, to: y + tileH - tileLap/2}
+	for y := 0; ; y += high - lap {
+		t := tile{y0: y, y1: y + high, from: y + lap/2, to: y + high - lap/2}
 		if y == 0 {
 			t.from = 0
 		}
-		if t.y1+tileLap >= h {
+		if t.y1+lap >= h {
 			t.y1, t.to = h, h
 			return append(out, t)
 		}
@@ -203,7 +214,13 @@ func tiles(h int) []tile {
 
 // readPart finds the lines of one piece and reads each; unread counts those it cannot read.
 func (r *Reader) readPart(im *image.RGBA) (out []Line, unread int, err error) {
-	w, h := im.Rect.Dx(), im.Rect.Dy()
+	// lines are found on a small copy: a larger one costs memory and finds no more
+	small := im
+	zoom := shrink(im.Rect.Dx())
+	if zoom > 1 {
+		small = shrunk(im, int(float64(im.Rect.Dx())/zoom), max(1, int(float64(im.Rect.Dy())/zoom)))
+	}
+	w, h := small.Rect.Dx(), small.Rect.Dy()
 	// a border, and more above and below a very flat picture: the detector misses text
 	// that touches the edge
 	pad, padY := 12, 12
@@ -222,7 +239,7 @@ func (r *Reader) readPart(im *image.RGBA) (out []Line, unread int, err error) {
 		framed.Pix[i] = 255
 	}
 	for y := 0; y < h; y++ {
-		copy(framed.Pix[framed.PixOffset(pad, padY+y):][:4*w], im.Pix[y*im.Stride:][:4*w])
+		copy(framed.Pix[framed.PixOffset(pad, padY+y):][:4*w], small.Pix[y*small.Stride:][:4*w])
 	}
 	prob, shape, err := r.det.run(tensor(framed, framed.Rect, W, H, W, detNorm), H, W)
 	if err != nil {
@@ -232,7 +249,19 @@ func (r *Reader) readPart(im *image.RGBA) (out []Line, unread int, err error) {
 		return nil, 0, fmt.Errorf("unexpected detector output %v", shape)
 	}
 	for _, b := range boxes(prob, W, H, float64(pw)/float64(W), float64(ph)/float64(H), framed.Rect) {
-		text, sure, err := r.readLine(framed, b)
+		// the letters are read from the picture itself; one not made smaller keeps its
+		// border, which helps with text at the edge
+		page, at := framed, b
+		b = b.Sub(image.Pt(pad, padY))
+		if zoom > 1 {
+			b = image.Rect(int(float64(b.Min.X)*zoom), int(float64(b.Min.Y)*zoom), int(math.Ceil(float64(b.Max.X)*zoom)), int(math.Ceil(float64(b.Max.Y)*zoom)))
+			at = b.Intersect(im.Rect)
+			page = im
+		}
+		if b = b.Intersect(im.Rect); b.Empty() {
+			continue
+		}
+		text, sure, err := r.readLine(page, at)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -241,10 +270,6 @@ func (r *Reader) readPart(im *image.RGBA) (out []Line, unread int, err error) {
 			if b.Dx() > 3*b.Dy() {
 				unread++
 			}
-			continue
-		}
-		b = b.Sub(image.Pt(pad, padY)).Intersect(im.Rect)
-		if b.Empty() {
 			continue
 		}
 		out = append(out, Line{X: b.Min.X, Y: b.Min.Y, W: b.Dx(), H: b.Dy(), Text: text, Sure: math.Round(sure*1000) / 1000, ink: ink(im, b)})

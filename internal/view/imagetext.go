@@ -20,13 +20,14 @@ type ImageText struct {
 	H     int            `json:"h"`
 	Lines []imgtext.Line `json:"lines"`
 	Text  string         `json:"text"`
+	Again bool           `json:"again"` // read from a smaller copy: reading again can do better
 	Parts int            `json:"parts"` // pages the web translation of all of it takes
 }
 
 // ImageTextOf prepares one result.
 func ImageTextOf(t app.ImageText) ImageText {
 	text := t.Text()
-	return ImageText{URL: t.URL, State: t.State, W: t.W, H: t.H, Lines: t.Lines, Text: text, Parts: len(TranslateParts(text))}
+	return ImageText{URL: t.URL, State: t.State, W: t.W, H: t.H, Lines: t.Lines, Text: text, Again: t.Scaled, Parts: len(TranslateParts(text))}
 }
 
 // ImageTexts is what the window knows of a description's images before anything is read.

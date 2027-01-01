@@ -110,3 +110,24 @@ test("selected lines join into paragraphs", async () => {
   assert.equal(q.joinLines([{ text: "raise", par: "0" }, { text: "tombs", par: "0" }, { text: "", par: "1" }, { text: "Needs", par: "2" }]), "raise tombs\nNeeds");
   assert.equal(q.joinLines([{ text: han, par: "0" }, { text: han, par: "0" }, { text: "Mod", par: "0" }]), han + han + " Mod");
 });
+
+test("a text read from a smaller copy shows, and the button offers the original once", async () => {
+  const p = await page({ ready: true, available: true, texts: [{ ...found(A, line("rough", 0, 1)), again: true }, found(B, line("x", 0, 1))] });
+  assert.equal(p.desc.querySelectorAll(".itx-line").length, 2);
+  assert.equal(p.word(), "Read text in images");
+  p.slot().onclick();
+  await flush();
+  assert.deepEqual([...p.calls.read[0]], [A]);
+  p.q.event({ id: 7, n: 1, text: { ...found(A, line("rough", 0, 1)), again: true } });
+  p.q.event({ id: 7, end: true });
+  assert.equal(p.word(), ""); // still offline: it does not ask again on this page
+});
+
+test("a line covers the same share of the picture shown, whatever size it was read at", async () => {
+  const at = async (k) => {
+    const l = { x: 10 * k, y: 10 * k, w: 100 * k, h: 20 * k, t: "Tomb maker", s: .97, p: 0 };
+    const p = await page({ ready: true, available: true, texts: [{ url: A, state: "text", w: 720 * k, h: 300 * k, lines: [l], text: l.t, parts: 1 }] }, { urls: [A] });
+    return p.desc.querySelector(".itx-line").style.cssText;
+  };
+  assert.equal(await at(4), await at(1));
+});
