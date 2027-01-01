@@ -875,5 +875,5 @@
   "the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)": "卡顿分析需要列表里有 Archo Monitor %s 或更新版本，%s 里没有：什么都没有启动（archo monitor add 可以把它加进当前列表）",
   "side %s: %w": "比较的 %s 边：%w",
   "%s does not have %s, so there is nothing to compare": "%s 里没有 %s，没有可比的",
-  "Archo Monitor measures the test and would be left out with %s": "测试靠 Archo Monitor 来测，拿掉 %s 就会连它一起拿掉"
+  "Archo Monitor measures the test and would be left out with %s": "测试靠 Archo Monitor 来测，停用 %s 就会连它一起停用"
 }

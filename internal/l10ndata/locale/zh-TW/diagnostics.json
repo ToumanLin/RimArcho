@@ -1098,16 +1098,16 @@
   "%s faster at speed 3": "3 倍速時快了 %s",
   "%s slower at speed 3": "3 倍速時慢了 %s",
   "the game reaches its full speed without it, so it may save more": "不帶它時遊戲已跑滿速度，實際可能省得更多",
-  "%d Mods that need it were left out too": "依賴它的 %d 個 Mod 也一起拿掉了",
+  "%d Mods that need it were left out too": "依賴它的 %d 個 Mod 也一起停用了",
   "%d Mods that need it stayed": "依賴它的 %d 個 Mod 留著",
   "Charged to it": "算在它頭上",
-  "Saved without it": "拿掉它省下",
+  "Saved without it": "停用它省下",
   "How much sooner a tick was done at speed 3, measured with and without it": "3 倍速時每 tick 提前了多久算完，帶它和不帶它各測過",
-  "Only the Mods' code is timed. Game code a Mod calls counts as the Mod's, and so does a part of the game it replaces. So taking the Mod out can save less than its share.": "只有 Mod 的程式碼會計時。Mod 呼叫的遊戲程式碼算在 Mod 頭上，它替換掉的那部分遊戲功能也一樣。所以拿掉它，省下的可能比它的占比少。",
+  "Only the Mods' code is timed. Game code a Mod calls counts as the Mod's, and so does a part of the game it replaces. So taking the Mod out can save less than its share.": "只有 Mod 的程式碼會計時。Mod 呼叫的遊戲程式碼算在 Mod 頭上，它替換掉的那部分遊戲功能也一樣。所以停用它，省下的可能比它的占比少。",
   "A Mod's share includes what it does for the game": "Mod 的占比包含它替遊戲做的事",
   "%d kinds of error only without it: the save may use it": "不帶它才有的報錯有 %d 種：存檔可能用到了它",
   "the test ran on a copy, so your save is as it was": "測試用的是副本，你的存檔沒動",
   "Compare with and without it": "帶它和不帶它各跑一遍來比",
-  "B also runs without": "B 還會拿掉",
-  "Together with the Mods left out with it.": "和一起拿掉的 Mod 合計。"
+  "B also runs without": "B 還會停用",
+  "Together with the Mods left out with it.": "和一起停用的 Mod 合計。"
 }
