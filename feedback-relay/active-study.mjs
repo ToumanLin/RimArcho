@@ -33,6 +33,7 @@ function outcomes(o,rows,region){
    }
    if(k!=="rsc"){
     if(l.catalog&&!ok(l.catalog))return "catalog";
+    if(o.httpOnly&(k.startsWith("cn")?1:2))return "httpOnly";
     if(o.absent&(k.startsWith("cn")?1:2))return "absent";
     if(k.endsWith("64")&&l[k.slice(0,-2)]&&!ok(l[k.slice(0,-2)]))return "manifest";
    }
@@ -51,7 +52,10 @@ function outcomes(o,rows,region){
 function valid(o){
  const detailed=Object.hasOwn(o??{},"selected");
  const certs=Object.hasOwn(o??{},"certificates");
- const fields=detailed?"absent,build,"+(certs?"certificates,":"")+"deadline,language,legs,plan,selected":"build,language,legs,plan";
+ const http=Object.hasOwn(o??{},"httpOnly");
+ if(http&&(!detailed||!Number.isInteger(o.httpOnly)||o.httpOnly<1||o.httpOnly>3||(o.httpOnly&o.absent)||
+    !ok(o.legs?.catalog)||(o.httpOnly&1&&o.legs.cncdn)||(o.httpOnly&2&&o.legs.cdn)))return false;
+ const fields=detailed?"absent,build,"+(certs?"certificates,":"")+"deadline,"+(http?"httpOnly,":"")+"language,legs,plan,selected":"build,language,legs,plan";
  if(!o || Object.keys(o).sort().join()!==fields ||
     !Number.isInteger(o.plan)||o.plan<0||o.plan>99999999||
     !["zh-Hans","other"].includes(o.language)||typeof o.build!=="string"||

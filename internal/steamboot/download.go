@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -179,22 +180,37 @@ func chunks(b []byte) ([]msg, error) {
 	return result, nil
 }
 func (s source) transfer(ctx context.Context, f *os.File, list []msg) error {
+	return transferChunks(ctx, len(list), func(ctx context.Context, i, j int) error {
+		c := list[j]
+		b, e := s.read(ctx, "chunk/"+hex.EncodeToString(c.get(1)), i)
+		if e != nil {
+			return e
+		}
+		b, e = unpack(s.key, b, c)
+		if e != nil {
+			return e
+		}
+		_, e = f.WriteAt(b, int64(c.u(3)))
+		return e
+	})
+}
+
+// Workers keep their server offset but not a private queue. A slow cache
+// can hold up one in-flight block, not every fourth block in the package.
+func transferChunks(ctx context.Context, count int, run func(context.Context, int, int) error) error {
 	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	var wg sync.WaitGroup
+	var next atomic.Int64
 	errs := make(chan error, 4)
 	for i := range 4 {
 		wg.Go(func() {
-			for j := i; j < len(list); j += 4 {
-				c := list[j]
-				b, e := s.read(ctx, "chunk/"+hex.EncodeToString(c.get(1)), i)
-				if e == nil {
-					b, e = unpack(s.key, b, c)
+			for ctx.Err() == nil {
+				j := int(next.Add(1) - 1)
+				if j >= count {
+					return
 				}
-				if e == nil {
-					_, e = f.WriteAt(b, int64(c.u(3)))
-				}
-				if e != nil {
+				if e := run(ctx, i, j); e != nil {
 					errs <- e
 					stop()
 					return
@@ -204,7 +220,10 @@ func (s source) transfer(ctx context.Context, f *os.File, list []msg) error {
 	}
 	wg.Wait()
 	close(errs)
-	return <-errs
+	if err := <-errs; err != nil {
+		return err
+	}
+	return ctx.Err()
 }
 
 // Fetch writes one fixed package to a fresh private path. The digest must

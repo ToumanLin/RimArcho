@@ -95,6 +95,11 @@ func TestRule17StudySelection(t *testing.T) {
 	r := Report{Legs: map[string]string{}}
 	q := round{r: &r}
 	q.execute(ctx, [6]bool{false, true, true})
+	q.record("httpother", 0, false)
+	if r.HTTPOnly != 2 || r.Absent != 0 {
+		t.Fatal(r)
+	}
+	r.HTTPOnly = 0
 	q.record("nocn", 0, false)
 	q.record("cdn", time.Second, false)
 	if r.Selected != 6 || r.Absent != 1 || len(r.Legs) != 1 || r.Legs["cdn"] != "fail/lt3s" {

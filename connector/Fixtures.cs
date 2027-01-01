@@ -394,9 +394,12 @@ static class Fixtures
             Check(!Program.Eligible(item, [42]));
 
             Server plain = new System.Net.DnsEndPoint("test.invalid", 80);
-            var secure = Pool.Https(plain);
-            Check(secure is { Host: "test.invalid", Port: 443, Protocol: Server.ConnectionProtocol.HTTPS });
-            Check(Pool.Https(new System.Net.DnsEndPoint("127.0.0.1", 80)) is null);
+            Server secure = new System.Net.DnsEndPoint("test.invalid", 443);
+            Check(Pool.SelectHttps([plain, secure, secure]).Single() == secure);
+            Check(Pool.SelectHttps([]).Length == 0);
+            var fallback = Pool.SelectHttps([plain]);
+            Check(fallback.Length == 2 && fallback.All(s => s.Protocol == Server.ConnectionProtocol.HTTPS &&
+                s.Host!.EndsWith(".steamcontent.com", StringComparison.Ordinal)));
             var tls = new Pool([plain, secure!]);
             int rejected = 0;
             Task<int> TryTls(Server s) {

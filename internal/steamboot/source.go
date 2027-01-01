@@ -20,6 +20,7 @@ const BetaRSC = 3864369932
 
 type source struct {
 	hosts     []string
+	httpOnly  uint8     // Groups offered without any HTTPS-capable node.
 	failed    *sync.Map // per package only; never shared with another download
 	key       []byte
 	gid, code uint64
@@ -97,7 +98,7 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	out.key = b.get(3)
 	out, e = servers(ctx, s, out)
 	// Download fallbacks are not assignments from the server directory.
-	if len(out.hosts) > 0 && len(out.hosts) < 4 {
+	if e == nil && len(out.hosts) < 4 {
 		out.hosts = append(out.hosts, "cache9-lax2.steamcontent.com", "cache1-lax2.steamcontent.com")
 	}
 	valid = e == nil
@@ -114,15 +115,32 @@ func servers(ctx context.Context, s *cm, out source) (source, error) {
 	if e != nil {
 		return out, fmt.Errorf("cdn: %w", e)
 	}
-	for _, v := range b.fields(1) {
+	return assigned(out, b.fields(1))
+}
+
+// Only download resolution may supplement the directory with fixed HTTPS
+// mirrors. Keep explicit HTTP-only assignments distinct from missing groups.
+func assigned(out source, entries []msg) (source, error) {
+	var offered, usable uint8
+	for _, v := range entries {
 		h := string(v.get(8))
 		local := localCDN(h)
 		if (local || strings.HasSuffix(h, ".steamcontent.com")) && !strings.ContainsAny(h, "/:@?#") && v.u(10) == 0 {
+			group := uint8(2)
+			if local {
+				group = 1
+			}
+			offered |= group
+			if string(v.get(12)) == "unavailable" {
+				continue
+			}
+			usable |= group
 			out.hosts = append(out.hosts, h)
 		}
 	}
-	if len(out.hosts) == 0 {
-		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))
+	out.httpOnly = offered &^ usable
+	if offered == 0 {
+		return out, fmt.Errorf("no CDN (%d servers)", len(entries))
 	}
 	out.failed = &sync.Map{}
 	return out, nil

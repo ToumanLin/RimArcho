@@ -7,19 +7,21 @@ using SteamKit2.CDN;
 // item counters. Only sample real requests. Never persist a host or token.
 internal sealed class Pool
 {
-    internal static Pool ForApp(IEnumerable<Server> servers, uint app) => new(servers
+    internal static Pool ForApp(IEnumerable<Server> servers, uint app) => new(SelectHttps(servers
         .Where(s => !string.IsNullOrEmpty(s.Host) && !s.UseAsProxy && s.Type is "SteamCache" or "CDN" &&
-            (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(app)))
-        .OrderByDescending(s => s.Protocol == Server.ConnectionProtocol.HTTPS).ThenBy(s => s.WeightedLoad)
-        .Select(Https).OfType<Server>().DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray());
+            (s.AllowedAppIds is not { Length: > 0 } || s.AllowedAppIds.Contains(app)))));
 
-    // Steam sometimes advertises only HTTP. Keep the assigned DNS name and
-    // require normal TLS verification on 443; never fall back to plaintext.
-    internal static Server? Https(Server s)
+    // Keep SteamKit's original TLS server (including VHost). An HTTP-only
+    // assignment isn't permission to guess port 443 or to use cleartext.
+    internal static Server[] SelectHttps(IEnumerable<Server> eligible)
     {
-        if (s.Protocol == Server.ConnectionProtocol.HTTPS) return s;
-        if (Uri.CheckHostName(s.Host) != UriHostNameType.Dns) return null;
-        return (Server)new DnsEndPoint(s.Host!, 443);
+        var nodes = eligible.ToArray();
+        var secure = nodes.Where(s => s.Protocol == Server.ConnectionProtocol.HTTPS)
+            .OrderBy(s => s.WeightedLoad).DistinctBy(s => s.Host, StringComparer.OrdinalIgnoreCase).Take(4).ToArray();
+        if (secure.Length != 0 || nodes.Length == 0) return secure;
+        // Same Steam caches as the bootstrap. No fallback for a denied app.
+        return [new DnsEndPoint("cache9-lax2.steamcontent.com", 443),
+                new DnsEndPoint("cache1-lax2.steamcontent.com", 443)];
     }
 
     sealed class Node(Server server)

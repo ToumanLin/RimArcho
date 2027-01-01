@@ -65,6 +65,12 @@ func Study(ctx context.Context, c *http.Client, cdn, notes, reverse bool, record
 			}
 		}
 		if host == "" {
+			if local && src.httpOnly&1 != 0 {
+				missing = "httpcn"
+			}
+			if !local && src.httpOnly&2 != 0 {
+				missing = "httpother"
+			}
 			record(missing, 0, false)
 			continue
 		}

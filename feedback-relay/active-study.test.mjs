@@ -40,6 +40,11 @@ test("17 §2.2 active trials count missing legs separately and never write playe
  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:chosen:12' AND bucket='1'").get().n,7);
  for(const patch of [{absent:1},{selected:7},{selected:4},{deadline:1},{legs:{...linked,connect:fail}},{absent:4},{selected:0},{selected:66}])
    assert.equal(await send({...base,legs:{...linked,cncdn:pass,cdn:pass},...patch}),400);
+ const plain={...base,legs:{...linked,cdn:pass},httpOnly:1};
+ assert.equal(await send(plain),204);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:why:unknown:cncdn' AND bucket='httpOnly'").get().n,1);
+ for(const patch of [{absent:1},{httpOnly:2},{httpOnly:4},{httpOnly:"1"},{legs:{...linked,catalog:fail}}])
+  assert.equal(await send({...plain,...patch}),400);
  const tls={...base,legs:{...linked,cncdn:fail,cdn:pass},certificates:{cncdn:"name"}};
  assert.equal(await send(tls),204);
  for(const certificates of [{cdn:"cert"},{cncdn:"private"},{cncdn:"issuer",url:"name"},null])

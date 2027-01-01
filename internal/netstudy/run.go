@@ -28,6 +28,7 @@ const page = "https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077"
 type Report struct {
 	Certificates map[string]string `json:"certificates,omitempty"`
 	Selected     uint8             `json:"selected"` // CM, CDN, Release, Raw, Workshop, Beijing (low bit first)
+	HTTPOnly     uint8             `json:"httpOnly,omitempty"`
 	Absent       uint8             `json:"absent"`   // explicit server-list absence: mainland=1, other=2
 	Deadline     bool              `json:"deadline"` // overall probe or Steam sub-budget expired
 	Plan         int64             `json:"plan"`
@@ -78,6 +79,12 @@ func (q round) record(name string, d time.Duration, ok bool) {
 		return
 	}
 	switch name {
+	case "httpcn":
+		q.r.HTTPOnly |= 1
+		return
+	case "httpother":
+		q.r.HTTPOnly |= 2
+		return
 	case "nocn":
 		q.r.Absent |= 1
 		return

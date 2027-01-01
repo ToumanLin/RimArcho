@@ -327,8 +327,10 @@ does not spend chunk permits. Two download lanes share a single adaptive
 window. One manifest turn at a time preserves the prefetch order. Completion,
 progress, connection timings and retries are tracked independently by item.
 Verify-only operations still use one lane.
-Prefer advertised HTTPS servers. For Steam-assigned CDN names without
-advertised TLS, try the same DNS name on 443 with normal certificate checks.
+Use the HTTPS servers advertised by Steam, retaining their virtual hosts.
+If eligible nodes exist but all are HTTP-only, try the same two fixed Steam
+HTTPS caches as the bootstrap. Never invent a TLS endpoint on an HTTP-only
+node, or use this fallback for an empty or app-ineligible directory.
 A TLS authentication failure retires that endpoint for the batch. Never
 retry over plain HTTP.
 Downloads share up to 24 concurrent chunk slots across all files (16 when

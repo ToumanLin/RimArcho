@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Network Beta 5: skip Steam download nodes that explicitly lack HTTPS instead of waiting for a certificate error. If all eligible nodes are HTTP-only, try verified HTTPS delivery through Steam caches.
+
 - Network Beta 5: remember repeated connection failures briefly, forget stale preferences on network changes, and distinguish unavailable Steam server groups from failed connections in idle research. No extra probes.
 
 - **Performance reports.** Game performance (RimWorld 1.7) now keeps every analysis until you delete it, in a list you can name, pin and compare. "Run a test" asks what to measure first and says how long it should take:
