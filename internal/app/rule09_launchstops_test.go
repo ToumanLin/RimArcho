@@ -337,12 +337,17 @@ func TestRule09LaunchStops(t *testing.T) {
 		if s.more && stopMode() == "" {
 			continue
 		}
-		t.Run(s.name, func(t *testing.T) {
-			t.Parallel()
-			s.run(t)
-		})
+		for lane := range stopLanes {
+			t.Run(fmt.Sprintf("%s/%d", s.name, lane), func(t *testing.T) {
+				t.Parallel()
+				s.run(t, lane)
+			})
+		}
 	}
 }
+
+// stopLanes homes share a scene's places, each taking every stopLanes-th, to be done sooner.
+const stopLanes = 2
 
 // stopMode: RIMARCHO_LAUNCHSTOPS is "all" for every scene, or "kill" for every scene with a
 // RimArcho of its own that really ends at each place (17 §4); the suite plays the scenes that
@@ -415,7 +420,7 @@ func (s *stopScene) open(e *testkit.Env) {
 	}
 }
 
-func (s *stopScene) run(t *testing.T) {
+func (s *stopScene) run(t *testing.T, lane int) {
 	e := s.home(t)
 	s.open(e)
 	st, err := e.App.Loadout()
@@ -439,6 +444,9 @@ func (s *stopScene) run(t *testing.T) {
 		}
 	}
 	for i, p := range points {
+		if i%stopLanes != lane {
+			continue
+		}
 		r.stopAt(fmt.Sprintf("stopped at %d of %d, after %s", i, len(points)-1, p.after), i, p.tree)
 		if r.broken >= 8 {
 			return // enough to see what it is
@@ -691,8 +699,12 @@ func noSteam(_ *testkit.Env, a *app.App) { a.SteamRunning = func() bool { return
 
 // inTheWay is stopHome with a folder of the player's in the way of a Mod from SteamCMD, which the launch moves to
 // the lock library.
-func inTheWay(t *testing.T) *testkit.Env {
-	e := stopHome(t, "")
+func inTheWay(version string) func(t *testing.T) *testkit.Env {
+	return func(t *testing.T) *testkit.Env { return inTheWayOn(t, version) }
+}
+
+func inTheWayOn(t *testing.T, version string) *testkit.Env {
+	e := stopHome(t, version)
 	e.MustRun("env", "set", "main", "--steamcmd", e.SteamCMD)
 	e.WriteMod(filepath.Join(e.SteamCMD, "2000000009"), stopMod("t.d", "D"))
 	scanNow(t, e)
@@ -728,10 +740,10 @@ func playList(a *app.App) error { _, err := a.Launch(false); return err }
 var stopScenes = []*stopScene{
 	{name: "list", more: true, home: func(t *testing.T) *testkit.Env { e := stopHome(t, ""); swapAForC(t, e); return e }, act: playList, set: noSteam},
 	{name: "list with Steam", more: true, home: func(t *testing.T) *testkit.Env { e := stopHome(t, ""); swapAForC(t, e); return e }, act: playList},
-	{name: "list on 1.7", home: func(t *testing.T) *testkit.Env { e := stopHome(t, "1.7.5028 rev893"); swapAForC(t, e); return e }, act: playList, set: noSteam},
-	{name: "folder in the way", more: true, home: inTheWay, set: noSteam,
+	{name: "list on 1.7", more: true, home: func(t *testing.T) *testkit.Env { e := stopHome(t, "1.7.5028 rev893"); swapAForC(t, e); return e }, act: playList, set: noSteam},
+	{name: "folder in the way", more: true, home: inTheWay(""), set: noSteam,
 		act: func(a *app.App) error { _, err := a.LaunchWith(false, true); return err }},
-	{name: "folder in the way on another drive", home: inTheWay, set: func(e *testkit.Env, a *app.App) {
+	{name: "folder in the way on another drive", home: inTheWay("1.7.5028 rev893"), set: func(e *testkit.Env, a *app.App) {
 		noSteam(e, a)
 		a.SameVolume = func(string, string) bool { return false }
 	}, act: func(a *app.App) error { _, err := a.LaunchWith(false, true); return err }},

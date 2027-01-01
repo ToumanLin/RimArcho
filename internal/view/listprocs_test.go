@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"slices"
 	"strconv"
@@ -53,16 +54,17 @@ type proc struct {
 }
 
 // call runs f as the process does: the window takes the home's lock before its own session
-// (gui lockEdit), the command line is a new process for each command.
-func (p *proc) call(f func(a *app.App) error) error {
-	switch p.kind {
-	case "window":
+// (gui lockEdit) for an edit and none for a scan or a check, which are children's; the command
+// line is a new process for each command.
+func (p *proc) call(edit bool, f func(a *app.App) error) error {
+	switch {
+	case p.kind == "window" && edit:
 		l, err := app.LockWorkspace(p.a.Home, nil)
 		if err != nil {
 			return view.BusyError(err)
 		}
 		defer l.Bind(p.a)()
-	case "archo":
+	case p.kind == "archo":
 		a, err := p.e.ChildApp()
 		if err != nil {
 			return err
@@ -101,7 +103,7 @@ func (p *proc) step(n int) {
 		return ids[p.r.IntN(len(ids))], len(st.List), nil
 	}
 	x := p.r.IntN(100)
-	err := p.call(func(a *app.App) error {
+	err := p.call(x < 88, func(a *app.App) error {
 		switch {
 		case x < 22:
 			d.Did = "enable"
@@ -339,7 +341,7 @@ func procsProblems(e *testkit.Env, first string, deeds []procDeed) (out []string
 		switch low := strings.ToLower(d.Err); {
 		case strings.Contains(low, "database is locked"), strings.Contains(low, "sqlite"), strings.Contains(low, "database table is locked"):
 			say("no-database-text", "%s: %s", what, d.Err)
-		case d.Err != "" && !procRefusals[d.Did+": "+d.Err] && !strings.HasPrefix(d.Err, "busy: another") && d.Err != errNothingToDo.Error() &&
+		case d.Err != "" && !procRefusals[d.Did+": "+d.Err] && !disabledMeanwhile.MatchString(d.Did+": "+d.Err) && !strings.HasPrefix(d.Err, "busy: another") && d.Err != errNothingToDo.Error() &&
 			d.Err != view.T("Another RimArcho process is changing the list or starting the game. Try again in a moment."):
 			say("refusal-says-why", "%s: %s", what, d.Err)
 		}
@@ -400,6 +402,9 @@ func procsProblems(e *testkit.Env, first string, deeds []procDeed) (out []string
 // procRefusals are the answers a call may get because of what the others did meanwhile.
 var procRefusals = map[string]bool{"undo: nothing to undo": true, "redo: nothing to redo": true}
 
+// disabledMeanwhile: another process disabled the Mod after this one had picked it.
+var disabledMeanwhile = regexp.MustCompile(`^(move|group): #\w+ is not enabled \(archo enable #\w+\)$`)
+
 // TestRule07SeveralProcesses: the window, `archo` and an AI client's server edit, undo, save,
 // scan and check one home at the same time (07 §1.1, 14 §1 "Busy", 04 §4). Every edit that
 // said it worked is stored, nothing is stored that no process was told of, no list has a Mod
@@ -422,7 +427,7 @@ func TestRule07SeveralProcesses(t *testing.T) {
 	}
 }
 
-// longProcs plays new seeds for a time, four homes at once, every other one with processes of
+// longProcs plays new seeds for a time, three homes at once, every other one with processes of
 // their own. It waits while the file RIMARCHO_LISTOPS_PAUSE names exists.
 func longProcs(t *testing.T, length string) {
 	d, err := time.ParseDuration(length)
