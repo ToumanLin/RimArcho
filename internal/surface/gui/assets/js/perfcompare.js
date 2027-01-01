@@ -155,7 +155,8 @@ function sidesCard(d, go) {
     g.append(el("span", "k", f.k), el("span", "v word-facts", f.v), el("span", same ? "v same" : "v word-facts", same ? T("The same") : b.facts[i].v));
   });
   g.append(el("span"));
-  for (const ref of refs) {
+  for (const [i, ref] of refs.entries()) {
+    if (![a, b][i].ran) { g.append(el("span")); continue; } // stopped before its first run
     const l = el("button", "need-away", "→ " + T("Full report"));
     l.onclick = () => go(ref);
     g.append(l);

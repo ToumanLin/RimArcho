@@ -81,7 +81,7 @@ test("a single report shows its own charts, a comparison both sides, a growth re
     { key: "1x", label: "Speed 1", tps: 42, fps: 60, target: 42, frac: 1, level: "ok", tip: "", p50Ms: 16, p95Ms: 17, p99Ms: 18, maxMs: 20 },
     { key: "3x", label: "Speed 3", tps: 150, fps: 58, target: 0, frac: 0, level: "info", tip: "", p50Ms: 17, p95Ms: 18, p99Ms: 19, maxMs: 21 },
   ];
-  const compare = { a: { label: "Main", facts: [{ k: "List", v: "Main" }, { k: "Save", v: "C" }] }, b: { label: "Light", facts: [{ k: "List", v: "Light" }, { k: "Save", v: "C" }] },
+  const compare = { a: { ran: true, label: "Main", facts: [{ k: "List", v: "Main" }, { k: "Save", v: "C" }] }, b: { ran: true, label: "Light", facts: [{ k: "List", v: "Light" }, { k: "Save", v: "C" }] },
     speeds: [{ label: "Speed 3", a: [{ at: 1, tip: "A" }], b: [{ at: 0.5, tip: "B" }], result: "Not enough runs", tip: "t" }] };
   const docs = {
     one: { ref: "one", id: "one", kind: "single", name: "Colony", lead: "today", one: { stages, steam: "X asked for Steam" }, findings: [{ level: "warn", text: "1 run failed", note: "crash" }], again: { kind: "single" } },
@@ -107,6 +107,12 @@ test("a single report shows its own charts, a comparison both sides, a growth re
   const links = () => p.screen.querySelectorAll(".need-away");
   links()[1].onclick();
   assert.equal(p.went.at(-1), "perf:cmp:b");
+
+  docs.half = { ...docs.cmp, ref: "half", id: "half", compare: { ...compare, b: { ...compare.b, ran: false } } };
+  await p.report.open("half");
+  assert.equal(links().length, 1, "a side stopped before its first run has no report to open");
+  links()[0].onclick();
+  assert.equal(p.went.at(-1), "perf:half:a");
 
   await p.report.open("x+y");
   assert.ok(!p.named("Rename"), "two reports side by side are not a kept one");
