@@ -8,7 +8,7 @@ const AGAIN = 60e3; // ms: a page that took the window down again so soon is not
 // guide) the last of these stays the one to come back to
 const PAGES = new Set(["home", "needs", "packs", "plans", "env", "changes", "library", "log", "settings",
   "feedback", "textures", "tasks", "search", "mod-settings", "saves", "review", "performance"]);
-const opens = (id) => PAGES.has(id) || /^plan:\d+$/.test(id) || id.startsWith("pack:");
+const opens = (id) => PAGES.has(id) || /^plan:\d+$/.test(id) || id.startsWith("pack:") || id.startsWith("perf:");
 
 /** loadedAgain: this window had a page before this load of it. Read as the module loads, for
  * a click in the sidebar while the start still reads notes a page too. */

@@ -2842,5 +2842,96 @@
    "a": 0,
    "t": " sub-group"
   }
+ ],
+ "%d new errors": [
+  {
+   "a": 0,
+   "f": " new errors",
+   "t": " new error"
+  }
+ ],
+ "Starts the game %d times, on a copy of the save": [
+  {
+   "a": 0,
+   "f": " times",
+   "t": " time"
+  }
+ ],
+ "%d reports deleted": [
+  {
+   "a": 0,
+   "f": " reports",
+   "t": " report"
+  }
+ ],
+ "%d runs to go": [
+  {
+   "a": 0,
+   "f": " runs",
+   "t": " run"
+  }
+ ],
+ "%d kinds of error": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
+ "%d of %d runs": [
+  {
+   "a": 1,
+   "f": " runs",
+   "t": " run"
+  }
+ ],
+ "A %d, B %d runs": [
+  {
+   "a": 1,
+   "f": " runs",
+   "t": " run"
+  }
+ ],
+ "Only A has %d kinds of error": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
+ "Only B has %d kinds of error": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
+ "The lists differ in %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d runs failed": [
+  {
+   "a": 0,
+   "f": " runs failed",
+   "t": " run failed"
+  }
+ ],
+ "%d saves, the same list": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "Stopped after %d of %d runs": [
+  {
+   "a": 1,
+   "f": " runs",
+   "t": " run"
+  }
  ]
 }

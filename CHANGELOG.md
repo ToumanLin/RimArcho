@@ -4,6 +4,13 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Performance reports.** Game performance (RimWorld 1.7) now keeps every analysis until you delete it, in a list you can name, pin and compare. "Run a test" asks what to measure first and says how long it should take:
+  - **See now**: one save, as before.
+  - **Compare two sides**: two lists, saves or Game Configs take turns, 1, 3 or 5 times each. The report shows every run's speed, errors only one side has, and the Mods whose time changed most. It says "faster" or "slower" only when the two sides' runs do not overlap. With one run a side it says that it cannot tell.
+  - **Slower over time**: the same list over several saves of one colony, as a line.
+  - Stopping keeps the finished runs, and a run that fails does not lose the others. Two kept reports can be put side by side.
+  - Export a report as a web page, as a data file another RimArcho can open and compare, or as text for a forum, a Mod's author or an AI. None of them holds your Windows user name, file paths or the save's contents.
+  - Also `archo perf` and the MCP tool `performance`. The last two results from before are carried over.
 - New app icon: the chibi Archo, thinking, with a large question mark, on black with a violet silhouette behind her. It replaces the portrait in the taskbar, the window, shortcuts, the Mac app and the Linux AppImage. With Archo off, the window keeps the Pearl bow.
 - **Read the text in description images.** Many Workshop pages put their whole description in pictures. "Read text in images", beside the description's heading, reads them on your computer. You can then select the text on the picture, copy it, or open it in Bing Translator with "web translation". The first use asks before it downloads the reader (37 MB on Windows, 42 MB on Linux, 39 MB on a Mac with Apple silicon and macOS 14 or later). Images are never uploaded, and no AI or account is needed. It reads English, Chinese, Japanese and other Latin-script languages, not yet Korean or Russian. Also `archo describe <Mod> --images`, and `images` in the MCP tool `get_description`.
 - Fixed: when the list held one of two Mods with the same package ID, enabling the other did nothing: the row jumped to Enabled and back. It now takes the first one's place, since the game loads only one of the two, and one undo takes it back. Where the game would not load the Mod you pick, its row now says which one to unsubscribe from.

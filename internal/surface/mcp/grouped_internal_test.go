@@ -104,6 +104,7 @@ func TestRule14RunReadOnlyReads(t *testing.T) {
 		"manage_packs":         {`{"action":"build","name":"A"}`},
 		"resolve_identity":     {`{"action":"merge"}`},
 		"analyze_lag":          {`{}`},
+		"performance":          {`{"action":"run","saves":["A"]}`, `{"action":"delete","report":"last"}`, `{"action":"pin","report":"last"}`, `{"action":"export","report":"last","file":"C:\\a.html"}`, `{"action":"open","file":"a"}`},
 		"edit_loadout":         {`{"action":"sort","dry_run":true}`},
 		"set_mod_settings":     {`{"action":"record"}`},
 	} {

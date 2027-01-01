@@ -65,6 +65,7 @@ var frontendNodeSuites = []string{
 	"testdata/gamelog-tools.mjs",
 	"testdata/gamelog-order.mjs",
 	"testdata/packs.mjs",
+	"testdata/perfreports.mjs",
 	"testdata/paths.mjs",
 	"testdata/planhead.mjs",
 	"testdata/playerdata.mjs",

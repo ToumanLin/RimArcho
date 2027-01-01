@@ -99,11 +99,12 @@ type API struct {
 	needs      *view.Needs
 	needsAt    string // the database state the needs were built at
 	content    view.ContentCache
-	busy       map[string]bool // scan, analyze, pack
-	recordTask string          // the running recording of settings windows (settingsrecord.go)
-	recordStep app.RecordStep  // how far it is
-	recordAt   time.Time       // its start
-	lagTask    string          // the running lag analysis's task (LagStop), "" when none
+	busy       map[string]bool    // scan, analyze, pack
+	recordTask string             // the running recording of settings windows (settingsrecord.go)
+	recordStep app.RecordStep     // how far it is
+	recordAt   time.Time          // its start
+	lagTask    string             // the running lag analysis's task (LagStop), "" when none
+	perfRun    *view.PerfRunState // what that analysis is at (PerfStart)
 	// settingPlaces: PaletteOpen's
 	settingPlaces atomic.Pointer[settingPlaces]
 	flight        flights   // page reads on their way (flight.go)
@@ -236,8 +237,8 @@ type API struct {
 	branchCancel context.CancelFunc
 	// ScanRunner scans an environment in place of the child process (tests).
 	ScanRunner func(env string) (string, error)
-	// LagChild runs the window's lag analyses in place of app.ChildLag (tests).
-	LagChild func(ctx context.Context, exe, home, env, save string, step func(app.LagStep)) error
+	// PerfChild makes the window's performance reports in place of app.ChildPerf (tests).
+	PerfChild func(ctx context.Context, exe, home string, spec app.PerfSpec, event func(app.PerfEvent)) error
 	// RecordChild runs the window's recordings of settings windows in place of
 	// app.ChildRecord (tests).
 	RecordChild func(ctx context.Context, exe, home, env string, all bool, step func(app.RecordStep)) error

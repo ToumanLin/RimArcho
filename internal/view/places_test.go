@@ -120,7 +120,7 @@ func TestRule16SearchRanking(t *testing.T) {
 	if s := strings.Join(names, "|"); s != "Proxy|Proxy|Proxy Two" || got[0].Kind != PalPlace {
 		t.Errorf("proxy found %s (first kind %d)", s, got[0].Kind)
 	}
-	for q, want := range map[string]string{"textures": "Texture optimisation", "lag": "Game performance", "dds": "Texture optimisation"} {
+	for q, want := range map[string]string{"textures": "Texture optimisation", "lag": "Performance reports", "dds": "Texture optimisation"} {
 		if got := PalRankPage(q, "library", all); len(got) == 0 || got[0].Name != want {
 			t.Errorf("%q does not find %q first: %v", q, want, got)
 		}

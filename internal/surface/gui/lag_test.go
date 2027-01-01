@@ -5,25 +5,23 @@ package gui
 import (
 	"context"
 	"errors"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestLagAnalyzeOneAtATime: 19 §10 and 16 §2.4: "analyse" runs `archo lag <save> --deep` as
+// TestLagAnalyzeOneAtATime: 19 §10 and 16 §2.4: "analyse" runs `archo perf run <save> --deep` as
 // the window's own task, refuses a second analysis while one runs and without a save, and
 // says when it ended with a "lag" event.
 func TestLagAnalyzeOneAtATime(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)
 	got, release := make(chan string, 2), make(chan struct{})
-	api.LagChild = func(_ context.Context, exe, home, env, save string, _ func(app.LagStep)) error {
-		got <- save
+	api.PerfChild = func(_ context.Context, _, _ string, spec app.PerfSpec, _ func(app.PerfEvent)) error {
+		got <- spec.A.Save
 		<-release
 		return nil
 	}
@@ -67,8 +65,8 @@ func TestRule19LagStepsAndWindowClose(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)
 	stepped, ended := make(chan struct{}), make(chan error, 1)
-	api.LagChild = func(ctx context.Context, _, _, _, _ string, step func(app.LagStep)) error {
-		step(app.LagLoad)
+	api.PerfChild = func(ctx context.Context, _, _ string, _ app.PerfSpec, tell func(app.PerfEvent)) error {
+		tell(app.PerfEvent{State: "step", Of: 1, Step: app.LagLoad})
 		close(stepped)
 		<-ctx.Done()
 		ended <- ctx.Err()
@@ -128,8 +126,8 @@ func TestRule19LagStop(t *testing.T) {
 	t.Parallel()
 	_, api, events := fixture(t)
 	running, ended := make(chan struct{}), make(chan error, 1)
-	api.LagChild = func(ctx context.Context, _, _, _, _ string, step func(app.LagStep)) error {
-		step(app.LagLoad)
+	api.PerfChild = func(ctx context.Context, _, _ string, _ app.PerfSpec, tell func(app.PerfEvent)) error {
+		tell(app.PerfEvent{State: "step", Of: 1, Step: app.LagLoad})
 		close(running)
 		<-ctx.Done()
 		ended <- ctx.Err()
@@ -181,51 +179,5 @@ func TestRule19LagStop(t *testing.T) {
 		if r.Kind == view.TaskLag && r.State != app.TaskStopped {
 			t.Fatalf("task state %s, want stopped", r.State)
 		}
-	}
-}
-
-// TestPerfReportSharesLoadout: Game performance and Can it run's rail read the open list under
-// the page lock, as an automatic check's timer does (go test -race; CI 2026-12-28).
-func TestPerfReportSharesLoadout(t *testing.T) {
-	t.Parallel()
-	e, api, _ := fixture(t)
-	e.MustRun("scan")
-	api.Needs()
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		for range 20 {
-			api.mu.Lock()
-			_, err := api.a.LoadoutSnapshot()
-			api.mu.Unlock()
-			if err != nil {
-				t.Error(err)
-			}
-		}
-	}()
-	for range 5 {
-		if _, err := api.PerfReport(); err != nil {
-			t.Error(err)
-		}
-		api.NeedsRail()
-	}
-	<-done
-}
-
-// TestPerfReportNewestSave: 16 §2.4.1: a save that comes (back) into the folder is the one
-// Game performance offers at its next opening, though Diagnostics' own read was kept from
-// before it (Linux round 13, finding 16: not until a restart).
-func TestPerfReportNewestSave(t *testing.T) {
-	t.Parallel()
-	e, api, _ := fixture(t)
-	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
-	e.MustRun("scan")
-	if r, err := api.PerfReport(); err != nil || r.Save != "" {
-		t.Fatalf("without a save: %+v, %v", r, err)
-	}
-	e.WriteSave("Back.rws", testkit.SaveSpec{})
-	r, err := api.PerfReport()
-	if err != nil || r.Save != "Back" {
-		t.Fatalf("after the save came back: %+v, %v", r, err)
 	}
 }

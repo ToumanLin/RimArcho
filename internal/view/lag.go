@@ -14,7 +14,8 @@ import (
 type LagView struct {
 	Supported bool   `json:"supported"`
 	Why       string `json:"why,omitempty"`
-	Has       bool   `json:"has"` // an analysis is kept
+	Has       bool   `json:"has"`              // an analysis is kept
+	Report    string `json:"report,omitempty"` // its report (19 §10.1)
 	Save      string `json:"save,omitempty"`
 	When      string `json:"when,omitempty"` // "Dec 9 12:04"
 	Deep      bool   `json:"deep,omitempty"`
@@ -80,17 +81,11 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 		return v
 	}
 	p := r.Perf
-	v.Has, v.Save, v.Deep, v.Complete = true, r.Save, p.Deep, p.Complete
+	v.Has, v.Report, v.Save, v.Deep, v.Complete = true, r.Report, r.Save, p.Deep, p.Complete
 	if !p.Complete {
 		v.Stopped = perfStopped(p.Reason)
 	}
-	switch n := len(r.SteamRefused); {
-	case n == 1:
-		v.Steam = Tf("%s asked for Steam, which the analysis runs without: its time may differ in your game", r.SteamRefused[0])
-	case n > 1:
-		v.Steam = Tf("%d Mods asked for Steam, which the analysis runs without: their time may differ in your game", n)
-		v.SteamTip = strings.Join(r.SteamRefused, "\n")
-	}
+	v.Steam, v.SteamTip = lagSteamText(r.SteamRefused)
 	v.When = ShortDate(r.At) + " " + r.At.In(a.Loc).Format("15:04")
 	v.Command = "archo lag --last"
 	for _, s := range p.Stages {
@@ -115,6 +110,18 @@ func lagView(a *app.App, st *app.LoadoutState, mem *app.MemoryAssessment) *LagVi
 		v.Other = c.UnattributedMs / c.TotalMs
 	}
 	return v
+}
+
+// lagSteamText names the Mods that asked for Steam, which an analysis runs without, and its
+// hover when there are several.
+func lagSteamText(mods []string) (text, tip string) {
+	switch n := len(mods); {
+	case n == 1:
+		return Tf("%s asked for Steam, which the analysis runs without: its time may differ in your game", mods[0]), ""
+	case n > 1:
+		return Tf("%d Mods asked for Steam, which the analysis runs without: their time may differ in your game", n), strings.Join(mods, "\n")
+	}
+	return "", ""
 }
 
 // lagSaveFrom is LagView.SaveFrom: "Newest save · Saved Dec 25 19:20".
@@ -166,7 +173,7 @@ func LagStepLabels() []string {
 }
 
 // LagKeepText is what closing RimArcho does to a running analysis: the window's close
-// stops its task, and the child that runs the test run is tied to the window (app.ChildLag).
+// stops its task, and the child that runs the test run is tied to the window (app.ChildPerf).
 func LagKeepText() string {
 	return T("Keep RimArcho open until it ends: closing it stops the test run and its game.")
 }

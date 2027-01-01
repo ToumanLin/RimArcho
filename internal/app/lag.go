@@ -23,7 +23,8 @@ import (
 // the run's own data with Archo Monitor's -archoperf switch; Monitor samples the game paused,
 // at 1x and at 3x with Waylith's frame profiler (1.7 only), with deep also times every
 // Mod's Harmony patches and its own tick, update, draw and GUI methods, writes one perf
-// record and quits. The newest result is kept per Game Config for Can it run (16 §2.4).
+// record and quits. Every result is kept as a performance report (perfreports.go); the newest of
+// a Game Config is Can it run's (16 §2.4).
 
 // LagMonitorMin is the first Archo Monitor version with the analysis.
 const LagMonitorMin = "0.15.0"
@@ -37,13 +38,6 @@ const lagTicks = 100_000_000
 // 2026-12-15 Linux bug 3). The run's limit is this plus twice the last load time, not the
 // ticks' share (20 §2); the card's Stop ends it sooner.
 const lagAfterLoad = 30 * time.Minute
-
-// lagMetaKey stores the newest analysis of a Game Config.
-func lagMetaKey(envID string) string { return "lag:" + envID }
-
-// lagPrevKey keeps the analysis before the newest, which the performance page compares
-// the newest with (16 §2.4.1).
-func lagPrevKey(envID string) string { return "lag-prev:" + envID }
 
 // LagOptions picks the Game Config, the plan and the save; Deep adds method timing. Step
 // hears the analysis's steps as they begin (LagSteps).
@@ -109,9 +103,13 @@ type LagEstimate struct {
 }
 
 // EstimateLag reads the Game Config's earlier test runs for a new deep analysis.
-func (a *App) EstimateLag(envID string) LagEstimate {
+func (a *App) EstimateLag(envID string) LagEstimate { return a.EstimateLagOf(envID, true) }
+
+// EstimateLagOf is EstimateLag for an analysis with or without method timing.
+func (a *App) EstimateLagOf(envID string, deep bool) LagEstimate {
 	runs := filepath.Join(a.Home, "tests", envID, "runs")
-	e := LagEstimate{Record: LagRecordTime(true), Limit: testRunTimeout(runs, "", "save", lagTicks, lagAfterLoad)}
+	mode := lagMode(deep)
+	e := LagEstimate{Record: LagRecordTime(deep), Limit: testRunTimeout(runs, "", "save", lagTicks, lagAfterLoad)}
 	entries, _ := os.ReadDir(runs)
 	slices.Reverse(entries)
 	for _, entry := range entries {
@@ -134,9 +132,15 @@ func (a *App) EstimateLag(envID string) LagEstimate {
 			continue
 		}
 		secs := func(s float64) time.Duration { return time.Duration(s * float64(time.Second)).Round(time.Second) }
-		if slices.Contains(rep.Args, "-archoperf=deep") && rep.Status == "exited" && rep.TotalSeconds > 0 {
+		if slices.Contains(rep.Args, mode) && rep.Status == "exited" && rep.TotalSeconds > 0 {
 			// Monitor quits the game when it is done: a whole analysis
 			e.From, e.Load, e.Total, e.PeakMB = "analysis", secs(rep.LoadSeconds), secs(rep.TotalSeconds), rep.PeakMemoryMB
+			return e
+		}
+		if slices.Contains(rep.Args, lagMode(!deep)) && rep.Status == "exited" && rep.LoadSeconds > 0 {
+			// an analysis of the other kind: its load, with this one's recording
+			e.From, e.Load, e.PeakMB = "test run", secs(rep.LoadSeconds), rep.PeakMemoryMB
+			e.Total = e.Load + e.Record
 			return e
 		}
 		switch rep.Status {
@@ -151,8 +155,17 @@ func (a *App) EstimateLag(envID string) LagEstimate {
 	return e
 }
 
+// lagMode is Archo Monitor's switch for an analysis.
+func lagMode(deep bool) string {
+	if deep {
+		return "-archoperf=deep"
+	}
+	return "-archoperf"
+}
+
 // LagResult is one analysis: the save, when, the perf record and the test run's status.
 type LagResult struct {
+	Report    string    `json:"report,omitempty"` // the kept report it is from
 	Env       string    `json:"env"`
 	EnvID     string    `json:"env_id"`
 	Plan      string    `json:"plan"`
@@ -161,9 +174,17 @@ type LagResult struct {
 	Deep      bool      `json:"deep"`
 	RunStatus string    `json:"run_status,omitempty"`
 	RunDir    string    `json:"run_dir,omitempty"`
+	// GameVersion is the Game Config's then; the load time and the peak memory are the test run's.
+	GameVersion  string  `json:"game_version,omitempty"`
+	LoadSeconds  float64 `json:"load_seconds,omitempty"`
+	PeakMemoryMB int64   `json:"peak_memory_mb,omitempty"`
 	// SteamRefused: the Mods that asked for Steam in vain, so their time may differ (20 §2).
-	SteamRefused []string         `json:"steam_refused,omitempty"`
-	Perf         *logs.PerfRecord `json:"perf"`
+	SteamRefused []string `json:"steam_refused,omitempty"`
+	// Errors are the kinds of error the run's log had (the most severe with their message),
+	// ErrorKeys all of them.
+	Errors    []PerfError      `json:"errors,omitempty"`
+	ErrorKeys []string         `json:"error_keys,omitempty"`
+	Perf      *logs.PerfRecord `json:"perf"`
 }
 
 // LagSupported says whether a game version has the profiler the analysis needs (1.7 and
@@ -183,8 +204,25 @@ func orUnknown(s string) string {
 	return s
 }
 
-// AnalyzeLag runs the analysis on o.Save and keeps the result for the Game Config.
+// AnalyzeLag runs the analysis on o.Save and keeps it as a report.
 func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) {
+	h := PerfHooks{Progress: o.Progress, Timeout: o.Timeout}
+	if o.Step != nil {
+		h.Event = func(e PerfEvent) {
+			if e.State == "step" {
+				o.Step(e.Step)
+			}
+		}
+	}
+	r, err := a.RunPerf(ctx, PerfSpec{Kind: PerfSingle, A: PerfSideSpec{Env: o.Env, Plan: o.Plan, Save: o.Save}, Deep: o.Deep}, h)
+	if err != nil {
+		return nil, err
+	}
+	return a.Lag(r, 0), nil
+}
+
+// analyzeLag is one analysis: RunPerf keeps its result.
+func (a *App) analyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) {
 	if strings.TrimSpace(o.Save) == "" {
 		return nil, errors.New("the lag analysis needs a save: give its name, saves reference or .rws path")
 	}
@@ -200,13 +238,6 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	if ok, why := LagSupported(e.GameVersion); !ok {
 		return nil, errors.New(why)
 	}
-	if err := a.lagNeedsMonitor(o.Plan); err != nil {
-		return nil, err
-	}
-	mode := "-archoperf"
-	if o.Deep {
-		mode = "-archoperf=deep"
-	}
 	var onPhase func(string)
 	if o.Step != nil {
 		o.Step(LagStart)
@@ -219,7 +250,7 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
 	before := stampOf(log)
 	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: o.Plan, Save: o.Save, Ticks: lagTicks, Timeout: o.Timeout,
-		Progress: o.Progress, GameArgs: []string{mode}, AfterLoad: lagAfterLoad, OnPhase: onPhase})
+		Progress: o.Progress, GameArgs: []string{lagMode(o.Deep)}, AfterLoad: lagAfterLoad, OnPhase: onPhase})
 	if r == nil {
 		if runErr == nil {
 			runErr = errors.New("the test run did not start")
@@ -249,68 +280,22 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		return nil, errors.Join(fmt.Errorf("%s (needs Archo Monitor %s or later in the list; the run ended %s, its log: %s)", why, LagMonitorMin, r.Status, r.LogPath), runErr, err)
 	}
 	res := &LagResult{Env: e.Name, EnvID: e.ID, Plan: r.Plan, Save: lagSaveName(r, o.Save, rec), At: a.Now(), Deep: rec.Deep,
-		RunStatus: r.Status, RunDir: r.RunDir, SteamRefused: r.steamRefused(), Perf: rec}
-	if err := a.keepLag(res); err != nil {
-		return nil, err
-	}
+		RunStatus: r.Status, RunDir: r.RunDir, GameVersion: e.GameVersion, LoadSeconds: r.LoadSeconds, PeakMemoryMB: r.PeakMemoryMB,
+		SteamRefused: r.steamRefused(), Perf: rec}
+	res.Errors, res.ErrorKeys = a.perfErrors(r)
 	return res, nil
 }
 
 // lagNeedsMonitor refuses an analysis of a list without Archo Monitor before anything starts:
 // without it nothing measures and nothing quits the game, so the run only ended at its time
-// limit, half an hour later.
-func (a *App) lagNeedsMonitor(plan string) error {
-	st, err := a.Loadout()
-	if err != nil {
-		return err
-	}
-	if plan != "" {
-		p, err := a.FindPlan(plan)
-		if err != nil {
-			return err
-		}
-		if st, err = a.PlanState(st, p); err != nil {
-			return err
-		}
-	}
-	if st.Plan == nil {
-		return nil // the test run says so
-	}
+// limit, half an hour later. perfSide asks it of every side, whoever started the analysis.
+func lagNeedsMonitor(st *LoadoutState) error {
 	for _, e := range st.List {
 		if IsMonitor(st.Ix.ByID[e.Instance]) {
 			return nil
 		}
 	}
 	return fmt.Errorf("the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)", LagMonitorMin, PlanRef(st.Plan))
-}
-
-func (a *App) keepLag(res *LagResult) error {
-	b, err := json.Marshal(res)
-	if err == nil {
-		err = a.Store.RotateMeta(lagMetaKey(res.EnvID), lagPrevKey(res.EnvID), string(b))
-	}
-	if err != nil {
-		return fmt.Errorf("Analysis not saved (any results shown are older): %w", err)
-	}
-	return nil
-}
-
-// LastLag is the newest analysis kept for the Game Config with this id (nil: none).
-func (a *App) LastLag(envID string) *LagResult { return a.keptLag(lagMetaKey(envID)) }
-
-// PrevLag is the analysis before the newest (nil: none).
-func (a *App) PrevLag(envID string) *LagResult { return a.keptLag(lagPrevKey(envID)) }
-
-func (a *App) keptLag(key string) *LagResult {
-	v := a.Store.Meta(key)
-	if v == "" {
-		return nil
-	}
-	var r LagResult
-	if json.Unmarshal([]byte(v), &r) != nil || r.Perf == nil {
-		return nil
-	}
-	return &r
 }
 
 // perfSince is newestPerf of a log written after before. The test data folder is kept between
@@ -368,21 +353,6 @@ func lagSaveName(r *TestRunReport, asked string, rec *logs.PerfRecord) string {
 	return strings.TrimSuffix(filepath.Base(asked), ".rws")
 }
 
-// readLagOutput passes each step `archo lag` prints to step and returns its last other line.
-func readLagOutput(out io.Reader, step func(LagStep)) string {
-	return readSteps(out, lagStepLine(step))
-}
-
-func lagStepLine(step func(LagStep)) func(string) bool {
-	return func(l string) bool {
-		s, ok := strings.CutPrefix(l, LagStepLine(""))
-		if ok && step != nil && slices.Contains(LagSteps, LagStep(s)) {
-			step(LagStep(s))
-		}
-		return ok
-	}
-}
-
 // readSteps gives each line to step, which takes a progress line, and returns the last
 // other one.
 func readSteps(out io.Reader, step func(line string) bool) string {
@@ -397,20 +367,9 @@ func readSteps(out io.Reader, step func(line string) bool) string {
 	return last
 }
 
-// LagStepLine is the progress line `archo lag` prints as a step begins; ChildLag reads it.
+// LagStepLine is the progress line `archo lag` prints as a step begins; the window's child
+// passes it on (ChildPerf).
 func LagStepLine(s LagStep) string { return "progress: lag " + string(s) }
-
-// ChildLag runs `archo lag <save> --deep` for envName in a hidden child process, as the
-// window runs its other long jobs, passes each step it begins to step, and returns its last
-// output line on failure. The child, and the game it starts (tied to it, 20 §2), end with
-// ctx and with this process however it ends: no analysis outlives the window that started it.
-func ChildLag(ctx context.Context, exe, home, envName, save string, step func(LagStep)) error {
-	args := []string{"lag", save, "--deep"}
-	if envName != "" {
-		args = append(args, "--env", envName)
-	}
-	return childSteps(ctx, exe, home, args, lagStepLine(step))
-}
 
 // childSteps runs a long archo command in a hidden child process that ends with ctx and with
 // this process, gives step its lines (readSteps), and returns its last other line on failure.

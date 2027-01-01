@@ -65,10 +65,13 @@ export async function go(id, entry = null) {
   const plan = id.startsWith("plan:") ? +id.slice(5) : null;
   if (plan !== null) id = "plan";
   S.packFocus = id.startsWith("pack:") ? id.slice(5) : null;
+  // "perf:<report>", "perf:setup", "perf:run": a page under Performance reports
+  const perf = id.startsWith("perf:") ? id.slice(5) : "";
+  if (perf) id = "performance";
   if (id !== "plans") planManage.abandon();
   if (id !== "build") S.buildFrom = null;
   if (id !== "plan-export") S.planExport = null;
-  await openPage(id, plan, entry, save, guideFrom, folder);
+  await openPage(id, plan, entry, save, guideFrom, folder, perf);
   // a page already shown is redrawn in place: its sub-entry and breadcrumb follow too
   ui.renderWhere();
 }
@@ -80,7 +83,7 @@ function leavingGuide(id) {
   if (S.firstRun && S.screen === "plan-import" && id !== "plan-import" && id !== "import") guide.endFirstRun();
 }
 
-export async function openPage(id, plan = null, entry = null, save = "", guideFrom = null, folder = "") {
+export async function openPage(id, plan = null, entry = null, save = "", guideFrom = null, folder = "", perf = "") {
   if (S.packFocus) return packsPage.pack(S.packFocus);
   switch (id) {
     case "plan":
@@ -124,7 +127,7 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
     case "mod-settings": return modSettings.open();
     case "saves": return savesPage.open(save);
     case "review": return reviewPage.open();
-    case "performance": return perfPage.open();
+    case "performance": return perfPage.open(perf);
     case "guide": return entry ? guide.resume() : guide.start(guideFrom || "first");
   }
 }
@@ -136,6 +139,7 @@ const LIMIT = 50;
 function target() {
   let id = S.screen || (S.shell?.plan ? "plan:" + S.shell.plan.id : "plan");
   if (id === "packs" && S.packFocus) id = "pack:" + S.packFocus;
+  if (id === "performance" && S.perfRef) id = "perf:" + S.perfRef;
   return { id, env: S.board?.env, guide: id === "guide" ? guide.historySession() : null,
     full: id === "full" ? fullPage.visitState() : null,
     changes: id === "changes" ? ui.changesSnapshot?.() : null,

@@ -1,10 +1,7 @@
 package view
 
 import (
-	"encoding/json"
 	"math"
-	"os"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -16,17 +13,12 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
-// PagePerf is Diagnostics › Game performance (16 §2.4.1): the newest lag analysis of the
-// Game Config (19 §10) in full, as charts with a few plain conclusions on top. It reads only
-// what the analysis already keeps: Archo Monitor's perf record and the test run's report.
+// PagePerf is Diagnostics › Performance reports (16 §2.4.1): the kept reports (19 §10.1). This
+// file draws a single analysis in full, as charts with a few plain conclusions on top.
 const PagePerf = "performance"
 
-// PerfReport is the page. Lag is the rail card's view (support, the Analyse confirmation,
-// a running analysis); the rest is empty until an analysis is kept.
+// PerfReport is one analysis as charts and conclusions.
 type PerfReport struct {
-	Lag *LagView `json:"lag"`
-	// Save: the save Analyse would load (Needs.LagSave); "" none yet.
-	Save string `json:"save,omitempty"`
 	// Verdict: the speed at 3x in one word ("ok", "warn", "bad"; "info" when its target
 	// is unknown), for the heading's mark.
 	Verdict     string           `json:"verdict,omitempty"`
@@ -43,6 +35,9 @@ type PerfReport struct {
 	OthersShare float64      `json:"othersShare,omitempty"`
 	// Facts: the analysis itself (Mods in the list, methods timed, load time, peak memory).
 	Facts []LagFact `json:"facts,omitempty"`
+	// Steam: the Mods that asked for Steam in vain (LagView.Steam).
+	Steam    string `json:"steam,omitempty"`
+	SteamTip string `json:"steamTip,omitempty"`
 	// Incomplete: why Monitor stopped before every stage ("" complete).
 	Incomplete string `json:"incomplete,omitempty"`
 	// Prev: the analysis before this one, for the speed tiles' earlier mark.
@@ -210,24 +205,17 @@ func perfTarget(s logs.PerfStage, mod string) float64 {
 	return perfUsual[s.Speed]
 }
 
-// PerfReportOf builds the page for st's Game Config from lag (its rail card) and the newest
-// analysis kept; save is the save Analyse would load.
-func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *PerfReport {
-	r := &PerfReport{Lag: lag, Save: save}
-	if lag == nil || !lag.Supported || !lag.Has {
-		return r
-	}
-	last := a.LastLag(st.Ix.Env.ID)
-	if last == nil || last.Perf == nil {
-		return r
-	}
+// perfRunView is one analysis as the page's charts and conclusions; prev is the one before it
+// (nil none), names the Mods' by packageId, mod the Mod that changes the game's speeds.
+func perfRunView(a *app.App, last, prev *app.LagResult, names map[string]string, mod string) *PerfReport {
+	r := &PerfReport{}
 	p := last.Perf
 	if !p.Complete {
 		r.Incomplete = perfStopped(p.Reason)
 	}
-	mod := speedMod(st)
+	r.Steam, r.SteamTip = lagSteamText(last.SteamRefused)
 	r.Stages = perfStages(p.Stages, mod)
-	if prev := a.PrevLag(st.Ix.Env.ID); prev != nil && prev.Perf != nil {
+	if prev != nil && prev.Perf != nil {
 		pv := &PerfPrev{When: ShortDate(prev.At), TPS: map[string]float64{}, target: map[string]float64{}}
 		for _, s := range prev.Perf.Stages {
 			if k := perfStageKeys[s.Speed]; k != "" {
@@ -238,7 +226,6 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 	}
 	if c := p.Cost; c != nil && c.TotalMs > 0 {
 		r.Split = perfSplit(c)
-		names := lagNames(st)
 		r.ModCount = c.ModCount
 		shown := 0.0
 		for i, m := range c.Mods {
@@ -255,7 +242,7 @@ func PerfReportOf(a *app.App, st *app.LoadoutState, lag *LagView, save string) *
 		}
 	}
 	if p.Load != nil && p.Load.MenuMs > 0 {
-		r.Load = perfLoad(p.Load, lagNames(st))
+		r.Load = perfLoad(p.Load, names)
 	}
 	r.Facts = perfFacts(last, p)
 	r.Conclusions, r.Verdict = perfConclusions(r, p, mod)
@@ -487,19 +474,11 @@ func perfFacts(last *app.LagResult, p *logs.PerfRecord) []LagFact {
 	if p.Instrumented > 0 {
 		facts = append(facts, LagFact{T("Methods timed"), perfCount(int64(p.Instrumented))})
 	}
-	if last.RunDir != "" {
-		var rep struct {
-			LoadSeconds  float64 `json:"load_seconds"`
-			PeakMemoryMB int64   `json:"peak_memory_mb"`
-		}
-		if b, err := os.ReadFile(filepath.Join(last.RunDir, "report.json")); err == nil && json.Unmarshal(b, &rep) == nil {
-			if rep.LoadSeconds > 0 {
-				facts = append(facts, LagFact{T("Loading"), DurText(secondsDur(rep.LoadSeconds))})
-			}
-			if rep.PeakMemoryMB > 0 {
-				facts = append(facts, LagFact{T("Peak memory"), SizeText(rep.PeakMemoryMB << 20)})
-			}
-		}
+	if last.LoadSeconds > 0 {
+		facts = append(facts, LagFact{T("Loading"), DurText(secondsDur(last.LoadSeconds))})
+	}
+	if last.PeakMemoryMB > 0 {
+		facts = append(facts, LagFact{T("Peak memory"), SizeText(last.PeakMemoryMB << 20)})
 	}
 	return facts
 }

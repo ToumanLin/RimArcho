@@ -16,7 +16,21 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestRule16PerfReport: 16 §2.4.1: Diagnostics › Game performance shows the newest lag
+// newestReport is the page of the Game Config's newest single analysis; empty without one.
+func newestReport(t *testing.T, a *app.App, st *app.LoadoutState) *view.PerfReport {
+	t.Helper()
+	last := a.LastLag(st.Ix.Env.ID)
+	if last == nil {
+		return &view.PerfReport{}
+	}
+	r, err := a.PerfReport(last.Report)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return view.PerfPageOf(a, st, r, r.ID).One
+}
+
+// TestRule16PerfReport: 16 §2.4.1: Diagnostics › Performance reports shows the newest lag
 // analysis in full. Its conclusions come first, each tied to its chart: the speed at speed 3
 // against its target, without one 360 ticks per second (TestRule16PerfReportTarget; full from 90%, held back under 60%), stutter at 1x when 1
 // frame in 100 takes over 50 ms, the Mod that takes 10% or more of the main thread, and a
@@ -40,9 +54,9 @@ func TestRule16PerfReport(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return view.PerfReportOf(e.App, ps.State, view.BuildNeeds(e.App, ps.State, ps).Lag, "Colony")
+		return newestReport(t, e.App, ps.State)
 	}
-	if r := report(); r.Lag == nil || !r.Lag.Supported || r.Lag.Has || len(r.Stages) != 0 || len(r.Conclusions) != 0 {
+	if r := report(); len(r.Stages) != 0 || len(r.Conclusions) != 0 {
 		t.Fatalf("nothing analysed: %+v", r)
 	}
 	ps, err := e.App.Problems(false, nil)
@@ -126,7 +140,11 @@ func TestRule16PerfReport(t *testing.T) {
 	// light: no method timing, full speed, smooth frames
 	light := stages(350)
 	light[1].P95Ms, light[1].P99Ms = 17, 19
-	e.App.Store.SetMeta("lag-prev:"+envID, "")
+	for _, kept := range e.App.PerfReports() { // no analysis before this one
+		if _, err := e.App.DeletePerf(kept.ID); err != nil {
+			t.Fatal(err)
+		}
+	}
 	keep("lag:", app.LagResult{EnvID: envID, Save: "Colony", At: time.Now(), Perf: &logs.PerfRecord{V: 1, Complete: true, Stages: light}})
 	r = report()
 	of = nil
@@ -170,7 +188,7 @@ func TestRule16PerfReportV2(t *testing.T) {
 	if err := e.App.Store.SetMeta("lag:"+r.EnvID, string(b)); err != nil {
 		t.Fatal(err)
 	}
-	rep := view.PerfReportOf(e.App, ps.State, view.BuildNeeds(e.App, ps.State, ps).Lag, "Colony")
+	rep := newestReport(t, e.App, ps.State)
 	var texts []string
 	for _, c := range rep.Conclusions {
 		texts = append(texts, c.Level+":"+c.Of+":"+c.Text)
@@ -217,7 +235,7 @@ func TestRule16PerfReportV3(t *testing.T) {
 	if err := e.App.Store.SetMeta("lag:"+r.EnvID, string(b)); err != nil {
 		t.Fatal(err)
 	}
-	rep := view.PerfReportOf(e.App, ps.State, view.BuildNeeds(e.App, ps.State, ps).Lag, "Colony")
+	rep := newestReport(t, e.App, ps.State)
 	if s := rep.Stages[0]; len(s.History) != 4 || s.HistoryStep != 3 || s.HistoryTip != "Speed 1: 12 seconds, each bar the slowest of 3 frames; 2 bars over 50 ms" {
 		t.Fatalf("stage %+v", s)
 	}
@@ -287,7 +305,7 @@ func TestRule16PerfReportTarget(t *testing.T) {
 		keep("lag-prev:", time.Now().Add(-48*time.Hour), logs.PerfStage{Speed: "Superfast", TPS: 100, FPS: 30, Target: c.prev3})
 		keep("lag:", time.Now(), logs.PerfStage{Speed: "Normal", TPS: c.tps1, FPS: 60, Target: c.target1}, logs.PerfStage{Speed: "Superfast", TPS: c.tps3, FPS: 30, Target: c.target3})
 		lag := view.BuildNeeds(e.App, ps.State, ps).Lag
-		r := view.PerfReportOf(e.App, ps.State, lag, "Colony")
+		r := newestReport(t, e.App, ps.State)
 		var texts []string
 		for _, x := range r.Conclusions {
 			texts = append(texts, x.Text)
@@ -343,7 +361,7 @@ func TestRule16PerfReportUnfinished(t *testing.T) {
 			t.Errorf("%q in the Chinese window: %q", reason, zh)
 		}
 		lag := view.BuildNeeds(e.App, ps.State, ps).Lag
-		rep := view.PerfReportOf(e.App, ps.State, lag, "Colony")
+		rep := newestReport(t, e.App, ps.State)
 		if rep.Incomplete != want || lag.Stopped != want {
 			t.Errorf("%q: the page says %q, the card %q, want %q", reason, rep.Incomplete, lag.Stopped, want)
 		}
@@ -358,7 +376,7 @@ func TestRule16PerfReportUnfinished(t *testing.T) {
 	}
 }
 
-// TestPerfPageInNavigation: Game performance is a sub-entry of Diagnostics, after its
+// TestPerfPageInNavigation: Performance reports is a sub-entry of Diagnostics, after its
 // checks, with Diagnostics in its breadcrumb (16 §2.1).
 func TestPerfPageInNavigation(t *testing.T) {
 	view.SetLang("en")
@@ -368,7 +386,7 @@ func TestPerfPageInNavigation(t *testing.T) {
 		t.Fatalf("Diagnostics' sub-entries %+v", kids)
 	}
 	path := view.NavPath(nav, view.PagePerf)
-	if len(path) != 3 || path[1].Label != "Diagnostics" || path[2].Label != "Game performance" {
+	if len(path) != 3 || path[1].Label != "Diagnostics" || path[2].Label != "Performance reports" {
 		t.Fatalf("breadcrumb %+v", path)
 	}
 }

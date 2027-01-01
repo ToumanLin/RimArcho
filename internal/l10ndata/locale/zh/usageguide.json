@@ -28,7 +28,7 @@
   "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "遇到可疑 Mod，请务必点击“举报可疑 Mod”。RimArcho 的作者正在积极收集病毒样本，你的举报会让社区更好。",
   "Find what slows your game": "找出是什么拖慢了游戏",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho 可以在后台开一局游戏，载入你的存档，测出速度、卡顿，以及哪些 Mod 最耗时间。",
-  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "需要 RimWorld 1.7 和 Archo Monitor，点“分析”才会开始。",
+  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Start the test.": "需要 RimWorld 1.7 和 Archo Monitor，点“开始”才会开始测。",
   "Change mod options without the game": "不进游戏也能改 Mod 选项",
   "Switches and numbers your mods have stored can be changed right here, without starting RimWorld.": "Mod 存下来的开关和数值，在这里就能直接改，不用启动 RimWorld。",
   "Some options still change only in the game.": "有些选项还是只能在游戏里改。",

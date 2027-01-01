@@ -95,3 +95,12 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 - Record v4 (Monitor 0.20.0, 2026-12-26, GitHub #111): each running stage adds `target`, the ticks per second the game aimed at: `TickManager.TickRateMultiplier` read through its getter each sampled frame, so Mods that patch it count (Smart Speed), weighted by frame time, times 60. The game itself aims at 12x, not 6x, at speed 3 while nothing happens on any map. Not yet checked in a real game.
 - Open work: none on the performance record.
 
+### 10.1 Performance reports
+
+- Every analysis is one file, `<data>/perf-reports/<UTC stamp>.json` with its own format number, kept until the player deletes it. No database schema change: the two results older versions kept in meta are carried over once. Rules: `TestRule19Perf*`.
+- Each side holds its whole list with Mod versions, so Mod versions can become a further difference without a new format; Mod settings need format 2.
+- A change is claimed only when the two sides' runs do not overlap at all, with at least two runs a side and at least 5% between them; for a Mod, at least 0.05 ms a tick and 15%. With three runs a side, chance alone separates the two about once in ten for each figure, so one Mod marked among many can still be noise.
+- Sides take turns forward, back, forward (A B B A A B), so a computer that warms up costs both about the same.
+- Measured on the host (1.7.5041, 2027-01-01, a three-pawn colony, 9 Mods, deep, three runs a side): a test Mod that spends 4 ms in every tick, left out of B, gives −4.00 ms a tick and speed 3 from 201–215 to 359–360 ticks per second. The same list on both sides gives no difference: 216–229 against 219–230, and the Mod 4.01 against 4.00 ms. A run took about 80 s.
+- Open work: what grows inside a save, older Mod versions as a side, staged scenes.
+

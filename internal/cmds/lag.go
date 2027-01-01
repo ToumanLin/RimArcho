@@ -43,7 +43,7 @@ func lagCmd(c *Ctx, args *Args) (*render.Doc, error) {
 		progress := c.progressCtx()
 		o := app.LagOptions{Env: args.Str("env"), Plan: args.Str("plan"), Save: args.Pos[0], Deep: args.Bool("deep"), Progress: progress}
 		if progress != nil {
-			// the window's card and task follow these (app.ChildLag)
+			// the window's card and task follow these (app.ChildPerf)
 			o.Step = func(s app.LagStep) { progress(app.LagStepLine(s)) }
 		}
 		if args.Bool("timeout") {

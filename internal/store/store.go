@@ -326,16 +326,10 @@ func (s *Store) SetMeta(key, value string) error {
 	return err
 }
 
-// RotateMeta saves a new value and its predecessor in one transaction.
-func (s *Store) RotateMeta(key, previous, value string) error {
-	return s.inTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`INSERT INTO meta(key,value) SELECT ?,value FROM meta WHERE key=?
-   ON CONFLICT(key) DO UPDATE SET value=excluded.value`, previous, key); err != nil {
-			return err
-		}
-		_, err := tx.Exec(`INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
-		return err
-	})
+// DeleteMeta removes a meta value.
+func (s *Store) DeleteMeta(key string) error {
+	_, err := s.DB.Exec(`DELETE FROM meta WHERE key=?`, key)
+	return err
 }
 
 // UpdateMeta rewrites a meta value from its current one in one transaction, so two writers

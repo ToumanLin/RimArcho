@@ -36,7 +36,9 @@ func TestRule19LagStopReturnsWithPipeHeld(t *testing.T) {
 	t.Setenv("ARCHO_TEST_LAG_HELPER", "child")
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
-	go func() { done <- ChildLag(ctx, os.Args[0], t.TempDir(), "", "save", func(LagStep) {}) }()
+	go func() {
+		done <- childSteps(ctx, os.Args[0], t.TempDir(), []string{"lag", "save"}, func(string) bool { return false })
+	}()
 	time.Sleep(1500 * time.Millisecond)
 	cancel()
 	select {
@@ -45,6 +47,6 @@ func TestRule19LagStopReturnsWithPipeHeld(t *testing.T) {
 			t.Fatal("a stopped analysis reported success")
 		}
 	case <-time.After(10 * time.Second):
-		t.Fatal("ChildLag did not return within 10 s of the stop")
+		t.Fatal("childSteps did not return within 10 s of the stop")
 	}
 }

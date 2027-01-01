@@ -727,7 +727,7 @@ func ReadRecordStep(line string) (s RecordStep, ok bool) {
 }
 
 // ChildRecord runs `archo mod-settings record` for envName in a hidden child process, as
-// ChildLag runs the lag analysis; the result is LastRecording's.
+// ChildPerf runs an analysis; the result is LastRecording's.
 func ChildRecord(ctx context.Context, exe, home, envName string, all bool, step func(RecordStep)) error {
 	args := []string{"mod-settings", "record"}
 	if all {

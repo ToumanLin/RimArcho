@@ -1045,9 +1045,9 @@ function lagBlock(d) {
     }
     if (v.more > 0) body.append(railLine(Tf("And %d more Mods", v.more)));
     body.append(railLine(Tf("Analysed %s", v.save), go, T("Analyse again"), ""));
-    // the whole analysis, as charts: Diagnostics › Game performance (16 §2.4.1)
+    // the whole analysis, as charts: its page under Performance reports (16 §2.4.1)
     const all = el("button", "need-away lag-all", "→ " + T("Full performance report"));
-    all.onclick = () => ui.go("performance");
+    all.onclick = () => ui.go("perf:" + (v.report || "last"));
     body.append(all);
   }
   sec.append(body);
@@ -1149,7 +1149,6 @@ export function lagStepped(ev) {
   S.busy.lag = true;
   const card = S.screen === "needs" && N.data && $("#screen .need-lag");
   if (card) card.replaceWith(placed("lag", lagBlock(N.data)));
-  if (S.screen === "performance") document.dispatchEvent(new CustomEvent("lag-stepped"));
 }
 
 // lagBar: one row of the lag card: a name, a bar of frac (0..1) and the figure on the right.

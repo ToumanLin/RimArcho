@@ -89,7 +89,7 @@ func TestNavAndPath(t *testing.T) {
 		plans[0].Page:  "Library=plan / Lists=plan / default=" + plans[0].Page,
 		"plans":        "Library=plan / Lists=plan / All lists=plans",
 		"needs":        "Playing=home / Diagnostics=needs / Checks=needs",
-		"performance":  "Playing=home / Diagnostics=needs / Game performance=performance",
+		"performance":  "Playing=home / Diagnostics=needs / Performance reports=performance",
 		"log":          "Playing=home / Game log=log",
 		"saves":        "Saves=saves / All saves=saves",
 		"review":       "Saves=saves / Play review=review",

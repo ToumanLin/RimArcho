@@ -28,7 +28,7 @@
   "Found a suspicious mod? Be sure to click Report suspicious mod. RimArcho's author is collecting malware samples, and your report makes the community better.": "不審な Mod を見つけたら、必ず「不審な Mod を報告」をクリックしてください。RimArcho の作者はマルウェアの検体を集めています。報告はコミュニティの安全に役立ちます。",
   "Find what slows your game": "ゲームを重くしているものを探す",
   "RimArcho can run your save in a hidden game and measure its speed, its stutter and which mods take the most time.": "RimArcho は裏でゲームを起動してセーブを読み込み、速度、カクつき、時間のかかる MOD を測定できます。",
-  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Analyse.": "RimWorld 1.7 と Archo Monitor が必要です。「解析」を押すまで始まりません。",
+  "Needs RimWorld 1.7 and Archo Monitor. It starts only when you click Start the test.": "RimWorld 1.7 と Archo Monitor が必要です。「開始」を押すまで始まりません。",
   "Change mod options without the game": "ゲームを起動せずに MOD オプションを変更",
   "Switches and numbers your mods have stored can be changed right here, without starting RimWorld.": "MOD が保存したスイッチや数値は、RimWorld を起動しなくても、ここで変更できます。",
   "Some options still change only in the game.": "ゲーム内でしか変更できないオプションもあります。",
