@@ -132,17 +132,24 @@ func PutInGroup(a *app.App, o Object, id int) (*Result, error) {
 
 // PlaceIn is Place for a drop or a step that knows the group the mods go into (0: none).
 func PlaceIn(a *app.App, from Column, o Object, at, group int) (*Result, error) {
-	var err error
+	st, err := a.Loadout()
+	if err != nil {
+		return nil, err
+	}
 	if from == Active {
 		_, err = a.MoveBlock(o.IDs, at, group)
-	} else if _, err = a.Enable(o.Refs, app.Placement{At: at, Group: &group}); err != nil {
-		err = enableRefused(a, o.IDs, err)
+	} else {
+		if r, err := takePlace(a, st, o.IDs); r != nil || err != nil {
+			return r, err
+		}
+		if _, err = a.Enable(o.Refs, app.Placement{At: at, Group: &group}); err != nil {
+			err = enableRefused(a, o.IDs, err)
+		}
 	}
 	if err != nil {
 		return nil, err
 	}
-	st, err := a.Loadout()
-	if err != nil {
+	if st, err = a.Loadout(); err != nil {
 		return nil, err
 	}
 	return &Result{Text: NowAt(st, o.What, o.IDs)}, nil

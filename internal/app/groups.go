@@ -83,11 +83,17 @@ func editGroups(st *LoadoutState, f func(st *LoadoutState, l loadout.List) (load
 	}
 	defer func() { st.Groups.Back(st.packageKeys(after)) }()
 	was, is := st.entryKeys(before), st.entryKeys(after)
+	had := map[string]bool{}  // by package too: another copy of a Mod is no Mod added
+	instead := map[int]bool{} // the Mods put in another's place stay in it
+	for i, e := range before {
+		had[e.Key()], had[was[i]] = true, true
+	}
 	if len(before) == len(after) {
 		for i := range was {
 			if was[i] == is[i] || was[i] == "" || is[i] == "" || slices.Contains(is, was[i]) || slices.Contains(was, is[i]) {
 				continue
 			}
+			instead[i] = true
 			if x, m := st.Groups.Of(was[i]); x != nil {
 				if o, _ := st.Groups.Of(is[i]); o == nil {
 					m.Pkg = is[i]
@@ -95,12 +101,9 @@ func editGroups(st *LoadoutState, f func(st *LoadoutState, l loadout.List) (load
 			}
 		}
 	}
-	had := map[string]bool{}
-	for _, e := range before {
-		had[e.Key()] = true
-	}
+	delete(had, "")
 	for i := 1; i < len(after)-1; i++ {
-		if had[after[i].Key()] {
+		if had[after[i].Key()] || had[is[i]] || instead[i] {
 			continue
 		}
 		if x, _ := st.Groups.Of(is[i]); x != nil && is[i] != "" {
@@ -409,9 +412,11 @@ func (a *App) PutInGroup(refs []string, id int) (*EditResult, error) {
 				moving = append(moving, i)
 			}
 		}
-		had := false // the group has a place without them
+		var kept []string // the Mods in the group's block: the group has a place without the others
 		for i, in := range pl.In {
-			had = had || id != 0 && (in == id || st.Groups.Top(in) == id) && !slices.Contains(moving, i)
+			if id != 0 && (in == id || st.Groups.Top(in) == id) && !slices.Contains(moving, i) {
+				kept = append(kept, l[i].Key())
+			}
 		}
 		type item struct {
 			key string
@@ -424,11 +429,21 @@ func (a *App) PutInGroup(refs []string, id int) (*EditResult, error) {
 		}
 		switch {
 		case len(moving) == 0:
-		case id != 0 && !had:
+		case id != 0 && len(kept) == 0:
 			l, err = a.gather(st, l, moving, x.In)
 		case id != 0:
 			if l, err = a.placeEntries(st, l, moving); err != nil {
 				return nil, nil, err
+			}
+			// Placed by their constraints elsewhere, several can be a longer run than the group
+			// was: its block would be theirs and the Mods in it outside. They come to it instead.
+			if b := st.Groups.Place(st.entryKeys(l)).Block[id]; slices.ContainsFunc(kept, func(k string) bool { i := l.IndexKey(k); return i < b[0] || i >= b[1] }) {
+				after := kept[len(kept)-1]
+				for _, it := range items {
+					i := l.IndexKey(it.key)
+					e, rest := l[i], remove(l.Clone(), i)
+					l, after = insert(rest, rest.IndexKey(after)+1, e), it.key
+				}
 			}
 			// Told to be in the group, a Mod is in it, whatever the constraints say; a warning
 			// and the next sort deal with one that cannot be.

@@ -11,7 +11,6 @@ import (
 	"unicode/utf8"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -152,11 +151,8 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 			}
 		}
 		var r *app.EditResult
-		var p app.Placement // a Mod of a group returns to its place in it
-		if err == nil && !slices.ContainsFunc(ids, func(id string) bool {
-			x, _ := st.Groups.Of(st.EntryKey(loadout.Entry{Instance: id}))
-			return x != nil
-		}) {
+		var p app.Placement // a Mod the list keeps a place for returns to it
+		if err == nil && !slices.ContainsFunc(ids, st.HasPlace) {
 			p.At, err = a.SuggestAt(ids)
 		}
 		if err == nil {
@@ -170,15 +166,32 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 		}
 		return placed(a, ids)
 	case Staging:
-		if _, err := a.Restore(refs, app.Placement{}); err != nil {
-			return nil, err
-		}
-		return placed(a, ids)
+		return restore(a, o)
 	}
 	if _, err := a.Disable(refs); err != nil {
 		return nil, err
 	}
 	return &Result{Text: Tf("Disabled %s", o.What)}, nil
+}
+
+// restore puts staged Mods back where they were; one whose package another Mod has in the list
+// by now takes that one's place, as when it is enabled.
+func restore(a *app.App, o Object) (*Result, error) {
+	st, err := a.Loadout()
+	if err != nil {
+		return nil, err
+	}
+	if r, err := takePlace(a, st, o.IDs); r != nil || err != nil {
+		return r, err
+	}
+	r, err := a.Restore(o.Refs, app.Placement{})
+	if err != nil {
+		return nil, err
+	}
+	if len(r.LeftOut) > 0 {
+		return leftOut(a, o.IDs, r.LeftOut)
+	}
+	return placed(a, o.IDs)
 }
 
 // takePlace: enabling one Mod while another with its package ID is enabled puts it in that
@@ -331,10 +344,7 @@ func withoutCode(why string) string {
 // Stage is t: stage the mods; from Staging put them back where they were.
 func Stage(a *app.App, from Column, o Object) (*Result, error) {
 	if from == Staging {
-		if _, err := a.Restore(o.Refs, app.Placement{}); err != nil {
-			return nil, err
-		}
-		return placed(a, o.IDs)
+		return restore(a, o)
 	}
 	if _, err := a.Stage(o.Refs); err != nil {
 		return nil, err

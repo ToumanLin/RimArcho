@@ -112,7 +112,10 @@ func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Works
 	// Undo puts back the list as stored, like any edit's undo: cur is how the writer's game
 	// reads it (localized, healed), which would rebind entries other games resolve.
 	stored := ws.Entries
-	ws.Entries, ws.OriginVersion, ws.OriginKind, ws.Conflict = list.Encode(), c.Version, "external", 0
+	if !cur.Equal(list) { // the same list read through another copy of a Mod is no step
+		ws.Entries = list.Encode()
+	}
+	ws.OriginVersion, ws.OriginKind, ws.Conflict = c.Version, "external", 0
 	note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env))
 	// Mods the change left out are said, here and on the can it run page, until the
 	// player keeps the change or puts the list back (VM run B8).
