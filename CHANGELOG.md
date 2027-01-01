@@ -28,6 +28,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
   - The list's Mods could stay out of the game's Mods folder after a pack, so a game started from Steam loaded the pack's Mods.
   - A pack could be left with half a ModsConfig.xml and never start again, or play without the settings it should have copied.
   - The log of your last game could be lost.
+- Fixed: loading an earlier version of a list could put a Mod into the group of another Mod, and take that one out of it.
 - Undo in the window and in the terminal now says so when it takes back a change another RimArcho made, such as `archo` in a terminal or an AI client.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
 - Faster: "Can it run" shows its result sooner. It no longer waits for the index that only Game log reads, which was the longest step of every third slow check players reported (38 seconds at the median, up to 3 minutes). The index is now built in the background afterwards, and from what the check has already read instead of opening every Mod's files again. If your newest log needs it, its errors join the page a moment later.

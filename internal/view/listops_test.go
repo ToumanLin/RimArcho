@@ -315,6 +315,26 @@ func TestRandomListOps(t *testing.T) {
 	}
 }
 
+// TestListOpsFound plays what longer runs found, in its shortest form.
+func TestListOpsFound(t *testing.T) {
+	t.Parallel()
+	for name, run := range map[string]string{
+		// 07 §3.1: an outside change that adds no undo step does not make the newest one, another
+		// process's, this one's.
+		"no step of its own": "2.0.1;disable.1.0.0,other-process.0.0.0,gone.0.0.0,outside.0.0.0,outside.0.0.0",
+		// 07 §3.3: a version's Mod does not join the group of the Mod in its place.
+		"version with another Mod there": "2.0.1,2.0.1;group.1.0.0,disable.1.0.0,other-list.0.0.0,enable.0.0.0,stage.2.0.1,load-version.0.0.0",
+	} {
+		r, err := parseOpsRun(run)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f := r.play(t); f != nil {
+			t.Errorf("%s: %s", name, f.report(r, 0))
+		}
+	}
+}
+
 // longListOps plays new seeds for a time on up to eight threads and reports each broken rule
 // once, in its shortest form. It waits while the file RIMARCHO_LISTOPS_PAUSE names exists; that
 // time does not count.

@@ -24,10 +24,17 @@ func newStepAuthors(s *store.Store) *stepAuthors {
 // editWorkspace stores an edit and keeps its step as this program's. The caller holds the
 // list lock.
 func (a *App) editWorkspace(w *store.Workspace, before, op string, staged *string) error {
+	last, err := a.Store.PeekStep(w.PlanID, "undo")
+	if err != nil {
+		return err
+	}
 	if err := a.Store.EditWorkspace(w, before, op, staged); err != nil {
 		return err
 	}
-	a.ownStep(w.PlanID, "undo")
+	// An edit that left everything as it was adds no step: the newest one is not its own.
+	if now, err := a.Store.PeekStep(w.PlanID, "undo"); err == nil && now != nil && (last == nil || now.ID != last.ID) {
+		a.ownStep(w.PlanID, "undo")
+	}
 	return nil
 }
 

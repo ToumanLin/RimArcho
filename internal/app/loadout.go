@@ -25,18 +25,21 @@ import (
 
 // LoadoutState is the current plan's workspace with everything needed to interpret it.
 type LoadoutState struct {
-	Ix       *Index
-	Plan     *store.Plan // the environment's current plan (07 §1.1)
-	Reg      *loadout.Registry
-	WS       *store.Workspace
-	List     loadout.List
-	Groups   loadout.Groups // the list's groups (07 §2.6); an edit's callback changes them here
-	Latest   *store.Version // newest version: what ModsConfig.xml holds as far as RimArcho knows
-	File     *loadout.ModsConfig
-	FilePath string
-	FileErr  error
-	Notices  []string // what Sync did (import, external change, conflict)
-	Aliases  map[string][]store.Alias
+	Ix     *Index
+	Plan   *store.Plan // the environment's current plan (07 §1.1)
+	Reg    *loadout.Registry
+	WS     *store.Workspace
+	List   loadout.List
+	Groups loadout.Groups // the list's groups (07 §2.6); an edit's callback changes them here
+	// withGroups: the edit under way brings a list and its groups together (a version, a
+	// RimArcho list): they are taken as they are (editGroups).
+	withGroups bool
+	Latest     *store.Version // newest version: what ModsConfig.xml holds as far as RimArcho knows
+	File       *loadout.ModsConfig
+	FilePath   string
+	FileErr    error
+	Notices    []string // what Sync did (import, external change, conflict)
+	Aliases    map[string][]store.Alias
 	// MM overrides the game's major.minor for analysis (--game-version, 05 §3).
 	MM string
 
@@ -1983,7 +1986,7 @@ func (a *App) Checkout(ref string) (*EditResult, int, error) {
 		if err != nil || v == nil {
 			return nil, nil, fmt.Errorf("no version v%d", n)
 		}
-		st.Groups = loadout.DecodeGroups(v.Groups)
+		st.Groups, st.withGroups = loadout.DecodeGroups(v.Groups), true
 		return st.readList(v.Entries), nil, nil
 	})
 	if err != nil {
