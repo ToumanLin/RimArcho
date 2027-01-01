@@ -572,9 +572,10 @@ func opGroupRename(w *opsWorld, s opsStep) {
 	w.edit(opsEdit{say: fmt.Sprintf("rename group %s to %s", g.Name, name), group: id, call: func() error {
 		return resultErr(view.RenameGroup(w.e.App, id, name))
 	}, check: func(before, after *opsState) {
-		before.g = before.g.Clone()
-		before.g.ByID(id).Name = after.g.ByID(id).Name
-		w.samePlaces("only-the-name", before, after)
+		was := *before // an export or an undo step can hold before
+		was.g = was.g.Clone()
+		was.g.ByID(id).Name = after.g.ByID(id).Name
+		w.samePlaces("only-the-name", &was, after)
 	}})
 }
 
@@ -1090,6 +1091,18 @@ func opGone(w *opsWorld, s opsStep) {
 	}
 }
 
+// twoCopies: pkg is both in Mods/ and in the Workshop.
+func (w *opsWorld) twoCopies(pkg string) bool {
+	mods, workshop := false, false
+	for _, c := range w.copies {
+		if c.pkg == pkg && !c.gone {
+			mods = mods || filepath.Base(filepath.Dir(c.dir)) == "Mods"
+			workshop = workshop || c.workshop != ""
+		}
+	}
+	return mods && workshop
+}
+
 // notTheGames names an entry that is not the copy the game loads: the one in Mods/ when there
 // is one. Only for a list just read from a file that names the package (07 §4.1).
 func (w *opsWorld) notTheGames() string {
@@ -1132,7 +1145,9 @@ func opOutside(w *opsWorld, s opsStep) {
 	// The file can name both copies of a Mod: the game loads the plain one (07 §4.1).
 	file := slices.Clone(list)
 	if n := len(list); n > 1 && s.C%3 == 0 {
-		file = slices.Insert(file, 1+s.A%n, list[1+s.B%(n-1)]+"_steam")
+		if p := list[1+s.B%(n-1)]; w.twoCopies(p) {
+			file = slices.Insert(file, 1+s.A%n, p+"_steam")
+		}
 	}
 	w.trace = append(w.trace, "ModsConfig.xml changed outside: "+strings.Join(file, " "))
 	same := slices.Equal(w.file, w.now.Pkgs) // nothing the file did not have
