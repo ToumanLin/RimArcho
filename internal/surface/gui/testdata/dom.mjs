@@ -158,6 +158,14 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   // one module per name, also when two importers ask while its file is still being read;
   // link() links what the linker returns, cycles included, so get only makes modules
   const making = new Map();
+  // import() finds only what the suite gives; any other name fails at once, as it did without this
+  const later = async (name) => {
+    if (!deps[name]) throw new Error("not in this suite: " + name);
+    const m = await get(name);
+    if (m.status === "unlinked") await m.link(get);
+    await m.evaluate();
+    return m;
+  };
   function get(name) {
     if (making.has(name)) return making.get(name);
     const made = (async () => {
@@ -165,7 +173,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
       if (deps[name]) module = new SyntheticModule(Object.keys(deps[name]), function () {
         for (const [key, value] of Object.entries(deps[name])) this.setExport(key, value);
       }, { context });
-      else module = new SourceTextModule(await readFile(new URL("../assets/js/" + name.replace(/^\.\//, ""), import.meta.url), "utf8"), { context });
+      else module = new SourceTextModule(await readFile(new URL("../assets/js/" + name.replace(/^\.\//, ""), import.meta.url), "utf8"), { context, importModuleDynamically: later });
       cache.set(name, module);
       return module;
     })();

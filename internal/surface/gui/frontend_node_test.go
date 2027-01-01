@@ -38,6 +38,7 @@ var frontendNodeSuites = []string{
 	"testdata/guide.mjs",
 	"testdata/guideexamples.mjs",
 	"testdata/hints.mjs",
+	"testdata/imagetext.mjs",
 	"testdata/looks.mjs",
 	"testdata/home-memory.mjs",
 	"testdata/home-launchpress.mjs",

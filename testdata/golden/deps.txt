@@ -7,9 +7,12 @@ external dependencies
     status: installed
     path: $ROOT/LocalAppData/RimArcho/steamcmd/steamcmd.exe
     source: own
+  image-text:
+    status: not installed
+    error: image-text is not installed
 
 $ archo deps install unknown
-error: unknown dependency "unknown" (known: [todds steamcmd])
+error: unknown dependency "unknown" (known: [todds steamcmd image-text])
 usage: archo deps install <name>
 [exit 2]
 

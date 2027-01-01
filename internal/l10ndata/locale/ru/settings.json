@@ -729,5 +729,7 @@
   "Downloads": "Загрузки",
   "Documents": "Документы",
   "Occasionally tests connections to mod sites and RimArcho to help make downloads more reliable.": "Иногда проверяет связь с сайтами модов и RimArcho, чтобы загрузки реже прерывались.",
-  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "Включает RSC и проверяет связь с сайтами модов и RimArcho для более надёжной загрузки."
+  "Enables RSC and occasionally tests mod sites and RimArcho to help make downloads more reliable.": "Включает RSC и проверяет связь с сайтами модов и RimArcho для более надёжной загрузки.",
+  "Image text reader": "Распознавание текста на картинках",
+  "Text read in images": "Текст, прочитанный на картинках"
 }

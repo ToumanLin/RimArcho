@@ -870,7 +870,7 @@ func (a *App) linuxCacheDir() string {
 // noteManagedTools names on the data items only the managed tools actually covered by the
 // scheduled data deletions.
 func (pl *uninstallPlanner) noteManagedTools(data []*UninstallItem) {
-	for _, name := range []string{deps.Todds} {
+	for _, name := range []string{deps.Todds, deps.ImageText} {
 		i := pl.a.Deps().Status(name)
 		if !i.Own {
 			continue

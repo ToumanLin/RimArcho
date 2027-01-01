@@ -17,6 +17,7 @@ func init() {
 			{Name: "source", Value: "auto|about|workshop|both", Help: "which text to show (auto: 16 §4.3)"},
 			{Name: "refresh", Help: "fetch the Workshop page again"},
 			{Name: "offline", Help: "use the cache only"},
+			{Name: "images", Help: "also read the text in its images, on this computer (archo deps install image-text)"},
 		}, Run: describeCmd})
 }
 
@@ -71,6 +72,12 @@ func describeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if show == "workshop" || show == "both" {
 		add("Workshop page", d.Workshop)
+	}
+	if a.Bool("images") {
+		texts := map[string][]string{"about": {d.About}, "workshop": {d.Workshop}, "both": {d.About, d.Workshop}}[show]
+		if err := imageTexts(c, doc, root, app.DescImageURLs(texts...)); err != nil {
+			return nil, err
+		}
 	}
 	if d.WorkshopState == "offline" {
 		doc.AddNext("archo config set workshop.fetch on")

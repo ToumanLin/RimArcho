@@ -70,6 +70,7 @@ func (b *App) ReadOptions(a *App) {
 	b.OpenPlan, b.PlanName = a.OpenPlan, a.PlanName
 	b.AnalyzeRunner, b.AnalyzeExe, b.AnalyzeWait = a.AnalyzeRunner, a.AnalyzeExe, a.AnalyzeWait
 	b.SavesIndexRunner = a.SavesIndexRunner
+	b.ImageTextRunner, b.ImageTextFiles, b.ImageTextLimit = a.ImageTextRunner, a.ImageTextFiles, a.ImageTextLimit
 	b.LazyLog, b.LogCacheOnly = a.LazyLog, a.LogCacheOnly
 	b.GameProbe, b.LockBase, b.MonitorBundle = a.GameProbe, a.LockBase, a.MonitorBundle
 	b.Launcher, b.SteamRunning = a.Launcher, a.SteamRunning

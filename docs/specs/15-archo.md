@@ -43,7 +43,7 @@ Built: Archo Agent (§7), off in 1.1 (`buildinfo.Agent`). Planned: right panel, 
 
 ## 5.2 How
 
-- Plan: OCR by a vision model via §3.1, only on click, from the `workshop-img` cache (none when `workshop.images` is off), cached by image URL, shown as "image text · inference", after consent. Undecided: search and translation of OCR text.
+- Reading text in images needs no AI: 16 §4.3. Plan, for scripts that reader does not know: a vision model via §3.1, only on click, from the `workshop-img` cache (none when `workshop.images` is off), cached by image URL, shown as "image text · inference", after consent. Undecided: search and translation of OCR text.
 
 ## 6. Relationship with TUI and MCP
 

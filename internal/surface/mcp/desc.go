@@ -25,7 +25,7 @@ const descFind = `Find Mods by name, packageId, author, Workshop ID or folder. W
 
 const descMod = `One Mod copy: position, lineage, dependencies, conflicts, content, problems and path. Compare scanned files or read cached Workshop versions and copy activity. Ambiguous refs return candidates.`
 
-const descDescribe = `A mod's description from About.xml and its Steam Workshop page (fetched on demand, cached). Use it to learn what a mod does before suggesting it.`
+const descDescribe = `A mod's description: About.xml and its Workshop page (cached). Read it before suggesting a mod.`
 
 const descDef = `Who defines a Def (load order, file:line), which definition wins, and every patch that touched it. For "No ThingDef named X", duplicate defs and "which mod wins"; mod=<ref> lists a mod's defs.`
 

@@ -695,6 +695,26 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .spoiler:not(.shown), .spoiler:not(.shown) * { color: transparent !important; text-decoration-color: transparent; }
 .spoiler:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 :is(#detail, .lib-desc, .mod-detail) .desc img { display: block; max-width: min(100%, 560px); border-radius: var(--r-sm); margin: 8px 0; }
+/* the text in description images (16 §4.3, imagetext.js): transparent lines over the picture,
+   faintly marked under the pointer; the bar floats at its corner and takes no room */
+:is(#detail, .lib-desc, .mod-detail, .fd-desc) .desc .itx { position: relative; width: fit-content; max-width: min(100%, 560px); margin: 8px 0; }
+:is(#detail, .lib-desc, .mod-detail, .fd-desc) .desc .itx > img { display: block; max-width: 100%; margin: 0; }
+.itx-text { position: absolute; inset: 0; overflow: hidden; container-type: inline-size; border-radius: var(--r-sm); font-family: sans-serif; cursor: text; }
+.itx-line { position: absolute; display: block; width: max-content; transform-origin: 0 0; white-space: pre; color: transparent; -webkit-user-select: text; user-select: text; }
+.itx:hover .itx-line, .itx:focus-within .itx-line { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.itx-line::selection { color: transparent; background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.itx-side { position: absolute; inset: 6px 6px 6px auto; pointer-events: none; }
+.itx-bar { position: sticky; top: 6px; display: flex; gap: 2px; padding: 2px; border-radius: var(--r-sm); background: var(--pop-bg); border: var(--hairline) solid var(--line-2); box-shadow: var(--shadow); opacity: 0; pointer-events: none; transition: opacity var(--t-press); }
+.itx:hover .itx-bar, .itx:focus-within .itx-bar { opacity: 1; pointer-events: auto; }
+.itx-narrow .itx-side { inset: 0 auto 0 100%; }
+.itx-bar .btn { height: 22px; padding: 0 7px; font-size: 12px; border: 0; box-shadow: none; background: none; }
+.itx-bar .btn:hover { background: var(--pill); }
+.itx-bar .itx-copy { padding: 0 5px; }
+/* the heading keeps the control's room from the start: its words come and go, nothing moves */
+.itx-head.itx-head.itx-head { position: relative; padding-right: 150px; }
+.itx-slot { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: flex-end; height: 18px; max-width: 146px; }
+.itx-slot > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.itx-read.btn { height: 20px; margin: -1px 0; padding: 0 6px; font-size: 12px; font-weight: 400; border: 0; box-shadow: none; background: none; color: var(--accent-11, var(--accent)); }
 :is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc table { border-collapse: collapse; margin: 6px 0; }
 :is(#detail, .lib-desc, .mod-detail, .subscribe-peek) .desc td { padding: 1px 10px 1px 0; vertical-align: top; }
 :is(#detail, .lib-desc, .mod-detail) .history { color: var(--muted); }

@@ -10,16 +10,25 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ToumanLin/RimArcho/internal/imgtext"
 	"github.com/ToumanLin/RimArcho/internal/textures"
 )
 
 const (
 	Todds    = "todds"
 	SteamCMD = "steamcmd"
+	// ImageText reads the text in description images (internal/imgtext).
+	ImageText = "image-text"
 )
 
+// imageTextVersion names the installed models.
+const imageTextVersion = "PP-OCRv6"
+
+// ImageTextMissing says why no reader is offered on this system.
+const ImageTextMissing = "the image text reader is not available for this system"
+
 // Names is the display order used by All.
-var Names = []string{Todds, SteamCMD}
+var Names = []string{Todds, SteamCMD, ImageText}
 
 // Info describes the selected copy. Own means it is in RimArcho's download directory.
 // Dir is always the managed installation directory, even when another copy is selected:
@@ -48,7 +57,10 @@ type Finder struct {
 	// ToddsInstallable says whether RimArcho can download a todds that runs here; nil
 	// asks textures (a pinned release, textures.ToddsRunsHere).
 	ToddsInstallable func() bool
-	probes           probeCache
+	// ImageTextFiles are the image text reader's pinned files on this system; none: it cannot
+	// be installed here.
+	ImageTextFiles []imgtext.File
+	probes         probeCache
 }
 
 func (f *Finder) toddsInstallable() bool {
@@ -156,6 +168,13 @@ func (f *Finder) Status(name string) Info {
 				selectPath(path("steamcmd"), "path")
 			}
 		}
+	case ImageText:
+		// Only RimArcho's own copy: the models and the runtime have to fit each other.
+		i.Dir, i.Installable = filepath.Join(f.LocalDir, ImageText), len(f.ImageTextFiles) > 0
+		if imgtext.Present(i.Dir, f.ImageTextFiles) {
+			selectPath(filepath.Join(i.Dir, imgtext.RuntimeFile), "own")
+			i.Version = imageTextVersion
+		}
 	default:
 		i.Err = fmt.Sprintf("unknown dependency %q", name)
 		return i
@@ -164,6 +183,9 @@ func (f *Finder) Status(name string) Info {
 		i.Err = name + " is not installed"
 		if name == Todds && !i.Installable {
 			i.Err = textures.ToddsMissing
+		}
+		if name == ImageText && !i.Installable {
+			i.Err = ImageTextMissing
 		}
 		return i
 	}

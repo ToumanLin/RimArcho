@@ -84,6 +84,28 @@ func (s *API) queueSettingTaskLocked(kind string, argv []string, env string, res
 	})
 }
 
+// downloadTool downloads one of the optional tools; argv `deps install <name>` names it for
+// the tools page.
+func (s *API) downloadTool(a *app.App, kind string, argv []string, progress func(done, total int64)) (string, error) {
+	var path string
+	var err error
+	switch {
+	case kind == view.TaskImageText:
+		// the description that asked shows the download too
+		path, err = a.InstallImageText(func(done, total int64) {
+			progress(done, total)
+			s.send("image-text", map[string]any{"got": int(100 * done / max(1, total))})
+		})
+	case len(argv) == 3 && argv[0] == "deps" && argv[1] == "install":
+		path, err = a.InstallDep(argv[2], progress)
+	case kind == view.TaskSteamCMD:
+		path, err = a.InstallSteamCMDProgress(progress)
+	default:
+		path, err = a.InstallToddsProgress(progress)
+	}
+	return view.Tf("Downloaded to %s", path), err
+}
+
 func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string, error) {
 	progress := func(done, total int64) {
 		s.tasks.Update(id, func(t *app.Task) {
@@ -184,17 +206,8 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			return view.Tf("Archo Agent %s is up to date", m.Version), nil
 		}
 		return view.Tf("Archo Agent %s installed", m.Version), nil
-	case view.TaskSteamCMD, view.TaskTodds:
-		var path string
-		var err error
-		if len(argv) == 3 && argv[0] == "deps" && argv[1] == "install" {
-			path, err = a.InstallDep(argv[2], progress)
-		} else if kind == view.TaskSteamCMD {
-			path, err = a.InstallSteamCMDProgress(progress)
-		} else {
-			path, err = a.InstallToddsProgress(progress)
-		}
-		return view.Tf("Downloaded to %s", path), err
+	case view.TaskImageText, view.TaskSteamCMD, view.TaskTodds:
+		return s.downloadTool(a, kind, argv, progress)
 	case view.TaskData:
 		// Keep optional datasets and flags under the command parser's validation.
 		if len(argv) != 2 {

@@ -41,7 +41,12 @@ func TestExternalToolsSettings(t *testing.T) {
 			}
 			for j, it := range g.Items {
 				name := deps.Names[j]
-				if it.Edit != "path" || it.EditValue == nil || !it.File || view.SettingCommand(it.Argv) != nil {
+				if name == deps.ImageText {
+					// no path of the player's own: the models and the runtime fit only each other
+					if it.Edit != "" || it.EditValue != nil {
+						t.Fatalf("path editor %+v", it)
+					}
+				} else if it.Edit != "path" || it.EditValue == nil || !it.File || view.SettingCommand(it.Argv) != nil {
 					t.Fatalf("path editor %+v", it)
 				}
 				if it.Value == "" || (len(it.Actions) == 0 && !(name == deps.Todds && textures.ToddsZipURL == "")) {

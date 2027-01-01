@@ -27,6 +27,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/ids"
+	"github.com/ToumanLin/RimArcho/internal/imgtext"
 	"github.com/ToumanLin/RimArcho/internal/looks"
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -256,6 +257,12 @@ type App struct {
 	// SteamClientRoots lists the Steam client folders whose logs/workshop_log.txt names a
 	// refused download (11 §2.3); nil means env.SteamClientRoots (tests replace it).
 	SteamClientRoots func() []string
+	// The image text reader (imagetext.go): its helper process, the files it downloads and
+	// its time limit per picture (tests).
+	ImageTextRunner func(ctx context.Context, args []string, line func(string)) error
+	ImageTextFiles  []imgtext.File
+	ImageTextLimit  time.Duration
+
 	// Texture optimisation (textures.go): TextureEncoder replaces todds, ToddsZip its download URL,
 	// ToddsNoPath leaves PATH out when looking for it (tests).
 	TextureEncoder textures.Encoder

@@ -43,7 +43,7 @@ var pinned = map[string]struct{ version, why string }{
 	"github.com/klauspost/compress":          {"v1.20.3", "zstd for .archopack, compressed saves and 1.7 menu backgrounds"},
 	"github.com/woozymasta/bcn":              {"v0.7.0", "BC1 / BC3 / BC7 texture decoding for menu backgrounds"},
 	"github.com/mattn/go-runewidth":          {"v0.0.31", "keep EastAsianWidth off: Windows Terminal draws – … · as 1 cell"},
-	"github.com/ebitengine/purego":           {"v0.11.3", "cgo-free calls into GTK / WebKitGTK: loaded into rimarcho (sidebuttons_linux.go, webkit_linux.go), or opened by the LoversLab login window (accounts/browser_linux.go)"},
+	"github.com/ebitengine/purego":           {"v0.11.3", "cgo-free calls into GTK / WebKitGTK: loaded into rimarcho (sidebuttons_linux.go, webkit_linux.go), or opened by the LoversLab login window (accounts/browser_linux.go); ONNX Runtime's C API on all systems (imgtext/ort.go)"},
 	"github.com/charmbracelet/x/ansi":        {"v0.11.4", "raised by Wails; v0.11.9 is incompatible with bubbletea v1.3.10 cellbuf"},
 	"github.com/clipperhouse/displaywidth":   {"v0.11.0", "compiles with uax29 v2.7.0"},
 	"github.com/clipperhouse/uax29/v2":       {"v2.7.0", "see displaywidth"},

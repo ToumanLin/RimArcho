@@ -867,5 +867,9 @@
   "waiting for background replacement timed out; try launching again: %w": "バックグラウンドの置き換え待ちがタイムアウトしました。もう一度起動してください：%w",
   "wrong number of arguments": "引数の数が違います",
   "wrong number of arguments (%s)": "引数の数が違います（%s）",
-  "ws:%s is not a Workshop collection (or it is private)": "ws:%s はワークショップコレクションではありません（または非公開です）"
+  "ws:%s is not a Workshop collection (or it is private)": "ws:%s はワークショップコレクションではありません（または非公開です）",
+  "no download source worked: %w": "どのダウンロード元からも取得できませんでした：%w",
+  "the image text reader is not installed": "画像の文字の読み取り機能がインストールされていません",
+  "the image text reader is not available for this system": "このシステムでは画像の文字を読み取れません",
+  "the image text reader does not start on this system: %w": "このパソコンでは画像の文字の読み取り機能が起動しません：%w"
 }

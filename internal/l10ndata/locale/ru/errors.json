@@ -867,5 +867,9 @@
   "waiting for background replacement timed out; try launching again: %w": "ожидание фоновой замены истекло; запустите ещё раз: %w",
   "wrong number of arguments": "неверное число аргументов",
   "wrong number of arguments (%s)": "неверное число аргументов (%s)",
-  "ws:%s is not a Workshop collection (or it is private)": "ws:%s — не коллекция Мастерской (или она скрыта)"
+  "ws:%s is not a Workshop collection (or it is private)": "ws:%s — не коллекция Мастерской (или она скрыта)",
+  "no download source worked: %w": "Не удалось скачать ни из одного источника: %w",
+  "the image text reader is not installed": "Распознавание текста на картинках не установлено",
+  "the image text reader is not available for this system": "Распознавание текста на картинках недоступно в этой системе",
+  "the image text reader does not start on this system: %w": "Распознавание текста не запускается в этой системе: %w"
 }

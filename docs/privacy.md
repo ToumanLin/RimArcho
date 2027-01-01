@@ -87,6 +87,9 @@ replies, which have their own switches.
 | A Mod's change notes | `steamcommunity.com`; `api.github.com` or `gitlab.com` for Git Mods | its Workshop ID or repository name | `workshop.fetch off` |
 | Translation packs for a Mod that lacks your language, when you select the Mod | `api.steampowered.com`; `steamcommunity.com` (a Workshop search, if the translation map knows none) | the packs' Workshop IDs; for the search, the Mod's name and the word for your language | `workshop.fetch off` |
 | Pictures in descriptions, pages and READMEs | the image hosts the author used | an ordinary image request | `workshop.images off` (or `workshop.fetch off`) for Workshop descriptions |
+| The reader for text in images, once, when you agree to download it | `huggingface.co` or `modelscope.cn`; `files.pythonhosted.org`, `mirrors.aliyun.com` or `pypi.tuna.tsinghua.edu.cn` | nothing of yours; images are read on your PC and not sent anywhere | you start it |
+| "Web translation" of text in an image | Bing Translator, in your browser | the selected text, or all text of that image | you click it each time |
+| The full-size originals of a description's pictures, when you read the text in them | the image hosts the author used | an ordinary image request | you start it; `workshop.images off` reads the smaller copies instead |
 | Collections: importing one, and re-reading those your lists follow when you open All lists | `api.steampowered.com` | the collection IDs | no switch (unfollow the collection) |
 | Preview of a page or Git repository you paste into Add a subscription | that site; a README comes from `raw.githubusercontent.com`, `gitlab.com`, `gitgud.io` or `codeberg.org` | the address; to LoversLab, your session | you paste it |
 | Downloading a Mod from a Git host or download page | that site, and the file hosts it sends RimArcho to | the address; to LoversLab, your session (never to another host) | you start each one |

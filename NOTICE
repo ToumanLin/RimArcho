@@ -29,5 +29,14 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+PP-OCRv6 character list (internal/imgtext/dict.txt.gz)
+https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx, from inference.yml
+Copyright (c) PaddlePaddle Authors. Apache License 2.0
+(connector/notices/apache-2.0.txt, https://www.apache.org/licenses/LICENSE-2.0).
+Changed: taken out of the YAML file, one character per line, compressed.
+
+Not shipped, downloaded by the player's choice: the PP-OCRv6 small models
+(PaddlePaddle, Apache License 2.0) and ONNX Runtime (Microsoft, MIT License).
+
 Other third-party code keeps its notice next to it: internal/accounts/webviewloader_LICENSE,
 internal/gametest/testhook (RimWorld-AutoTest-Harness, MIT).

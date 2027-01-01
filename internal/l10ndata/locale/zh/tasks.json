@@ -94,5 +94,6 @@
   "see the %d failed in the mod library": "在 Mod 库里看失败的 %d 个",
   "sooner": "往前排",
   "stop the rest": "停止后续",
-  "take off the record": "从记录里去掉"
+  "take off the record": "从记录里去掉",
+  "Download the image text reader": "下载图片文字识别组件"
 }

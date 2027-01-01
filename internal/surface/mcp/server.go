@@ -671,9 +671,10 @@ type EditIn struct {
 type DescribeIn struct {
 	Env     string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
 	Ref     string `json:"ref" jsonschema:"a mod reference (#id, pkg:…, ws:…)"`
-	Source  string `json:"source,omitempty" jsonschema:"auto (default), about, workshop or both"`
-	Refresh bool   `json:"refresh,omitempty" jsonschema:"fetch the Workshop page again"`
-	Offline bool   `json:"offline,omitempty" jsonschema:"use the cache only"`
+	Source  string `json:"source,omitempty" jsonschema:"auto (default), about, workshop, both"`
+	Refresh bool   `json:"refresh,omitempty" jsonschema:"fetch the page again"`
+	Offline bool   `json:"offline,omitempty" jsonschema:"cache only"`
+	Images  bool   `json:"images,omitempty" jsonschema:"also read its images"`
 }
 
 type PlayerIn struct {
@@ -775,7 +776,7 @@ func toolList() []tool {
 			return argv("mod-settings").pos(in.Ref).flag("all", in.All).a
 		}).section(secOptions),
 		reg("get_description", true, false, descDescribe, func(in DescribeIn) []string {
-			return argv("describe", in.Ref).str("source", in.Source).flag("refresh", in.Refresh).flag("offline", in.Offline).a
+			return argv("describe", in.Ref).str("source", in.Source).flag("refresh", in.Refresh).flag("offline", in.Offline).flag("images", in.Images).a
 		}).section(secLibrary),
 		reg("get_def", true, false, descDef, func(in DefIn) []string {
 			return gv(argv("def").pos(in.Def).str("mod", in.Mod).flag("all", in.All), in.GameVersion)
