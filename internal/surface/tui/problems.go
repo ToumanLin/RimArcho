@@ -19,6 +19,7 @@ type probState struct {
 	seq           int
 	reading       bool
 	readKey       string
+	logPending    bool // a log is left out of the items until it is read (refsDoneMsg)
 	logKey        string
 	memoryReading bool
 	memoryAt      time.Time
@@ -62,6 +63,9 @@ type analyzeLineMsg struct {
 }
 type analyzeDoneMsg struct{ err error }
 
+// refsDoneMsg: the log's reference index after a check is built, or its build ended without.
+type refsDoneMsg struct{}
+
 // AnalyzeRunner runs the Def/Patch analysis for an environment; nil in Options means the
 // `archo analyze` child process.
 type AnalyzeRunner func(envName string, progress func(string)) error
@@ -97,6 +101,7 @@ func (m *model) ensureProblems() tea.Cmd {
 		}
 		var vn *view.Needs
 		if err == nil {
+			defer readsLog(a)()
 			ps, e := a.Problems(false, nil)
 			err = e
 			if err == nil {
@@ -134,6 +139,7 @@ func (m *model) checkProblems() tea.Cmd {
 // loadProblems reads the problems (declaration layer now, Def/Patch layers as stored) and
 // builds the items of Can it run from them (16 §5).
 func (m *model) loadProblems() {
+	defer readsLog(m.app)()
 	key := m.app.Store.ChangeKey()
 	ps, err := m.app.Problems(false, nil)
 	var vn *view.Needs
@@ -171,7 +177,7 @@ func (m *model) problemsRead(key string, vn *view.Needs, err error) {
 func (m *model) setNeeds(vn *view.Needs) {
 	p := &m.prob
 	p.loaded, p.countsKey = true, m.app.Store.ChangeKey()
-	p.never, p.stale = vn.Never, vn.Stale
+	p.never, p.stale, p.logPending = vn.Never, vn.Stale, vn.LogPending
 	p.base, p.status, p.need, p.lastRun, p.elsewhere = vn.Items, vn.Status, vn.Count, vn.LastRun, vn.Elsewhere
 	p.missingLog = vn.MissingLog
 	p.lastSave = vn.LastSave
@@ -248,6 +254,7 @@ func (m *model) problemCounts() tea.Cmd {
 		st, err := a.Loadout()
 		var vn *view.Needs
 		if err == nil {
+			defer readsLog(a)()
 			ps, e := a.Problems(false, nil)
 			if err = e; err == nil {
 				vn = view.BuildNeeds(a, st, ps)
@@ -275,6 +282,7 @@ func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 		return nil
 	}
 	m.analyzing, m.analyzeQuiet = true, false
+	m.app.Refs.Stop() // the check reads the same files
 	clock := app.NewCheckClock()
 	m.analyzeClock = clock
 	m.status = T("Analyzing…")
@@ -306,8 +314,38 @@ func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 	return wait
 }
 
+// startRefs has the log's reference index built after a check (app.RefBuilds), which no
+// longer waits for it. Until it ends, a log that needs it is left out of the problems
+// (app.NoRefIndexWait); then they are read again.
+func (m *model) startRefs() tea.Cmd {
+	ended := make(chan struct{})
+	from := m.app.AnalyzeFrom(m.envName)
+	m.app.Refs.Start(from, "", func() { close(ended) })
+	if !m.app.Refs.Busy() {
+		return nil
+	}
+	return func() tea.Msg { <-ended; return refsDoneMsg{} }
+}
+
+// readsLog is called before a read that may need the log's reference index, and what it
+// returns after it: no screen waits for a build that runs (app.NoRefIndexWait; refsDoneMsg
+// reads again after it); without one the read builds the index itself.
+func readsLog(a *app.App) func() {
+	old := a.RefIndexWait
+	a.RefIndexWait = 0
+	if a.Refs.Busy() {
+		a.RefIndexWait = app.NoRefIndexWait
+	}
+	return func() { a.RefIndexWait = old }
+}
+
 func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
+	case refsDoneMsg:
+		if m.prob.logPending && !m.analyzing && !m.app.Refs.Busy() {
+			m.prob.countsKey, m.prob.readKey = "", ""
+			return m.problemCounts()
+		}
 	case analyzeLineMsg:
 		if !m.analyzeQuiet {
 			m.status = T("Analyzing…") + " " + strings.TrimPrefix(msg.line, "progress: ")
@@ -316,6 +354,10 @@ func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 	case analyzeDoneMsg:
 		m.analyzing = false
 		m.analyzeClock.Lap("ui") // until the terminal took the result
+		var refs tea.Cmd
+		if msg.err == nil {
+			refs = m.startRefs()
+		}
 		if msg.err != nil {
 			m.openPanel(T("Analysis failed"), view.ErrorText(msg.err.Error()))
 		} else if !m.analyzeQuiet {
@@ -328,6 +370,7 @@ func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 		if msg.err == nil {
 			m.offerSlowCheck()
 		}
+		return refs
 	}
 	return nil
 }

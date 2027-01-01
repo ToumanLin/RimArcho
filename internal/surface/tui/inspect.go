@@ -72,6 +72,7 @@ func (m *model) fillInspect(v *inspectView) {
 			}
 		}
 	}
+	defer readsLog(m.app)()
 	out, _ := cmds.Execute(m.app, argv)
 	v.lines = strings.Split(strings.TrimRight(out, "\n"), "\n")
 	// A log cluster: the pattern card replaces the CLI's English pattern section (16 §2.10).

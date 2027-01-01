@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -258,7 +259,11 @@ func (cx *attrCtx) refJobs(qs []*refQuery, mods []*store.Mod, dlls bool) []refJo
 		}
 	}
 	var jobs []refJob
-	x, _ := cx.a.RefIndex(cx.st)
+	x, err := cx.a.RefIndex(cx.st)
+	if errors.Is(err, ErrRefIndexBuilding) {
+		cx.refErr = err
+		return nil
+	}
 	if x != nil {
 		read := map[int]bool{}
 		for _, q := range qs {

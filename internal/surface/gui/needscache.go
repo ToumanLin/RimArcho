@@ -392,6 +392,12 @@ func (s *API) refreshNeedsLocked(c *needsSnapshot) {
 		defer s.needsActive.Add(-1)
 		defer r.Close()
 		r.LazyLog, r.LogCacheOnly = false, false
+		s.mu.Lock()
+		if s.refsComingLocked() {
+			// a log that needs the index comes later (refsBuilt), not the findings
+			r.RefIndexWait = app.NoRefIndexWait
+		}
+		s.mu.Unlock()
 		s.noteAnalysisAuto(r)
 		ps, err := r.Problems(false, nil)
 		var n *view.Needs
@@ -424,6 +430,7 @@ func (s *API) refreshNeedsLocked(c *needsSnapshot) {
 				return
 			}
 			s.autoAnalyzeLocked(n, true)
+			s.readPendingLogLocked() // the index may have come while this read
 			event = s.problemsNowLocked(n)
 		} else {
 			copy := *c.n
@@ -439,6 +446,32 @@ func (s *API) refreshNeedsLocked(c *needsSnapshot) {
 		s.mu.Unlock()
 		s.send("list-problems", event)
 	}()
+}
+
+// refsBuilt reads the findings again once the log's reference index is built after a check,
+// if a log was left out of them for it (app.RefBuilds).
+func (s *API) refsBuilt() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.readPendingLogLocked()
+}
+
+// refsComingLocked reports whether the log's reference index is built next without this
+// window's reads: by the build after a check, or after the check that runs or is about to.
+func (s *API) refsComingLocked() bool {
+	return s.a.Refs.Busy() || s.busy["analyze"] || s.analyzeTimer != nil
+}
+
+// readPendingLogLocked refreshes the shown findings when they lack a log not read yet. While
+// its index is coming it does nothing: the end of that does it.
+func (s *API) readPendingLogLocked() {
+	if s.refsComingLocked() {
+		return
+	}
+	if c, _ := s.cachedNeedsLocked(); c != nil && c.n.LogPending && c.eager {
+		c.eager = false
+		s.refreshNeedsLocked(c)
+	}
 }
 
 // autoAnalyzeLocked keeps the shown findings current, the automatic part of 16 §8.9 (as
@@ -522,6 +555,7 @@ func (s *API) analyzeSettled() {
 				ev := s.problemsNowLocked(c.n)
 				go s.send("list-problems", ev)
 			}
+			s.readPendingLogLocked()
 		}
 	}()
 	st, err := s.a.LoadoutSnapshot()

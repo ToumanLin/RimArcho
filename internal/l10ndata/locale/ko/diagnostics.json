@@ -326,7 +326,6 @@
   "do not warn again about %s": "%s를 다시 경고하지 않기",
   "done: %d failed operations, %d findings, %s": "완료: 실패한 작업 %d개, 발견 %d개, %s",
   "Duplicate entry": "중복 항목",
-  "Indexing Def references": "Def 참조 색인 중",
   "duplicate key in a dictionary": "딕셔너리의 중복 키",
   "duplicate think-node keys": "사고 노드 키 중복",
   "Edit the mod's files (back up this version first)": "모드 파일 수정(먼저 이 버전 백업)",

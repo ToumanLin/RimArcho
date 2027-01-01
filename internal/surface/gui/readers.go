@@ -326,6 +326,7 @@ func (s *API) Close() {
 		s.creditCancel()
 	}
 	s.mu.Unlock()
+	s.a.Refs.Close() // the index build after a check, and every log that waits for it
 	s.actionMu.Lock()
 	//lint:ignore SA2001 barrier, nothing to guard
 	s.actionMu.Unlock()

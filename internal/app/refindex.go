@@ -16,6 +16,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/content"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -24,11 +25,12 @@ import (
 // set mention which names, the way a def is referenced. A "Could not resolve
 // cross-reference" cluster asks which enabled mods want the missing def; without the index
 // that meant listing and reading every file of every enabled mod for every new log (5,750
-// files, 77 MB for 485 mods). The index is built once per enabled set and game version — by
-// the analysis child after an analysis, or by the first lookup that finds none — and stored
+// files, 77 MB for 485 mods). The index is built once per enabled set and game version — in
+// the background after a check (RefBuilds), or by the first lookup that finds none — and stored
 // in <data>/cache/refindex/. A lookup reads only the files whose entries match a name's hash.
 // A new set takes over the unchanged mods' part of the newest index: enabling one mod reads
-// that mod's files, not everyone's (18 §2).
+// that mod's files, not everyone's (18 §2). What the check just read comes from its packs
+// (filePackDir), not from the Mod's files again.
 
 // maxRefName bounds the text looked up: def names are short, element text can be long.
 const maxRefName = 200
@@ -179,7 +181,8 @@ func refStamp(m *store.Mod, dir string, folders []string) string {
 func (a *App) refIndexDir() string { return a.cacheDir("refindex") }
 
 // RefIndex returns the reference index of st's enabled set: from disk (about 10 ms for 485
-// mods), or built now and stored. It is not kept in memory (~5 MB).
+// mods), or built now and stored, by one process at a time (awaitRefIndex, whose
+// ErrRefIndexBuilding it passes on). It is not kept in memory (~5 MB).
 func (a *App) RefIndex(st *LoadoutState) (*refIndex, error) {
 	mods, err := a.refMods(st)
 	if err != nil {
@@ -187,12 +190,42 @@ func (a *App) RefIndex(st *LoadoutState) (*refIndex, error) {
 	}
 	key := refIndexKey(st, mods)
 	path := filepath.Join(a.refIndexDir(), key+".idx")
-	x, err := readRefIndex(path, key)
-	if err != nil {
-		x = buildRefIndex(st, key, mods, a.newestRefIndex())
-		a.writeRefIndex(path, x) // best effort: a failed write only costs the next build
+	if x, err := readRefIndex(path, key); err == nil {
+		return x, nil
 	}
+	x, release, err := a.awaitRefIndex(path, key)
+	if x != nil || err != nil {
+		return x, err
+	}
+	defer release()
+	src := refSource{workers: 8, stop: a.Refs.isClosed}
+	if a.Background > 0 {
+		src.workers = min(8, 2*a.Background)
+	}
+	if packs := a.filePacks(); packs != nil {
+		packs.db.write = false // the check's own: read only
+		defer packs.close()
+		src.packs = packs
+	}
+	if x = buildRefIndex(st, key, mods, a.newestRefIndex(), src); x == nil {
+		return nil, ErrRefIndexBuilding
+	}
+	a.writeRefIndex(path, x) // best effort: a failed write only costs the next build
 	return x, nil
+}
+
+// refSource is how a build reads the Mods' files.
+type refSource struct {
+	packs   analyze.FileCache // what the last check read (nil: none)
+	workers int
+	stop    func() bool // the program closes: give the build up
+}
+
+// refRead is one file a build reads: its place in the index, its Mod and its listing.
+type refRead struct {
+	at int
+	m  *store.Mod
+	as content.Asset
 }
 
 // newestRefIndex is the index written last, of whichever set; nil without a usable one.
@@ -210,8 +243,8 @@ func (a *App) newestRefIndex() *refIndex {
 
 // buildRefIndex indexes the enabled mods' effective Defs/ and Patches/ XML files. What old
 // (nil: none) holds for a mod under the same stamp is taken from it; the other mods' files
-// are listed and read.
-func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refIndex) *refIndex {
+// are listed and read. Nil when src.stop ended it.
+func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refIndex, src refSource) *refIndex {
 	active := map[string]bool{}
 	for _, m := range mods {
 		active[strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam")] = true
@@ -230,7 +263,7 @@ func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refInde
 		moved = slices.Repeat([]int32{-1}, len(old.files))
 	}
 	x := &refIndex{key: key}
-	var read []int // the files to read
+	var read []refRead // the files to read
 	for _, m := range mods {
 		dir := st.Ix.ModDir(m)
 		r := content.Resolve(dir, m.Decl().LoadFolders, st.GameMM(), func(p string) bool { return active[strings.TrimSuffix(strings.ToLower(p), "_steam")] })
@@ -244,14 +277,17 @@ func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refInde
 		} else {
 			for _, sub := range []string{"Defs", "Patches"} {
 				for _, as := range content.Assets(dir, r.Folders, sub) {
-					read = append(read, len(x.files))
+					read = append(read, refRead{len(x.files), m, as})
 					x.files = append(x.files, refFile{m.ID, as.Rel, as.Path})
 				}
 			}
 		}
 		x.mods = append(x.mods, refMod{stamp, len(x.files) - at})
 	}
-	fresh, failed := readRefEntries(x.files, read)
+	fresh, failed, ok := readRefEntries(read, src)
+	if !ok {
+		return nil
+	}
 	// a file that could not be read (held by another program) is read again next time
 	at := 0
 	for i, m := range x.mods {
@@ -293,25 +329,34 @@ func mergeSorted(a, b []uint64) []uint64 {
 	return append(append(out, a...), b...)
 }
 
-// readRefEntries reads the files at the places read (8 at a time) and returns the hash of
-// each indexable token per file, sorted, and the places it could not read.
-func readRefEntries(files []refFile, read []int) (ents []uint64, failed []int) {
+// readRefEntries reads the files (src.workers at a time), from their Mod's pack where it
+// holds them as they are now, and returns the hash of each indexable token per file, sorted,
+// and the places it could not read; ok false when src.stop ended it.
+func readRefEntries(read []refRead, src refSource) (ents []uint64, failed []int, ok bool) {
 	var mu sync.Mutex
 	var wg sync.WaitGroup
-	next := make(chan int)
-	for range min(8, len(read)) {
+	type job struct {
+		refRead
+		pack *analyze.Pack
+	}
+	next := make(chan job)
+	for range min(max(src.workers, 1), len(read)) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
 			seen := map[uint32]bool{}
 			var mine []uint64
-			for i := range next {
-				b, err := refReadFile(files[i].Path)
-				if err != nil {
-					mu.Lock()
-					failed = append(failed, i)
-					mu.Unlock()
-					continue
+			for j := range next {
+				i := j.at
+				b, packed := j.pack.Read(j.as)
+				if !packed {
+					var err error
+					if b, err = refReadFile(j.as.Path); err != nil {
+						mu.Lock()
+						failed = append(failed, i)
+						mu.Unlock()
+						continue
+					}
 				}
 				clear(seen)
 				refTokens(b, func(tok []byte, _ int) {
@@ -329,13 +374,23 @@ func readRefEntries(files []refFile, read []int) (ents []uint64, failed []int) {
 			mu.Unlock()
 		}()
 	}
-	for _, i := range read {
-		next <- i
+	// one pack at a time: a Mod's files follow each other, and the pack goes with them
+	var pack *analyze.Pack
+	ok = true
+	for i, r := range read {
+		if src.stop != nil && src.stop() {
+			ok = false
+			break
+		}
+		if src.packs != nil && (i == 0 || read[i-1].m != r.m) {
+			pack = analyze.OpenPack(src.packs, r.m.ID, r.m.SnapHash)
+		}
+		next <- job{r, pack}
 	}
 	close(next)
 	wg.Wait()
 	slices.Sort(ents)
-	return ents, failed
+	return ents, failed, ok
 }
 
 // refReadFile is os.ReadFile (tests count the files a build opens).

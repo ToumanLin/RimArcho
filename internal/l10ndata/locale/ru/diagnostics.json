@@ -326,7 +326,6 @@
   "do not warn again about %s": "больше не предупреждать о %s",
   "done: %d failed operations, %d findings, %s": "готово: сбойных операций: %d, находок: %d, %s",
   "Duplicate entry": "Повторная запись",
-  "Indexing Def references": "Индексация ссылок Def",
   "duplicate key in a dictionary": "повторяющийся ключ в словаре",
   "duplicate think-node keys": "повторяющиеся ключи узлов дерева мышления",
   "Edit the mod's files (back up this version first)": "Изменить файлы мода (сначала создайте резервную копию этой версии)",

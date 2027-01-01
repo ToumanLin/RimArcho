@@ -334,31 +334,18 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		ph.Add("cache", rest)
 	}
 	in = analyze.Input{} // release the declarations before writing
-	// The log attribution's reference index for this set (06 §5), so the first query on a
-	// new log does not read every mod file. It reads the enabled Mods' files and no fact
-	// the save writes, so it runs beside the save, which mostly waits on SQLite and its own
-	// pauses (yieldAnalysisWrite): after it, the index took 0.2–0.9 s of a check (#34).
-	// "refs" is what is left of it when the save ends.
-	refs := make(chan struct{})
-	go func() {
-		defer close(refs)
-		a.RefIndex(st)
-	}()
 	var saved store.SaveTimes
 	id, err := a.Store.SaveAnalysisTimed(ctx, st.Ix.Env.GameID, SetFingerprint(st.List), key, st.GameMM(), a.planSetKeys(st), out, started, a.Now(), &saved)
 	if err != nil {
-		<-refs
 		return nil, err
 	}
 	wal := time.Now()
 	a.Store.TruncateWAL() // a first analysis writes ~100 MB through the WAL (04 §4)
 	rp.Save = checkSave(&saved, time.Since(wal))
 	ph.Add("save", lap())
-	if progress != nil {
-		progress("Indexing Def references")
-	}
-	<-refs
-	ph.Add("refs", lap())
+	// The log's reference index (06 §5) is no part of a check, which never waits for it: in
+	// 22 of 75 slow checks it was the longest phase, 38 s at the median (#34). Who started the
+	// check has it built next (RefBuilds). Checks before 1.3.4 have a "refs" phase for it.
 	st.Ix.resetAutoTags() // new Def facts: suggested tags are worked out again (07 §6.1)
 	return &AnalyzeReport{ID: id, Key: key, MM: st.GameMM(), Stats: out.Stats}, nil
 }
@@ -592,7 +579,15 @@ func (a *App) EnsureAnalysis(progress func(string)) (*AnalysisState, error) {
 		if a.analyzing == nil || a.analyzing.key != key {
 			p := &pendingAnalysis{key: key, done: make(chan error, 1)}
 			a.analyzing = p
-			go func() { p.done <- run(from, nil) }()
+			refs := a.Refs
+			refs.Stop() // the check reads the same files
+			go func() {
+				err := run(from, nil)
+				if err == nil {
+					refs.Start(from, from.AnalyzeExe, nil)
+				}
+				p.done <- err
+			}()
 		}
 		select {
 		case err := <-a.analyzing.done:

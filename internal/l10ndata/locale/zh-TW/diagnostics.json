@@ -326,7 +326,6 @@
   "do not warn again about %s": "不再提醒 %s",
   "done: %d failed operations, %d findings, %s": "完成：%d 個操作失敗，%d 個發現，耗時 %s",
   "Duplicate entry": "重複入口",
-  "Indexing Def references": "正在為 Def 引用建索引",
   "duplicate key in a dictionary": "字典裡有重複的鍵",
   "duplicate think-node keys": "思考樹節點的鍵重複",
   "Edit the mod's files (back up this version first)": "改 Mod 的檔案（先備份這個版本）",
