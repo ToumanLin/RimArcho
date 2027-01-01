@@ -1,0 +1,15 @@
+{
+  "failures": 2,
+  "cooldownMs": 60000,
+  "maxMs": 500,
+  "sessions": [{
+    "routes": ["A", "B", "C"],
+    "rounds": [
+      {"atMs": 0, "probes": ["fail", 80, 70]},
+      {"atMs": 1000, "probes": ["fail", 85, 75]},
+      {"atMs": 2000, "probes": [90, "skip", "fail"]},
+      {"atMs": 3000, "probes": [90, 700, "fail"]},
+      {"atMs": 61000, "probes": [95, 100, "fail"]}
+    ]
+  }]
+}

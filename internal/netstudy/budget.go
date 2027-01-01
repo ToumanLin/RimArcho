@@ -59,12 +59,18 @@ func (b *budget) io(p []byte, f func([]byte) (int, error)) (int, error) {
 func (b *budget) limit() { b.limited.Store(true); b.stop() }
 
 type guarded struct {
-	base *http.Transport
-	b    *budget
+	generation netcfg.Generation
+	base       *http.Transport
+	b          *budget
 }
 
 func (g guarded) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.URL.Scheme != "https" || r.URL.User != nil || g.b.limited.Load() {
+		return nil, errStop
+	}
+	// A moved connection invalidates the entire pair, including the upload.
+	if netcfg.NetworkGeneration() != g.generation {
+		g.b.stop()
 		return nil, errStop
 	}
 	if p, e := netcfg.ProxyFor(r); e != nil || p != nil {
@@ -88,6 +94,6 @@ func (b *budget) client() *http.Client {
 		}
 		return socket{c, b}, nil
 	})
-	return &http.Client{Timeout: 5 * time.Second, Transport: guarded{tr, b}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return &http.Client{Timeout: 5 * time.Second, Transport: guarded{base: tr, b: b, generation: netcfg.NetworkGeneration()}, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
 func (g guarded) CloseIdleConnections() { g.base.CloseIdleConnections() }

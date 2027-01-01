@@ -38,7 +38,7 @@ var (
 	// SpareMirrorLimit caps an automatic mirror after the first: in the 12-07..12-14
 	// diagnostics the spare mirrors answered 6-16% of requests, almost always within 3 s,
 	// and their failures were 5-10 s timeouts. A spare that answered goes first next time
-	// (mirrorHealthFor on downloads, otherwise RememberFor) with the full AttemptLimit.
+	// (routeHealthFor on downloads, otherwise RememberFor) with the full AttemptLimit.
 	SpareMirrorLimit = 5 * time.Second
 	// RememberFor keeps the route that answered for a host first; DeadFor skips a system
 	// proxy whose port refused; probeTimeout bounds one loopback port check.
@@ -238,14 +238,18 @@ func (t *transport) routed(r *http.Request, host string) (*http.Response, error)
 			break
 		}
 		if rt.kind == viaLocal {
-			p := localProxy()
+			p := localProxy(generation)
 			if p == nil {
 				continue
 			}
 			rt = route{kind: viaProxy, proxy: p, local: true}
 		}
 		if i > 0 && !explicitMirror && GitHubHost(host) {
-			markResearchFallback()
+			mem.Lock()
+			if cur.Load() == generation {
+				markResearchFallback()
+			}
+			mem.Unlock()
 		}
 		var phase *attemptPhase
 		var at time.Time
@@ -263,14 +267,14 @@ func (t *transport) routed(r *http.Request, host string) (*http.Response, error)
 			diagnostic.record(rt, phase, resp, err, time.Since(at))
 		}
 		answered := err == nil && !fallbackStatus(rt, resp.StatusCode)
-		if !explicitMirror && r.Context().Err() == nil && (answered || download && rt.auto != 0) {
+		if !explicitMirror && r.Context().Err() == nil {
 			recordRoute(generation, host, rt, download, answered, resp)
 		}
 		if err == nil && (final || answered) {
-			used(host, rt, i > 0, tried)
+			used(generation, host, rt, i > 0, tried)
 			return resp, nil
 		}
-		if err = failed(rt, resp, err); errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		if err = failed(generation, rt, resp, err); errors.Is(err, context.Canceled) && r.Context().Err() != nil {
 			return nil, err
 		}
 		tried = append(tried, rt.String())
@@ -329,7 +333,7 @@ func attemptLimit(r *http.Request, rt route, i int, final bool, last error, star
 
 // failed is the error of an attempt that did not answer usefully: a fallback status's
 // body is drained and closed, and a proxy that refused is no longer offered.
-func failed(rt route, resp *http.Response, err error) error {
+func failed(generation *Settings, rt route, resp *http.Response, err error) error {
 	if err == nil {
 		err = &statusError{code: resp.StatusCode}
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
@@ -337,9 +341,9 @@ func failed(rt route, resp *http.Response, err error) error {
 	}
 	if rt.kind == viaProxy && proxyRefused(err) {
 		if rt.local {
-			forgetLocal()
+			forgetLocal(generation)
 		} else {
-			markDead(rt.proxy)
+			markDead(generation, rt.proxy)
 		}
 	}
 	return err
@@ -470,7 +474,7 @@ var mem struct {
 	sync.Mutex
 	hosts      map[string]memo
 	pruneAfter time.Time
-	downloads  map[int]mirrorHealth
+	mirrors    map[mirrorSlot]routeHealth
 	dead       map[string]time.Time
 	local      *url.URL
 	localAt    time.Time
@@ -480,9 +484,10 @@ var mem struct {
 }
 
 type memo struct {
-	auto  int
-	key   string
-	until time.Time
+	health routeHealth
+	auto   int
+	key    string
+	until  time.Time
 }
 
 // Used is a route that answered, for Settings, logs and task results.
@@ -501,19 +506,22 @@ func resetMemory(s *Settings) {
 }
 func resetLocked(s *Settings) {
 	cur.Store(s)
-	mem.downloads = nil
+	mem.mirrors = nil
 	mem.pruneAfter = time.Time{}
 	mem.hosts, mem.dead, mem.local, mem.localAt = nil, nil, nil, time.Time{}
 	mem.last, mem.lastGH = Used{}, Used{}
 }
 
-func markDead(p *url.URL) {
+func markDead(generation *Settings, p *url.URL) {
 	mem.Lock()
+	defer mem.Unlock()
+	if cur.Load() != generation {
+		return
+	}
 	if mem.dead == nil {
 		mem.dead = map[string]time.Time{}
 	}
 	mem.dead[p.Host] = time.Now().Add(DeadFor)
-	mem.Unlock()
 }
 
 func proxyDead(p *url.URL) bool {
@@ -525,9 +533,13 @@ func proxyDead(p *url.URL) bool {
 // OnFallback, when set, hears every request that answered on a later route (the app logs it).
 var OnFallback func(Used)
 
-func used(host string, rt route, fallback bool, tried []string) {
+func used(generation *Settings, host string, rt route, fallback bool, tried []string) {
 	u := Used{Host: host, Route: rt.String(), Fallback: fallback, Tried: tried, At: time.Now()}
 	mem.Lock()
+	if cur.Load() != generation {
+		mem.Unlock()
+		return
+	}
 	mem.last = u
 	if GitHubHost(host) {
 		mem.lastGH = u
@@ -577,8 +589,12 @@ func FallbacksSince(t time.Time) []Used {
 
 // localProxy finds a proxy program listening on a well-known loopback port. Only a failed
 // request asks, and only loopback is dialled; the answer is kept for DeadFor.
-func localProxy() *url.URL {
+func localProxy(generation *Settings) *url.URL {
 	mem.Lock()
+	if cur.Load() != generation {
+		mem.Unlock()
+		return nil
+	}
 	if time.Since(mem.localAt) < DeadFor {
 		p := mem.local
 		mem.Unlock()
@@ -610,14 +626,18 @@ func localProxy() *url.URL {
 		}
 	}
 	mem.Lock()
-	mem.local, mem.localAt = p, time.Now()
+	if cur.Load() == generation {
+		mem.local, mem.localAt = p, time.Now()
+	}
 	mem.Unlock()
 	return p
 }
 
-func forgetLocal() {
+func forgetLocal(generation *Settings) {
 	mem.Lock()
-	mem.local, mem.localAt = nil, time.Now()
+	if cur.Load() == generation {
+		mem.local, mem.localAt = nil, time.Now()
+	}
 	mem.Unlock()
 }
 

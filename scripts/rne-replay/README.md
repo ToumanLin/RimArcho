@@ -84,3 +84,17 @@ sampled, not paired player data. Cancellations and missing uploads may bias
 both arms. Do not promote if the success rate drops or the share taking at
 least a second grows materially. Lab logs may include policy=warm350 or
 policy=warm950; an explicit empty or mismatched assignment rejects a pair.
+
+## Beta 5 health evaluation
+
+    node scripts/rne-replay/failover.mjs totals ../todo-board/relay-cache.json
+    node scripts/rne-replay/failover.mjs passive scripts/rne-replay/synthetic.json
+    node scripts/rne-replay/failover.mjs ordered scripts/rne-replay/synthetic.json
+
+Totals give switch upper bounds only (each session starts on the left). They
+contain no ordering or measured cooldown benefit. Passive checks the production
+two-miss, 120-second health signal for one route per slot, resetting on a new
+session/network. The ordered experiment instead models fastest same-round
+selection and configurable post-switch cooldown, not the client algorithm.
+Only supply complete ordered fixtures with monotonic milliseconds per session,
+positive measured times, fail, or skip; never reconstruct timelines from totals.

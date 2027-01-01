@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -82,5 +84,36 @@ func TestRule17StudyBudget(t *testing.T) {
 	b.limit()
 	if !b.limited.Load() {
 		t.Fatal("throttle")
+	}
+}
+
+// TestRule17StudySelection: 17 §2.2 records original groups even if no
+// request starts. A missing candidate never appears as a failed attempt.
+func TestRule17StudySelection(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r := Report{Legs: map[string]string{}}
+	q := round{r: &r}
+	q.execute(ctx, [6]bool{false, true, true})
+	q.record("nocn", 0, false)
+	q.record("cdn", time.Second, false)
+	if r.Selected != 6 || r.Absent != 1 || len(r.Legs) != 1 || r.Legs["cdn"] != "fail/lt3s" {
+		t.Fatal(r)
+	}
+}
+
+// TestRule17StudyMoved: 17 §2.2 never upload a paired observation through
+// another configuration. The old client must stop before dialing.
+func TestRule17StudyMoved(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	b := budget{stop: cancel}
+	c := b.client()
+	defer c.CloseIdleConnections()
+	netcfg.Configure(netcfg.Settings{Fallback: "off"})
+	req, _ := http.NewRequestWithContext(ctx, "GET", "https://example.invalid", nil)
+	_, e := c.Do(req)
+	if e == nil || ctx.Err() == nil {
+		t.Fatal("did not abandon old network")
 	}
 }

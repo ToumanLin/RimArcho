@@ -25,14 +25,21 @@ type source struct {
 	gid, code uint64
 }
 
-func directory(ctx context.Context) []string { return directoryWith(ctx, http.DefaultClient) }
-func directoryWith(ctx context.Context, client *http.Client) []string {
+const fallbackCM = "cmp1-sea1.steamserver.net:443"
+
+func directory(ctx context.Context) []string {
+	hosts, _ := directoryWith(ctx, http.DefaultClient)
+	return append(hosts, fallbackCM)
+}
+func directoryWith(ctx context.Context, client *http.Client) ([]string, bool) {
+	var ok bool
 	ctx, end := context.WithTimeout(ctx, 4*time.Second)
 	defer end()
 	var hosts []string
 	req, _ := http.NewRequestWithContext(ctx, "GET", "https://api.steampowered.com/ISteamDirectory/GetCMListForConnect/v1/?cellid=0&cmtype=websockets", nil)
 	if r, e := client.Do(req); e == nil {
 		defer r.Body.Close()
+		ok = r.StatusCode == http.StatusOK
 		var d struct {
 			Response struct{ ServerList []struct{ Endpoint string } }
 		}
@@ -47,7 +54,7 @@ func directoryWith(ctx context.Context, client *http.Client) []string {
 			}
 		}
 	}
-	return append(hosts, "cmp1-sea1.steamserver.net:443")
+	return hosts, ok && len(hosts) > 0
 }
 func resolve(ctx context.Context, id uint64) (source, error) {
 	var out source
@@ -89,6 +96,10 @@ func resolve(ctx context.Context, id uint64) (source, error) {
 	}
 	out.key = b.get(3)
 	out, e = servers(ctx, s, out)
+	// Download fallbacks are not assignments from the server directory.
+	if len(out.hosts) > 0 && len(out.hosts) < 4 {
+		out.hosts = append(out.hosts, "cache9-lax2.steamcontent.com", "cache1-lax2.steamcontent.com")
+	}
 	valid = e == nil
 	return out, e
 }
@@ -109,9 +120,6 @@ func servers(ctx context.Context, s *cm, out source) (source, error) {
 		if (local || strings.HasSuffix(h, ".steamcontent.com")) && !strings.ContainsAny(h, "/:@?#") && v.u(10) == 0 {
 			out.hosts = append(out.hosts, h)
 		}
-	}
-	if len(out.hosts) > 0 && len(out.hosts) < 4 {
-		out.hosts = append(out.hosts, "cache9-lax2.steamcontent.com", "cache1-lax2.steamcontent.com")
 	}
 	if len(out.hosts) == 0 {
 		return out, fmt.Errorf("no CDN (%d servers)", len(b.fields(1)))

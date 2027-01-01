@@ -26,10 +26,14 @@ const asset = "https://github.com/ToumanLin/RimArcho/releases/download/v1.3.4-ne
 const page = "https://steamcommunity.com/sharedfiles/filedetails/?id=2009463077"
 
 type Report struct {
-	Plan     int64             `json:"plan"`
-	Language string            `json:"language"`
-	Build    string            `json:"build"`
-	Legs     map[string]string `json:"legs"`
+	Certificates map[string]string `json:"certificates,omitempty"`
+	Selected     uint8             `json:"selected"` // CM, CDN, Release, Raw, Workshop, Beijing (low bit first)
+	Absent       uint8             `json:"absent"`   // explicit server-list absence: mainland=1, other=2
+	Deadline     bool              `json:"deadline"` // overall probe or Steam sub-budget expired
+	Plan         int64             `json:"plan"`
+	Language     string            `json:"language"`
+	Build        string            `json:"build"`
+	Legs         map[string]string `json:"legs"`
 }
 type Run struct {
 	Report        Report
@@ -66,6 +70,21 @@ func read(ctx context.Context, c *http.Client, url string, limit int64) ([]byte,
 	return b, e == nil && len(b) > 0 && int64(len(b)) <= limit
 }
 func (q round) record(name string, d time.Duration, ok bool) {
+	if arm, reason, ok := strings.Cut(name, "."); ok {
+		if q.r.Certificates == nil {
+			q.r.Certificates = make(map[string]string)
+		}
+		q.r.Certificates[arm] = reason
+		return
+	}
+	switch name {
+	case "nocn":
+		q.r.Absent |= 1
+		return
+	case "noother":
+		q.r.Absent |= 2
+		return
+	}
 	state := "fail/"
 	if ok {
 		state = "ok/"
@@ -102,6 +121,11 @@ func (q round) check(ctx context.Context, name string) {
 }
 
 func (q round) execute(ctx context.Context, set [6]bool) {
+	for i, chosen := range set {
+		if chosen {
+			q.r.Selected |= 1 << i
+		}
+	}
 	reverse := rand.IntN(2) == 0
 	if set[4] && reverse {
 		q.check(ctx, "web")
@@ -109,6 +133,7 @@ func (q round) execute(ctx context.Context, set [6]bool) {
 	if (set[0] || set[1] || set[4]) && ctx.Err() == nil {
 		work, stop := context.WithTimeout(ctx, 13*time.Second)
 		steamboot.Study(work, q.c, set[1], set[4], reverse, q.record, q.c.Transport.(guarded).b.limit)
+		q.r.Deadline = work.Err() == context.DeadlineExceeded
 		stop()
 	}
 	if set[4] && !reverse {
@@ -169,9 +194,10 @@ func run(parent context.Context, p Plan, build, language string, allowed func() 
 			p = signed
 		}
 	}
-	out.Report = Report{p.Revision, language, build, map[string]string{}}
+	out.Report = Report{Plan: p.Revision, Language: language, Build: build, Legs: map[string]string{}}
 	q := round{c, &out.Report}
 	q.execute(probes, p.pick(rand.IntN))
+	out.Report.Deadline = out.Report.Deadline || probes.Err() == context.DeadlineExceeded
 	end()
 	if allowed != nil && ctx.Err() == nil && len(out.Report.Legs) > 0 && allowed() {
 		data, _ := json.Marshal(out.Report)

@@ -24,6 +24,27 @@ test("17 §2.2 active trials count missing legs separately and never write playe
  assert.equal(await send({...rec,plan:11,legs:cdn}),204);
  assert.equal(await send({...rec,plan:11,legs:{...cdn,cncdn:"fail/lt1s"}}),204);
  assert.deepEqual(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:sample:11' ORDER BY bucket").all().map(x=>x.n),[2,2,1,1]);
+ const pass="ok/lt1s",fail="fail/lt3s";
+ const base={...rec,build:"1.3.4-network.5",selected:6,absent:0,deadline:false,plan:12};
+ const linked={directory:pass,connect:pass,login:pass,cm:pass,catalog:pass};
+ for(const [expected,legs,absent=0,deadline=false] of [
+  ["connect",{directory:pass,connect:fail,cm:fail}],
+  ["login",{directory:pass,connect:pass,login:fail,cm:fail}],
+  ["catalog",{...linked,catalog:fail}],["absent",{...linked,cdn:pass},1],
+  ["fail",{...linked,cncdn:fail,cdn:pass}],["deadline",{...linked,cdn:pass},0,true],
+  ["ok",{...linked,directory:fail,cncdn:pass,cdn:fail}]
+ ]){
+  assert.equal(await send({...base,legs,absent,deadline}),204);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:why:unknown:cncdn' AND bucket=?").get(expected).n,1);
+ }
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:chosen:12' AND bucket='1'").get().n,7);
+ for(const patch of [{absent:1},{selected:7},{selected:4},{deadline:1},{legs:{...linked,connect:fail}},{absent:4},{selected:0},{selected:66}])
+   assert.equal(await send({...base,legs:{...linked,cncdn:pass,cdn:pass},...patch}),400);
+ const tls={...base,legs:{...linked,cncdn:fail,cdn:pass},certificates:{cncdn:"name"}};
+ assert.equal(await send(tls),204);
+ for(const certificates of [{cdn:"cert"},{cncdn:"private"},{cncdn:"issuer",url:"name"},null])
+  assert.equal(await send({...tls,certificates}),400);
+ assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind='op:active:cert:unknown:cncdn' AND bucket='name'").get().n,1);
  const writer=env.NETWORK_FALLBACK_DB;env.NETWORK_FALLBACK_DB={prepare:sql=>({first:()=>db.prepare(sql).get()})};
  const plan=opts=>handle(new Request(url+"/plan"),{...env,...opts});
  assert.equal((await plan({ACTIVE_STUDY:"off"})).status,204);

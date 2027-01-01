@@ -172,18 +172,30 @@ func (s *cm) parse(data []byte, kind uint32, nested bool) (msg, bool, error) {
 	return nil, false, nil
 }
 func connect(ctx context.Context, host string) (*cm, error) {
-	return connectWith(ctx, host, nil)
+	return connectWith(ctx, host, nil, nil)
 }
-func connectWith(ctx context.Context, host string, client *http.Client) (*cm, error) {
+func connectWith(ctx context.Context, host string, client *http.Client, record func(string, time.Duration, bool)) (*cm, error) {
 	ctx, stop := context.WithTimeout(ctx, 9*time.Second)
 	defer stop()
+	start := time.Now()
 	c, _, err := websocket.Dial(ctx, "wss://"+host+"/cmsocket/", &websocket.DialOptions{HTTPClient: client})
+	if record != nil {
+		record("connect", time.Since(start), err == nil)
+	}
 	if err != nil {
 		return nil, err
 	}
 	c.SetReadLimit(8 << 20)
 	s := &cm{c: c, user: 1<<56 | 10<<52}
+	if err := ctx.Err(); err != nil {
+		c.CloseNow()
+		return nil, err
+	}
+	start = time.Now()
 	_, err = s.call(ctx, 5514, "", msg(nil).num(1, 65581).str(6, "english").num(7, 20))
+	if record != nil {
+		record("login", time.Since(start), err == nil)
+	}
 	if err != nil {
 		c.CloseNow()
 		return nil, err

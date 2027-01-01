@@ -4,21 +4,74 @@ import {edgeNetwork} from "./edge-network.mjs";
 export const ACTIVE_PATH="/transport-research/active/v1";
 const names=new Set("cm catalog cncdn cdn cncdn64 cdn64 web rsc release signed raw bj".split(" "));
 const pairs=[["release","signed"],["web","rsc"],["cncdn","cdn"],["cncdn64","cdn64"]];
+const stages=["directory","connect","login"];
+const ok=value=>value?.startsWith("ok/");
+function validSelection({selected:s,absent,deadline,legs:l}){
+ if(!Number.isInteger(s)||s<1||s>63||(s.toString(2).match(/1/g)||[]).length>2||
+    (s&1&&s&18)||typeof deadline!=="boolean"||!Number.isInteger(absent)||absent<0||absent>3)return false;
+ if(absent&&(!ok(l.catalog)||(absent&1&&l.cncdn)||(absent&2&&l.cdn)))return false;
+ const groups=[l.cm,l.catalog,l.release||l.signed,l.raw,l.web||l.rsc,l.bj];
+ if(groups.some((leg,i)=>leg&&!(s&(i===0?19:1<<i))))return false;
+ if(l.directory&&!(s&19)||l.cm&&!l.directory||l.connect&&!l.cm)return false;
+ if(l.login&&!ok(l.connect)||l.connect&&!l.directory)return false;
+ if(l.cm&&(!!ok(l.cm)!==!!ok(l.login)))return false;
+ return true;
+}
+
+// One mutually exclusive outcome per selected arm, without treating absent
+// candidates as failed requests. Directory fallback can still reach login.
+function outcomes(o,rows,region){
+ const l=o.legs;
+ function outcome(k){
+  if(l[k])return ok(l[k])?"ok":"fail";
+  if(["cncdn","cdn","rsc","cncdn64","cdn64"].includes(k)){
+   if(!ok(l.cm)){
+    if(l.login&&!ok(l.login))return "login";
+    if(l.connect&&!ok(l.connect))return "connect";
+    if(l.directory&&!ok(l.directory))return "directory";
+    if(l.cm&&!o.deadline)return "cm";
+   }
+   if(k!=="rsc"){
+    if(l.catalog&&!ok(l.catalog))return "catalog";
+    if(o.absent&(k.startsWith("cn")?1:2))return "absent";
+    if(k.endsWith("64")&&l[k.slice(0,-2)]&&!ok(l[k.slice(0,-2)]))return "manifest";
+   }
+  }
+  return o.deadline?"deadline":"unknown";
+ }
+ for(const [k,v] of Object.entries(o.certificates??{}))rows.push(["op:active:cert:"+region+":"+k,v]);
+ const targets=[["cm"],["cncdn","cdn","cncdn64","cdn64"],["release","signed"],["raw"],["web","rsc"],["bj"]];
+ for(const [i,arms] of targets.entries()){
+  if(!(o.selected&(1<<i)))continue;
+  rows.push(["op:active:chosen:"+o.plan,String(i)]);
+  for(const k of arms)rows.push(["op:active:why:"+region+":"+k,outcome(k)]);
+ }
+ if(o.selected&2)rows.push(["op:active:match:"+region,outcome("cncdn")+"/"+outcome("cdn")]);
+}
 function valid(o){
- if(!o || Object.keys(o).sort().join()!=="build,language,legs,plan" ||
+ const detailed=Object.hasOwn(o??{},"selected");
+ const certs=Object.hasOwn(o??{},"certificates");
+ const fields=detailed?"absent,build,"+(certs?"certificates,":"")+"deadline,language,legs,plan,selected":"build,language,legs,plan";
+ if(!o || Object.keys(o).sort().join()!==fields ||
     !Number.isInteger(o.plan)||o.plan<0||o.plan>99999999||
     !["zh-Hans","other"].includes(o.language)||typeof o.build!=="string"||
     !/^\d{1,3}\.\d{1,3}\.\d{1,3}-network\.[1-9]\d{0,3}$/.test(o.build)||!o.legs)return false;
  const l=o.legs, keys=Object.keys(l);
- if(!keys.length||!keys.every(k=>names.has(k)&&typeof l[k]==="string"&&/^(ok|fail)\/(lt250ms|lt1s|lt3s|lt10s|lt60s)$/.test(l[k])))return false;
+ if(!keys.length||!keys.every(k=>(names.has(k)||detailed&&stages.includes(k))&&typeof l[k]==="string"&&/^(ok|fail)\/(lt250ms|lt1s|lt3s|lt10s|lt60s)$/.test(l[k])))return false;
  for(const [child,parent] of [["rsc","cm"],["catalog","cm"],["cdn","catalog"],["cncdn","catalog"],["cdn64","cdn"],["cncdn64","cncdn"]]){
   if(l[child]&&!l[parent]?.startsWith("ok/"))return false;
  }
+ if(certs){
+  const entries=Object.entries(o.certificates??{});
+  if(!entries.length||!entries.every(([k,v])=>["cncdn","cdn"].includes(k)&&["name","issuer","time","cert"].includes(v)&&l[k]?.startsWith("fail/")))return false;
+ }
+ if(detailed)return validSelection(o);
  return [l.web||l.rsc,l.catalog,l.release||l.signed,l.raw,l.bj,l.cm&&!l.catalog&&!l.web&&!l.rsc].filter(Boolean).length<=2;
 }
 function bins(o,cf){
  const lang=o.language,l=o.legs, geo=edgeNetwork(cf).join(":");
  const rows=[["op:active:round",lang],["op:active:version",o.build+":"+o.plan]];
+ if(o.selected)outcomes(o,rows,geo.startsWith("CN:")?"CN":geo.startsWith("XX:")?"unknown":"other");
  // One observation per group per round, even if two arms or several steps ran.
  for(const [i,leg] of [l.cm,l.catalog,l.release||l.signed,l.raw,l.web||l.rsc,l.bj].entries()){
   if(leg)rows.push(["op:active:sample:"+o.plan,String(i)]);
