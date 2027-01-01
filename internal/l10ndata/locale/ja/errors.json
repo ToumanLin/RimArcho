@@ -873,5 +873,5 @@
   "the image text reader is not available for this system": "このシステムでは画像の文字を読み取れません",
   "the image text reader does not start on this system: %w": "このパソコンでは画像の文字の読み取り機能が起動しません：%w",
   "the lag analysis needs Archo Monitor %s or later in the list, and %s does not have it: nothing was started (archo monitor add puts it in the current list)": "ラグ解析にはリストに Archo Monitor %s 以降が必要ですが、%s にはありません。何も起動していません（archo monitor add で現在のリストに追加できます）",
-  "side %s: %w": "%s 側：%w"
+  "side %s: %w": "比較の %s 側：%w"
 }
