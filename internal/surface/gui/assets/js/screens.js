@@ -76,6 +76,18 @@ function left(next) {
   }
 }
 
+// lookAtCheck tells Go whether the player looks at Can it run: a check runs at normal
+// priority then, and in the background when they leave the page or the window.
+let looking = false;
+export function lookAtCheck() {
+  const on = S.screen === "needs" && document.visibilityState !== "hidden" && document.hasFocus?.() !== false;
+  if (on === looking) return;
+  looking = on;
+  api.LookAtCheck(on).catch(() => {});
+}
+for (const e of ["focus", "blur"]) globalThis.addEventListener?.(e, lookAtCheck);
+globalThis.document?.addEventListener?.("visibilitychange", lookAtCheck);
+
 // The screen covers the editor; retain its DOM and cursor without exposing it (A1).
 let editorFocus = null;
 let editorCovered = false;
@@ -114,6 +126,7 @@ export function openScreen(name) {
   }
   left(name);
   S.screen = name;
+  lookAtCheck();
   if (name !== "home") dropBackdrop();
   const sc = $("#screen");
   sc.hidden = false;
@@ -136,6 +149,7 @@ export function closeScreen() {
   left(null);
   S.screenSeq++;
   S.screen = null;
+  lookAtCheck();
   dropBackdrop();
   $("#screen").hidden = true;
   $("#screen").removeAttribute("aria-busy");

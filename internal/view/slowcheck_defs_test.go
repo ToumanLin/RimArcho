@@ -146,3 +146,36 @@ func TestSlowCheckOldReport(t *testing.T) {
 		}
 	}
 }
+
+// 16 §2.14 "Slow checks": the report tells processor, memory and disk apart (the share of
+// the time its threads ran, page faults), says how long the check had normal priority, and
+// carries the newest build of the log's reference index, which no check's time has.
+func TestRule16SlowCheckMachineAndIndex(t *testing.T) {
+	e := defsEnv(t, nil)
+	e.MustRun("analyze")
+	body, tm := preview(t, e)
+	r := tm.Run
+	if r.Faults == nil || *r.Faults <= 0 || r.HardFaults == nil || *r.HardFaults > *r.Faults || r.Threads <= 0 {
+		t.Errorf("run %s", body)
+	}
+	if r.RanPct != nil && (*r.RanPct < 0 || *r.RanPct > 100) {
+		t.Errorf("ran %d %%", *r.RanPct)
+	}
+	if r.NormalMs != nil || tm.Index != nil {
+		t.Errorf("a priority nobody followed, or an index nobody built: %s", body)
+	}
+	if _, err := e.App.BuildRefIndex(); err != nil {
+		t.Fatal(err)
+	}
+	_, tm = preview(t, e)
+	if tm.Index == nil || tm.Index.Files == 0 || tm.Index.Read == 0 || tm.Index.CPUMs == nil {
+		t.Fatalf("index %+v", tm.Index)
+	}
+	first := *tm.Index
+	if _, err := e.App.BuildRefIndex(); err != nil { // it is there: nothing is built
+		t.Fatal(err)
+	}
+	if _, tm = preview(t, e); tm.Index == nil || tm.Index.Read != first.Read || tm.Index.Ms != first.Ms {
+		t.Errorf("reading the index counted as a build: %+v, then %+v", first, tm.Index)
+	}
+}

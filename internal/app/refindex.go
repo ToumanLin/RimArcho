@@ -123,6 +123,8 @@ type refIndex struct {
 	mods  []refMod // in the order of their files
 	files []refFile
 	ents  []uint64 // hash<<32 | file, sorted
+	built bool     // by this process just now, not read from the disk
+	read  int      // files read for that
 }
 
 // refMod is one mod's part of an index: its next n files. An index of another set with the
@@ -262,7 +264,7 @@ func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refInde
 		}
 		moved = slices.Repeat([]int32{-1}, len(old.files))
 	}
-	x := &refIndex{key: key}
+	x := &refIndex{key: key, built: true}
 	var read []refRead // the files to read
 	for _, m := range mods {
 		dir := st.Ix.ModDir(m)
@@ -284,6 +286,7 @@ func buildRefIndex(st *LoadoutState, key string, mods []*store.Mod, old *refInde
 		}
 		x.mods = append(x.mods, refMod{stamp, len(x.files) - at})
 	}
+	x.read = len(read)
 	fresh, failed, ok := readRefEntries(read, src)
 	if !ok {
 		return nil

@@ -26,7 +26,7 @@ type Timings struct {
 	Active    int    `json:"active_mods"`
 	Total     int    `json:"total_mods"`
 	Automatic bool   `json:"automatic"` // an automatic check: low priority, few threads (16 §8.9)
-	Priority  string `json:"priority"`  // low (automatic) or normal (the player asked)
+	Priority  string `json:"priority"`  // low (automatic) or normal (the player asked), unless Run.NormalMs says more
 	WallMs    int64  `json:"wall_ms"`   // from the start of the check to the prompt
 	// Phases tile the wall time in order; other is what no phase covers
 	Phases  Phases         `json:"phases"`
@@ -35,6 +35,7 @@ type Timings struct {
 	Patches *TimingPatches `json:"patches,omitempty"`
 	Harmony *TimingHarmony `json:"harmony,omitempty"`
 	Save    *TimingSave    `json:"save,omitempty"`
+	Index   *TimingIndex   `json:"index,omitempty"`
 	CPU     string         `json:"cpu,omitempty"` // the processor's model string
 	Threads int            `json:"cpu_threads,omitempty"`
 	RAMGB   int            `json:"ram_gb,omitempty"`
@@ -49,8 +50,9 @@ type Timings struct {
 // set it was given for (cmds.SetSetting), so raising it asks those players again. Raise it
 // when a new kind of data is sent, not when a field is renamed or dropped
 // (TestTimingsSetFields). 1: with the Def phase's breakdown, the CPU time, sleep and whether
-// the game ran (#34); answers from before it have no number.
-const TimingsSet = 1
+// the game ran (#34); answers from before it have no number. 2: with page faults, how much of
+// the time the system let the check run, and the build of the log's reference index.
+const TimingsSet = 2
 
 // Local adds folders on this computer that Body must never send.
 func (t *Timings) Local(dirs ...string) { t.local = append(t.local, dirs...) }
@@ -140,6 +142,18 @@ type TimingRun struct {
 	// SleptOutsideMs: how long it slept while the check's process started or ended, which is
 	// in the phases boot and exit (one 1.2.1 check had an exit of 20 minutes)
 	SleptOutsideMs *int64 `json:"slept_outside_ms,omitempty"`
+	// Faults: page faults, memory the check touched that was not in its working set;
+	// HardFaults: of them, those read from the disk. RanPct: of the time the check's threads
+	// had work, the share (0 to 100) in which they ran on a processor: low where other
+	// programs had it, or where they waited for paged out memory. nil: not known
+	Faults     *int64 `json:"faults,omitempty"`
+	HardFaults *int64 `json:"hard_faults,omitempty"`
+	RanPct     *int   `json:"ran_pct,omitempty"`
+	// NormalMs: how long the check had normal priority; the rest of it was below (nil: a
+	// report from before it was counted). A check is raised while the player looks at it and
+	// lowered when the game runs. Threads: threads it had when it began
+	NormalMs *int64 `json:"normal_ms,omitempty"`
+	Threads  int    `json:"threads,omitempty"`
 	// Whether RimWorld ran when the check began, and at any look during it (every
 	// app.GameSeenEvery): yes, no or unknown
 	GameAtStart string `json:"game_at_start,omitempty"`
@@ -206,6 +220,15 @@ type TimingSave struct {
 	PauseMs int64 `json:"pause_ms"` // gaps left for other writers
 	CleanMs int64 `json:"clean_ms"` // deleting earlier checks' rows
 	WALMs   int64 `json:"wal_ms"`   // copying the write-ahead log into the database
+}
+
+// TimingIndex is the newest build of the log's reference index, which follows a check in the
+// background: this check's has not run yet when its timings go, so it is an earlier one's.
+type TimingIndex struct {
+	Ms    int64  `json:"ms"`
+	CPUMs *int64 `json:"cpu_ms,omitempty"` // nil: not known
+	Files int    `json:"files"`
+	Read  int    `json:"read"` // of Files, those read again; the others were unchanged
 }
 
 // TimingPatches is the patch layer: its size, its parts and its slowest operations.

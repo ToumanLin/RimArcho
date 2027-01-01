@@ -106,6 +106,11 @@ func (r *releaser) soon() {
 	r.timer = time.AfterFunc(releaseAfter, release)
 }
 
+// LookAtCheck says whether Can it run is open in the window while it has the focus: a check
+// the player looks at runs at normal priority, any other automatic one stays in the
+// background (app.CheckPace). It takes no lock, so it never waits for a read.
+func (s *API) LookAtCheck(on bool) { s.pace.Look(on) }
+
 // Leave cancels abandoned texture reads and drops transient page state. Dedicated
 // page readers keep their change-keyed caches for the next visit.
 func (s *API) Leave(page string) {

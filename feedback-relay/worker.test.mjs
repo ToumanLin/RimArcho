@@ -606,6 +606,26 @@ test("timings: 1.1.9's readers and waited reach the comment in RimArcho's order"
   assert.equal(JSON.stringify(back.defs.steps_ms), JSON.stringify(TIMINGS_119.defs.steps_ms));
 });
 
+// TIMINGS_PACE adds what tells processor, memory and disk apart, the check's priority and the
+// reference index's build (after 1.2.1).
+const TIMINGS_PACE = {
+  ...TIMINGS_119,
+  run: { ...TIMINGS_DETAIL.run, readers: 16, cpu_ms: 31000, slept_ms: 0, faults: 72314, hard_faults: 806, ran_pct: 31, normal_ms: 0, threads: 2, game_at_start: "no", game_seen: "yes" },
+  index: { ms: 38000, cpu_ms: 4100, files: 7200, read: 7153 },
+};
+
+test("timings: page faults, the share of time that ran, the priority and the index build", async () => {
+  forgetToken();
+  const e = env({ TIMINGS_ISSUE: "50" }), gh = commentHub();
+  assert.deepEqual(await sendTimings(e, gh, TIMINGS_PACE), { status: 200, data: { ok: true } });
+  const text = gh.calls.find((x) => x.url.endsWith("/issues/50/comments")).body.body;
+  const back = JSON.parse(text.split("```json\n")[1].split("\n```")[0]);
+  assert.deepEqual(back, TIMINGS_PACE, "every field, zeros too");
+  const t = cleanTimings({ ...TIMINGS_PACE, run: { ran_pct: 101, faults: -1, hard_faults: "C:\\pagefile.sys", normal_ms: 1.5, threads: 4 }, index: { ms: 1, path: "C:\\Users\\me", files: "x" } });
+  assert.deepEqual([t.run, t.index], [{ threads: 4 }, { ms: 1 }]);
+  assert.equal(cleanTimings({ ...TIMINGS_PACE, index: ["Some Mod"] }).index, undefined);
+});
+
 test("timings: the defs breakdown keeps only its numbers and yes, no or unknown", () => {
   const t = cleanTimings({
     ...TIMINGS_DEFS,
