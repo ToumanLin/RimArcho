@@ -158,7 +158,14 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   // one module per name, also when two importers ask while its file is still being read;
   // link() links what the linker returns, cycles included, so get only makes modules
   const making = new Map();
-  const later = async (name) => { const m = await get(name); if (m.status === "unlinked") await m.link(get); await m.evaluate(); return m; }; // import()
+  // import() finds only what the suite gives; any other name fails at once, as it did without this
+  const later = async (name) => {
+    if (!deps[name]) throw new Error("not in this suite: " + name);
+    const m = await get(name);
+    if (m.status === "unlinked") await m.link(get);
+    await m.evaluate();
+    return m;
+  };
   function get(name) {
     if (making.has(name)) return making.get(name);
     const made = (async () => {

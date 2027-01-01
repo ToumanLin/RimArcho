@@ -439,7 +439,8 @@ func (a *App) readImageFiles(ctx context.Context, names []string, done func(name
 	for len(names) > 0 {
 		run, cancel := context.WithCancel(ctx)
 		clock := time.AfterFunc(limit, cancel) // not scheduled: ends one picture's reader
-		err := a.runImageText(run, names, func(line string) {
+		// a reader that ends early leaves a picture without a report: that one is failed below
+		_ = a.runImageText(run, names, func(line string) {
 			name, state, _ := strings.Cut(line, " ")
 			if len(names) == 0 || name != names[0] || state != ImageTextFound && state != ImageTextFailed {
 				return
@@ -454,9 +455,6 @@ func (a *App) readImageFiles(ctx context.Context, names []string, done func(name
 			return ctx.Err()
 		}
 		if len(names) > 0 {
-			if err == nil {
-				err = errors.New("the reader ended early")
-			}
 			name := names[0]
 			names = names[1:]
 			done(name, ImageTextFailed)

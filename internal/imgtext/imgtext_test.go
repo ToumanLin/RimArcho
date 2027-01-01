@@ -65,13 +65,6 @@ func picture(w, h int, bars ...image.Rectangle) *image.RGBA {
 	return im
 }
 
-func texts(r *Result) (out []string) {
-	for _, l := range r.Lines {
-		out = append(out, l.Text)
-	}
-	return out
-}
-
 // A picture's lines come back where they stand, in the picture's own pixels, and joined
 // into paragraphs.
 func TestReadFindsLinesInPlace(t *testing.T) {
