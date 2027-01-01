@@ -1,5 +1,6 @@
 // Package icon draws RimArcho's icon (16 §8.6): the chibi Archo thinking, only her head
-// and the hand at her chin, with a large question mark, on a rounded tile. It renders PNGs at any size
+// and the hand at her chin, with a large question mark
+// and her outline in violet behind her, on a rounded black tile. It renders PNGs at any size
 // for the window and the Windows resources, and the same picture as SVG for the page.
 package icon
 
@@ -16,7 +17,8 @@ import (
 	"sync"
 )
 
-// The artwork is two square pictures on the tile's colour (the player's choice, 2026-12-31;
+// The artwork is two square pictures on the tile's colour, with a thin white rim and a
+// violet (#4F46E5) silhouette 6% up and to the left (the user's choice, 2026-12-31;
 // it replaced docs/assets/portrait.svg): archo.png (1024 px) from 48 px, and below that
 // archo-small.png (320 px), drawn closer and with a larger question mark so both stay
 // readable. They are crayon drawings, so they are pictures and not vectors.
@@ -28,7 +30,7 @@ var archoPNG []byte
 var archoSmallPNG []byte
 
 // Base is the tile's colour behind Archo (16 §8.6).
-var Base = color.NRGBA{0xA5, 0xB4, 0xFC, 0xFF}
+var Base = color.NRGBA{0, 0, 0, 0xFF}
 
 // Sizes are the icon sizes of the Windows icon group (16 §8.6).
 var Sizes = []int{16, 20, 24, 32, 40, 48, 64, 256}
