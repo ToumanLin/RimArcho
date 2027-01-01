@@ -337,9 +337,12 @@ func (a *App) perfRedactor() func(string) string {
 			add(v.Value, v.Placeholder)
 		}
 	}
+	last := func(p string) string { // of a path of any system: a text may come from another
+		return path.Base(strings.ReplaceAll(strings.TrimRight(p, `\/`), `\`, "/"))
+	}
 	base := func(p string) string {
-		b := path.Base(strings.ReplaceAll(strings.TrimRight(p, `\/`), `\`, "/"))
-		if b == "." || b == "/" || strings.HasSuffix(b, ":") || home != "" && strings.EqualFold(b, filepath.Base(home)) {
+		b := last(p)
+		if b == "." || b == "/" || strings.HasSuffix(b, ":") || home != "" && strings.EqualFold(b, last(home)) {
 			return "<path>"
 		}
 		return "<path>/" + b
