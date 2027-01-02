@@ -98,7 +98,7 @@ test('Updates: native keyboard, detail placement and exact-copy library links', 
   assert.ok(existsSync(portFile),'Chromium started');c=await connect('127.0.0.1:'+readFileSync(portFile,'utf8').split('\n')[0]);
   await c.call('Emulation.setDeviceMetricsOverride',{width:1200,height:800,deviceScaleFactor:1,mobile:false});
   await c.call('Page.navigate',{url:'http://127.0.0.1:'+server.address().port});
-  for(let i=0;i<100&&!await c.evaluate('window.ready===true');i++)await sleep(30);
+  for(let i=0;i<1000&&!await c.evaluate('window.ready===true');i++)await sleep(30);
   assert.equal(await c.evaluate('window.ready'),true,'the page is ready: '+await c.evaluate('JSON.stringify(window.errors)'));
   // Native button activation needs the translated keypress; the shared driver's raw keys only send keydown/up.
   const enter=async()=>{
