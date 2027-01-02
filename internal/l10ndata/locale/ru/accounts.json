@@ -167,6 +167,7 @@
   "Session cleanup failed. Close the login window and retry.": "Не удалось очистить сеанс. Закройте окно входа и повторите.",
   "session directory unavailable": "папка сеансов недоступна",
   "Session expired": "Сеанс истёк",
+  "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.": "Вы вошли в окне входа, но LoversLab не принял этот вход от RimArcho.",
   "Sign in to LoversLab, then close the login window.": "Войдите в LoversLab и закройте окно входа.",
   "Session request cancelled": "Запрос сеанса отменён",
   "Session request did not complete. Try again later.": "Запрос сеанса не завершён. Повторите позже.",

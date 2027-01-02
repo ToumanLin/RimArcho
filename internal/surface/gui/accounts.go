@@ -133,7 +133,7 @@ func (s *API) accountAction(service, action string) error {
 					if e != nil {
 						err = e
 					} else {
-						err = verifyAfterLogin(ll.Verify, 30*time.Second)
+						err = checkSignIn(ll.Verify, ll.LoggedIn, 30*time.Second)
 					}
 				}
 			}
@@ -419,6 +419,24 @@ func (s *API) SteamSignOutNote(name string) string {
 		return ""
 	}
 	return view.Tf(app.SteamSignOutNote, name)
+}
+
+// checkSignIn is a sign-in's outcome from the check after it. The login window's cookies
+// say the player signed in (loggedIn), so a check that got no answer, or met a browser check,
+// fails nothing (GitHub #108: the player signed in again and again). Only the site's own
+// "not signed in" does. With that known, one check is enough.
+func checkSignIn(verify func(context.Context) error, loggedIn func() bool, wait time.Duration) error {
+	if !loggedIn() {
+		return verifyAfterLogin(verify, wait)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), wait)
+	defer cancel()
+	err := verify(ctx)
+	if err != nil && loggedIn() {
+		log.Printf("LoversLab: signed in in the login window; RimArcho's own check: %v", err)
+		return nil
+	}
+	return err
 }
 
 // verifyAfterLogin checks the session the login window saved. LoversLab can take 20 s and

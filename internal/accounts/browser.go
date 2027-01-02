@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Login starts a dedicated native host process, with no Wails runtime or services.
@@ -145,10 +146,15 @@ func LoginCheck() (string, error) {
 	return filepath.Join(dir, "login-helper.log"), runLoginHost(dir, true)
 }
 
-// capture is called only by the native CookieManager completion handler.
+// capture is called only by the native CookieManager completion handler. The cookies say
+// whether the player signed in there: RimArcho's own request afterwards can fail where the
+// browser got through (GitHub #108), and then says nothing about the sign-in.
 func (s *Session) capture(cookies []*http.Cookie) error {
 	s.accept(cookies)
 	s.status.State = "login required"
+	if s.SignedIn() {
+		s.status.State, s.status.Verified = "available", time.Now().UTC()
+	}
 	return s.save()
 }
 

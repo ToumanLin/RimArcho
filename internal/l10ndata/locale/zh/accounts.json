@@ -167,6 +167,7 @@
   "Session cleanup failed. Close the login window and retry.": "账户会话清理失败。关闭登录窗口后重试",
   "session directory unavailable": "会话目录不可用",
   "Session expired": "会话已失效",
+  "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.": "你已在登录窗口中登录，但 LoversLab 没有接受 RimArcho 使用这次登录。",
   "Sign in to LoversLab, then close the login window.": "请登录 LoversLab，然后关闭登录窗口。",
   "Session request cancelled": "会话请求已取消",
   "Session request did not complete. Try again later.": "会话请求未完成。稍后重试",

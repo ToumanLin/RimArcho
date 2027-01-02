@@ -44,3 +44,21 @@ func TestVerifyAfterLoginWaitsForSlowSite(t *testing.T) {
 		t.Fatalf("never answered: err %v after %d checks, want unanswered after 3", err, n)
 	}
 }
+
+// After a sign-in the login window saw, a check that got no answer or met a browser check
+// fails nothing and is not repeated; the site's own "not signed in" still does (GitHub #108).
+func TestCheckSignInTakesTheWindowsWord(t *testing.T) {
+	calls, in := 0, true
+	check := func(answer error, after bool) error {
+		calls, in = 0, true
+		return checkSignIn(func(context.Context) error { calls++; in = after; return answer }, func() bool { return in }, time.Second)
+	}
+	for _, reason := range []string{"Session request did not complete. Try again later.", "LoversLab could not confirm your session. Finish browser verification and try again."} {
+		if err := check(&subscribe.AuthError{State: "browser verification required", Reason: reason}, true); err != nil || calls != 1 {
+			t.Errorf("%s: err %v after %d checks, want a sign-in after 1", reason, err, calls)
+		}
+	}
+	if err := check(&subscribe.AuthError{State: "login required", Reason: "x"}, false); err == nil {
+		t.Error("the site said not signed in, and the sign-in passed")
+	}
+}

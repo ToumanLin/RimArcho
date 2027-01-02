@@ -3,6 +3,7 @@ package accounts
 import (
 	"net/http"
 	"testing"
+	"time"
 )
 
 // The login window lets the top frame reach only the site over plain https; frames may
@@ -63,5 +64,29 @@ func TestMergeCookie(t *testing.T) {
 	got := mergeCookie(mergeCookie(mergeCookie(nil, a), b), c)
 	if len(got) != 2 || got[0].Value != "2" || got[1].Value != "3" {
 		t.Fatalf("merged = %v", got)
+	}
+}
+
+// The login window's cookies say whether the player signed in there: a member ID cookie that
+// lives. A guest's session cookie, an emptied or an expired one is no sign-in (GitHub #108).
+func TestSignedInFromCookies(t *testing.T) {
+	later, past := time.Now().Add(time.Hour), time.Now().Add(-time.Hour)
+	guest := &http.Cookie{Name: "ips4_IPSSessionFront", Value: "x", Domain: "www.loverslab.com", Path: "/"}
+	for name, tc := range map[string]struct {
+		c    *http.Cookie
+		want bool
+	}{
+		"guest":          {guest, false},
+		"member":         {&http.Cookie{Name: "ips4_member_id", Value: "42", Domain: "www.loverslab.com", Path: "/", Expires: later}, true},
+		"session only":   {&http.Cookie{Name: "ips4_member_id", Value: "42", Domain: "www.loverslab.com", Path: "/"}, true},
+		"signed out":     {&http.Cookie{Name: "ips4_member_id", Value: "0", Domain: "www.loverslab.com", Path: "/", Expires: later}, false},
+		"expired":        {&http.Cookie{Name: "ips4_member_id", Value: "42", Domain: "www.loverslab.com", Path: "/", Expires: past}, false},
+		"another site's": {&http.Cookie{Name: "ips4_member_id", Value: "42", Domain: "example.com", Path: "/", Expires: later}, false},
+	} {
+		s := &Session{}
+		s.accept([]*http.Cookie{guest, tc.c})
+		if got := s.SignedIn(); got != tc.want {
+			t.Errorf("%s: signed in %v, want %v", name, got, tc.want)
+		}
 	}
 }

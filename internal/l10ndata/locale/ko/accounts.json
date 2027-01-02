@@ -167,6 +167,7 @@
   "Session cleanup failed. Close the login window and retry.": "세션 정리 실패. 로그인 창을 닫고 다시 시도하세요",
   "session directory unavailable": "세션 폴더를 사용할 수 없음",
   "Session expired": "세션 만료됨",
+  "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.": "로그인 창에서는 로그인되었지만 LoversLab이 RimArcho에서 이 로그인을 받아들이지 않았습니다.",
   "Sign in to LoversLab, then close the login window.": "LoversLab에 로그인한 후 로그인 창을 닫으세요.",
   "Session request cancelled": "세션 요청 취소됨",
   "Session request did not complete. Try again later.": "세션 요청이 완료되지 않았어요. 나중에 다시 시도하세요",
