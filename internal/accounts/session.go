@@ -309,6 +309,18 @@ func (s *Session) HasCookies() bool {
 	return false
 }
 
+// SignedIn reports whether the cookies hold a member's login. Invision sets its member ID
+// cookie on signing in and removes it on signing out; a guest has only the session cookie.
+func (s *Session) SignedIn() bool {
+	for _, c := range s.cookies {
+		if strings.HasSuffix(strings.ToLower(c.Name), "_member_id") && c.Value != "" && c.Value != "0" &&
+			c.MaxAge >= 0 && (c.Expires.IsZero() || c.Expires.After(time.Now())) {
+			return true
+		}
+	}
+	return false
+}
+
 // A forgotten or replaced session must invalidate clients in other app processes.
 func (s *Session) current() bool {
 	b, err := os.ReadFile(filepath.Join(s.dir, "loverslab.session"))

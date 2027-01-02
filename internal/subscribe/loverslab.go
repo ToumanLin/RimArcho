@@ -208,7 +208,7 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 	low := strings.ToLower(string(b))
 	if browserChallenge(resp, low) {
 		netcfg.TransferOutcome(resp, "challenge")
-		_ = l.session.SetStatus("browser verification required", "")
+		l.blocked()
 		return nil, authError("browser verification required", "Site requires browser verification")
 	}
 	if resp.StatusCode == 401 || strings.Contains(low, `name="password"`) || strings.Contains(low, `name='password'`) {
@@ -217,7 +217,7 @@ func (l *LoversLab) parsePage(resp *http.Response, a siteAction) (*FilePage, err
 		return nil, authError("login required", "Session expired")
 	}
 	if resp.StatusCode != 200 {
-		_ = l.session.SetStatus("browser verification required", "")
+		l.blocked()
 		return nil, authError("browser verification required", "Site access denied (permission or browser verification)")
 	}
 	root, _ := html.Parse(strings.NewReader(string(b)))
@@ -542,6 +542,10 @@ func (l *LoversLab) verifySession(ctx context.Context) error {
 			state = "login required"
 		}
 	}
+	// A guest's settings page is a 403 with the site's sign-in button (2027-01-01).
+	if !signedIn(low) && strings.Contains(low, "elusersignin") {
+		state = "login required"
+	}
 	if browserChallenge(resp, low) {
 		state = "browser verification required"
 	} else if resp.StatusCode == 200 && signedIn(low) {
@@ -562,16 +566,35 @@ func (l *LoversLab) verifySession(ctx context.Context) error {
 	if len(name) > 120 {
 		name = ""
 	}
-	if err := l.session.SetStatus(state, name); err != nil {
+	if state == "browser verification required" {
+		l.blocked()
+	} else if err := l.session.SetStatus(state, name); err != nil {
 		return err
 	}
 	if state != "available" {
 		if state == "login required" {
+			if l.session.SignedIn() {
+				return authError(state, "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.")
+			}
 			return authError(state, "Sign in to LoversLab, then close the login window.")
 		}
 		return authError(state, "LoversLab could not confirm your session. Finish browser verification and try again.")
 	}
 	return nil
+}
+
+// LoggedIn reports whether the session stands as signed in.
+func (l *LoversLab) LoggedIn() bool {
+	return l.session.SignedIn() && l.session.Status().State == "available"
+}
+
+// blocked notes that the site turned RimArcho's request away (a browser check, no access).
+// That says nothing about the login: one that is there stays.
+func (l *LoversLab) blocked() {
+	if l.session.SignedIn() && l.session.Status().State == "available" {
+		return
+	}
+	_ = l.session.SetStatus("browser verification required", "")
 }
 
 func (l *LoversLab) remember(page string, p *PageInfo) {

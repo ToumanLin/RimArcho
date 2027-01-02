@@ -377,6 +377,45 @@ func TestLoversLabGuestPageKeepsLoginState(t *testing.T) {
 	}
 }
 
+// A browser check, a refusal and a request without an answer say nothing about a login that is
+// there; a guest's page (the site answers 403 with its sign-in button) ends it (GitHub #108).
+func TestLoversLabVerifyKeepsTheLogin(t *testing.T) {
+	for _, tc := range []struct {
+		name, body, want string
+		code             int
+	}{
+		{"challenge", "just a moment", "available", 403},
+		{"refused", "no access", "available", 403},
+		{"guest", `<a id="elUserSignIn" href="/login/">Sign In</a>`, "login required", 403},
+	} {
+		session, err := accounts.Open(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		u, _ := url.Parse(accounts.Site)
+		session.Jar().SetCookies(u, []*http.Cookie{{Name: "ips4_member_id", Value: "42", Path: "/", Secure: true, Expires: time.Now().Add(time.Hour)}})
+		if err = session.SetStatus("available", ""); err != nil {
+			t.Fatal(err)
+		}
+		srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(tc.code)
+			io.WriteString(w, tc.body)
+		}))
+		base, _ := url.Parse(srv.URL)
+		l := NewLoversLab(session, siteTransport{base, srv.Client().Transport})
+		err = l.Verify(context.Background())
+		if got := session.Status().State; err == nil || got != tc.want || l.LoggedIn() != (tc.want == "available") {
+			t.Errorf("%s: state %q (err %v), want %q", tc.name, got, err, tc.want)
+		}
+		srv.Close()
+		session.SetStatus("available", "")
+		l.next = time.Time{}
+		if err = l.Verify(context.Background()); !Unanswered(err) || !l.LoggedIn() {
+			t.Errorf("no answer: err %v, state %q", err, session.Status().State)
+		}
+	}
+}
+
 func TestLoversLabChallengeWithAccountMenu(t *testing.T) {
 	const menu = `<a id="eluserlink" href="?do=logout">player</a>`
 	for _, body := range []string{`<form class="captcha"></form>`, `<script src="/captcha.js"></script><div class="g-recaptcha"></div>`, `cf-chl-fixture`} {

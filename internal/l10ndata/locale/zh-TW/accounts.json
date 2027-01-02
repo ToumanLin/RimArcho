@@ -167,6 +167,7 @@
   "Session cleanup failed. Close the login window and retry.": "帳戶工作階段清理失敗。關閉登入視窗後重試",
   "session directory unavailable": "工作階段資料夾不可用",
   "Session expired": "工作階段已失效",
+  "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.": "你已在登入視窗中登入，但 LoversLab 沒有接受 RimArcho 使用這次登入。",
   "Sign in to LoversLab, then close the login window.": "請登入 LoversLab，然後關閉登入視窗。",
   "Session request cancelled": "工作階段請求已取消",
   "Session request did not complete. Try again later.": "工作階段請求未完成。稍後重試",

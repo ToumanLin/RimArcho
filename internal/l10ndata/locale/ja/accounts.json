@@ -166,6 +166,7 @@
   "Session cleanup failed. Close the login window and retry.": "セッションの削除に失敗しました。ログインウィンドウを閉じて再試行してください",
   "session directory unavailable": "セッション用ディレクトリを利用できません",
   "Session expired": "セッションの有効期限が切れました",
+  "You are signed in in the login window, but LoversLab did not accept that login from RimArcho.": "ログイン画面ではログイン済みですが、LoversLab は RimArcho からのこのログインを受け付けませんでした。",
   "Sign in to LoversLab, then close the login window.": "LoversLab にログインし、ログイン画面を閉じてください。",
   "Session request cancelled": "セッション要求をキャンセルしました",
   "Session request did not complete. Try again later.": "セッション要求を完了できませんでした。後でもう一度試してください",
