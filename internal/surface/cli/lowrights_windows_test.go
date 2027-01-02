@@ -59,3 +59,48 @@ func TestRule04LowRightsFromFolder(t *testing.T) {
 		}
 	}
 }
+
+// TestRule04LowRightsRepair: 04 §4 (GitHub #114, #125): the repair finds a mark that is on the
+// programs alone, and one the folder gives them, and takes it off both programs and no other
+// file. icacls runs here without the permission prompt.
+func TestRule04LowRightsRepair(t *testing.T) {
+	icacls := func(args ...string) {
+		t.Helper()
+		if out, err := hide.Cmd(exec.Command("icacls", args...)).CombinedOutput(); err != nil {
+			t.Skipf("this account cannot label files: %v %s", err, out)
+		}
+	}
+	for _, fromFolder := range []bool{false, true} {
+		dir := filepath.Join(t.TempDir(), "Rim Archo")
+		if err := os.Mkdir(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		names := []string{"RimArcho.exe", "archo.exe", "other.exe"}
+		if fromFolder {
+			icacls(dir, "/setintegritylevel", "(OI)(CI)L")
+		}
+		for _, n := range names {
+			if err := os.WriteFile(filepath.Join(dir, n), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if !fromFolder {
+				icacls(filepath.Join(dir, n), "/setintegritylevel", "L")
+			}
+		}
+		exe := filepath.Join(dir, names[0])
+		if _, inherited := label(exe); !lowLabel(exe) || inherited != fromFolder {
+			t.Fatalf("from folder %v: low %v, inherited %v", fromFolder, lowLabel(exe), inherited)
+		}
+		cmd := hide.Cmd(exec.Command("icacls"))
+		cmd.SysProcAttr.CmdLine = "icacls " + repairArgs(exe)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: %v %s", cmd.SysProcAttr.CmdLine, err, out)
+		}
+		if lowLabel(exe) || lowLabel(filepath.Join(dir, "archo.exe")) {
+			t.Errorf("from folder %v: a program is still marked", fromFolder)
+		}
+		if !fromFolder && !lowLabel(filepath.Join(dir, "other.exe")) {
+			t.Error("changed a file that is not RimArcho's")
+		}
+	}
+}

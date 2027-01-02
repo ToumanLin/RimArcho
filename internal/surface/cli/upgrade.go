@@ -158,11 +158,34 @@ func (u *upgradeReport) openFailed(err error) {
 	if home := filepath.Dir(u.dbPath); u.dbPath != "" && cannotWriteHome(home, err) {
 		text = view.Tf("RimArcho could not write to its data folder:\n%s\n\nThis usually means that security software is blocking RimArcho, or that your account may not change this folder.\n\nAllow RimArcho in your security software, or check the folder's permissions. Then start RimArcho again.\n\nOriginal error: %s", home, err.Error())
 		if exe, exeErr := os.Executable(); exeErr == nil && lowRights() {
-			text = view.Tf("RimArcho could not write to its data folder:\n%s\n\nWindows is running RimArcho with low rights, usually because of the folder it is in:\n%s\n\nCopy that folder to drive C, for example to C:\\RimArcho, and start RimArcho from there.\n\nOriginal error: %s", home, filepath.Dir(exe), err.Error())
+			if askRepair("RimArcho", view.Tf("RimArcho could not write to its data folder:\n%s\n\nRimArcho's files are marked as low trust, so Windows runs it with low rights. The files are in:\n%s\n\nRemove the mark now? Windows will ask for permission.\n\nOriginal error: %s", home, filepath.Dir(exe), err.Error())) {
+				u.repairLowRights(exe)
+			}
+			return
 		}
+	}
+	var newer *store.ErrNewerSchema
+	if errors.As(err, &newer) {
+		text = view.Tf("This RimArcho is older than your data, so it cannot open it. Your lists and settings are safe.\n\nDownload the newest RimArcho. If you used Network Beta, that is the newest test version:\n%s\n\nOriginal error: %s", "https://github.com/ToumanLin/RimArcho/releases", err.Error())
 	}
 	showOpenError("RimArcho", text)
 }
+
+// askRepair is upgradewin.Ask; tests replace it.
+var askRepair = upgradewin.Ask
+
+// repairLowRights takes the low-trust mark off the programs beside exe and says how it went.
+// It does not start RimArcho again: what a process with low rights starts has low rights too.
+func (u *upgradeReport) repairLowRights(exe string) {
+	if err := repairRights(exe); err != nil {
+		showOpenError("RimArcho", view.Tf("The mark could not be removed.\n\nCopy RimArcho's folder to another drive, or download RimArcho again and extract it with Windows' own \"Extract all\".\n\nOriginal error: %s", err.Error()))
+		return
+	}
+	showInfo("RimArcho", view.T("The mark is removed. Start RimArcho again."))
+}
+
+// showInfo is upgradewin.ShowInfo; tests replace it.
+var showInfo = upgradewin.ShowInfo
 
 // cannotWriteHome: err means that the data folder home, or a file in it, could not be created
 // or written. A refusal at a path outside home does not count, except at a parent of a home

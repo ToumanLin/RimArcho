@@ -8,6 +8,8 @@ import (
 func networkBetaItem(a *app.App) SettingItem {
 	note := T("Try smoother Steam, GitHub and LoversLab connections. Updates install automatically on exit.")
 	switch {
+	case a.LeavingNetworkBeta() && a.StableTooOld():
+		note = T("The last regular version can't open data this version has upgraded. You move to the next regular version when it is out.")
 	case a.LeavingNetworkBeta():
 		note = T("Check for updates to install the regular version.")
 		if a.BetaRestoreChosen() {

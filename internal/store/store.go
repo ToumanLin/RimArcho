@@ -21,6 +21,11 @@ import (
 // the fresh schema and appends the step that upgrades the previous version to upgrades.
 const SchemaVersion = 52
 
+// StableSchema is the SchemaVersion of the newest stable release (1.3.3). A test build whose
+// SchemaVersion is higher does not go back to that release, which could not open the data
+// (17 §5.1). Raise it after a stable release; too low only keeps players on the test build.
+const StableSchema = 50
+
 // FirstReleaseSchema is the schema of the first public release (1.0.0). Databases from
 // development builds before it are not upgraded (04 §4).
 const FirstReleaseSchema = 29

@@ -148,6 +148,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5: Linux tarball via scripts/releasetar: archo 0755, dirs 0755, other files 0644; same docs/skills/Monitor; rimarcho via -LinuxGUI (ELF, version and 12-char hash checked), required: a Linux build without it is refused unless -NoLinuxGUI (a test build), and publish-github.ps1 refuses a tarball without archo and rimarcho; no package marker
 - §5.1: RelocateWorkshop copies Files and starts the installed GUI; cleanup keeps ItemFiles at the item root and removes release entries; failure deletes no item content
 - §5.1: InstallSelfUpdate refuses installation from a Workshop folder
+- §5.1: After each stable release, raise store.StableSchema to that release's SchemaVersion (TestStableSchema refuses a value that is too high; too low only keeps players on the test build)
 - §5.1: Check paths (automatic self A15, Settings, TUI, archo update [--check]) never download a release; a separate opted-in Network Beta GUI job stages and verifies a ZIP for exit (TestRule17NetworkBetaGUI)
 - §5.1: Stable Windows auto outside Network Beta: three sources at once under 30 s, highest stable wins; failure of one never discards another
 - §5.1: meta self-update stores per-source status and manual; automatic:self latest gives one notification per version; availability recomputed against running version; all fail keeps last release
