@@ -91,14 +91,14 @@ func main() {
 	pw, _ := in.ReadString('\n')
 	if strings.TrimRight(pw, "\r\n") != "Fixture-Pässwort 7731!" {
 		fmt.Println("Logging in user 'fixture-player' [U:1:0] to Steam Public...FAILED (Invalid Password)")
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(4 * time.Second) // a stalled machine still has to read the screen
 		return
 	}
 	fmt.Print("Steam Guard code: ")
 	code, _ := in.ReadString('\n')
 	if strings.TrimRight(code, "\r\n") != "ABC12" {
 		fmt.Println("Logging in user 'fixture-player' [U:1:0] to Steam Public...FAILED (Two-factor code mismatch)")
-		time.Sleep(500 * time.Millisecond)
+		time.Sleep(4 * time.Second) // a stalled machine still has to read the screen
 		return
 	}
 	fmt.Println("Logging in user 'fixture-player' [U:1:0] to Steam Public...OK")
