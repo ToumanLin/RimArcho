@@ -15,6 +15,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -74,6 +75,7 @@ func TestRule17NetworkBeta(t *testing.T) {
 		t.Fatal("enrollment revived")
 	}
 	a.SelfVersion = "1.3.4-network.2"
+	app.SetStableSchema(t, store.SchemaVersion)
 	check("1.3.3")
 	e.MustRun("config", "set", "network.beta", "on")
 	if a.SelfUpdatePending() != nil {
@@ -83,6 +85,7 @@ func TestRule17NetworkBeta(t *testing.T) {
 
 // Both directions run the real installer on a disposable release and fake programs.
 func TestNetworkBetaRoundTrip(t *testing.T) {
+	app.SetStableSchema(t, store.SchemaVersion)
 	if !app.SelfUpdateSupported() {
 		t.Skip("no installer")
 	}

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -17,7 +18,9 @@ import (
 // software, the folder's permissions) and what to do, with the original error last. That
 // covers a refused mkdir, of the folder or a parent it needs, and SQLite's "unable to open
 // database file (14)". When Windows runs RimArcho with low rights, permissions and security
-// software are not it: the box names RimArcho's own folder and says to copy it to drive C.
+// software are not it: the box names RimArcho's own folder and offers to take the mark off its
+// programs, then says how that went (#125). Data of a newer RimArcho: the box says the data is
+// safe and where the newest version is.
 // A refusal anywhere else and every other error keep the plain text.
 func TestRule04UnwritableDataFolderMessage(t *testing.T) {
 	t.Setenv("ARCHO_LANG", "en")
@@ -65,8 +68,29 @@ func TestRule04UnwritableDataFolderMessage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := box(cantOpen)
-	for _, want := range []string{home, "low rights", filepath.Dir(exe), "drive C", "Original error: " + cantOpen.Error()} {
+	oldAsk, oldRepair, oldInfo := askRepair, repairRights, showInfo
+	defer func() { askRepair, repairRights, showInfo = oldAsk, oldRepair, oldInfo }()
+	asked, yes, repaired := "", false, 0
+	var repairErr error
+	askRepair = func(_, te string) bool { asked = te; return yes }
+	repairRights = func(string) error { repaired++; return repairErr }
+	showInfo = func(_, te string) { text = te }
+	if said := box(cantOpen); said != "" || repaired != 0 {
+		t.Errorf("answered No: %q, %d repairs", said, repaired)
+	}
+	yes = true
+	if said := box(cantOpen); !strings.Contains(said, "Start RimArcho again") || repaired != 1 {
+		t.Errorf("repaired: %q, %d repairs", said, repaired)
+	}
+	repairErr = errors.New("cancelled")
+	if said := box(cantOpen); !strings.Contains(said, "could not be removed") || !strings.HasSuffix(said, "cancelled") {
+		t.Errorf("not repaired: %q", said)
+	}
+	if said := box(&store.ErrNewerSchema{Have: 52, Max: 50}); !strings.Contains(said, "are safe") || !strings.Contains(said, "/releases") || !strings.Contains(said, "schema 52") {
+		t.Errorf("newer data: %q", said)
+	}
+	got := asked
+	for _, want := range []string{home, "low rights", filepath.Dir(exe), "permission", "Original error: " + cantOpen.Error()} {
 		if !strings.Contains(got, want) {
 			t.Errorf("low rights: no %q in %q", want, got)
 		}

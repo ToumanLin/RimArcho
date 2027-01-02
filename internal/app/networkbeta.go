@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Earlier terms offered manual installation only. Never upgrade that consent.
@@ -19,6 +20,13 @@ func (a *App) LeavingNetworkBeta() bool {
 	return selfupdate.NetworkBuild(a.SelfVersionNow()) && !a.NetworkBetaChosen()
 }
 
+// stableSchema is store.StableSchema; tests replace it.
+var stableSchema = store.StableSchema
+
+// StableTooOld: the stable release before this test build cannot open the data, which this
+// build has upgraded. Leaving Network Beta then waits for the next stable release (17 §5.1).
+func (a *App) StableTooOld() bool { return store.SchemaVersion > stableSchema }
+
 func (a *App) selfCandidate(r *selfupdate.Release) bool {
 	if r == nil {
 		return false
@@ -31,7 +39,7 @@ func (a *App) selfCandidate(r *selfupdate.Release) bool {
 		if r.Prerelease || selfPrerelease(r.Version) {
 			return false
 		}
-		if r.Version == selfupdate.NetworkBase(cur) && !r.Mirror && r.Via == "" && r.Installable() == nil {
+		if r.Version == selfupdate.NetworkBase(cur) && !a.StableTooOld() && !r.Mirror && r.Via == "" && r.Installable() == nil {
 			return true
 		}
 	}
