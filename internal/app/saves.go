@@ -707,7 +707,7 @@ func (a *App) newSaveMatcher() (*saveMatcher, error) {
 	}
 	for _, p := range plans {
 		m.plans[p.ID] = p
-		vs, err := a.Store.Versions(p.ID)
+		vs, err := a.Store.AllVersions(p.ID)
 		if err != nil {
 			return nil, err
 		}

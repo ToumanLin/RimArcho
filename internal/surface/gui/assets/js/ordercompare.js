@@ -8,7 +8,7 @@ import { api, el, T, Tf, errText, say, keyCaps } from "./state.js";
 import { orderDiff, orderView, legend } from "./listdiff.js";
 import * as pop from "./popups.js";
 
-let ui = null; // { edited, undoSort }: main.js's list edits
+let ui = null; // { edited, undoSort, clearHistory }: main.js's list edits
 export function initOrderCompare(u) { ui = u; }
 
 // showSortChanges opens what the last sort changed.
@@ -64,6 +64,9 @@ export function compareItems(m) {
     items.push({ sep: true }, { head: T("Other lists") }, ...(m.lists || []).map(go));
     if (m.moreLists?.length) items.push(all(Tf("All lists (%d)…", lists.length), T("Compare with a list"), T("Find a list"), lists));
   }
+  // at the end, away from the rest: it cannot be undone (GitHub #123)
+  if (steps.length || versions.length) items.push({ sep: true }, { label: T("Clear history…"), cls: "danger", data: { compare: "clear", envWrite: "clear-history" }, run: () =>
+    pop.confirm(T("Clear history"), [T("Clears this list's steps and older saved versions. They cannot be brought back."), T("The list, its last save and your Mods stay as they are.")], T("Clear history"), () => ui?.clearHistory?.(), "clear-history") });
   return items;
 }
 

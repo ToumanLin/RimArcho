@@ -146,7 +146,7 @@ func (s *Store) DeletePlan(id int64) error {
 		if _, err := tx.Exec(`DELETE FROM look_choice WHERE scope=?`, LookScope(id)); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM meta WHERE key IN (?, ?, ?)`, StageKey(id), MonitorAddedKey(id), ResetKey(id))
+		_, err := tx.Exec(`DELETE FROM meta WHERE key IN (?, ?, ?, ?)`, StageKey(id), MonitorAddedKey(id), ResetKey(id), HistoryKey(id))
 		return err
 	})
 }
