@@ -150,7 +150,7 @@ func (e *Env) WriteSave(file string, s SaveSpec) string {
 	e.WriteFile(p, string(SaveBytes(s)))
 	at := s.ModTime
 	if at.IsZero() {
-		at = e.now.Add(-time.Minute)
+		at = e.Now().Add(-time.Minute)
 	}
 	if err := os.Chtimes(p, at, at); err != nil {
 		e.T.Fatal(err)

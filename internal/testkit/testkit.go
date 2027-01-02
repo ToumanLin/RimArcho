@@ -56,7 +56,7 @@ type Env struct {
 	children atomic.Uint64 // ChildApp calls, for each child's ID stream
 	analyses running       // in-process analyses (AnalyzeRunner), waited for before the temp dir goes
 
-	now        time.Time
+	now        atomic.Pointer[time.Time]
 	subscribed map[string]bool
 	manifests  map[string]int
 	updated    map[string]int64
@@ -82,7 +82,8 @@ func TempDir(t testing.TB) string {
 func New(t testing.TB) *Env {
 	t.Helper()
 	root := TempDir(t)
-	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	e := &Env{T: t, Root: root, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	e.setNow(Start)
 	// A page read the surface started on a session of its own (App.ReadSession) can still be
 	// running when the test ends: a TUI command goes on after the program quits. Wait for
 	// every connection to the fixture's database to close, after every later cleanup and
@@ -117,7 +118,8 @@ func New(t testing.TB) *Env {
 // beside the one that made the fixture or after it. Nothing is written until the caller does.
 func Join(t testing.TB, root string) *Env {
 	t.Helper()
-	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	e := &Env{T: t, Root: root, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	e.setNow(Start)
 	t.Cleanup(e.analyses.wait)
 	e.layout()
 	return e
@@ -209,7 +211,7 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 		return nil, err
 	}
 	a.MemoryProbe = func() machine.Memory { return machine.Memory{} }
-	a.Now = func() time.Time { return e.now }
+	a.Now = e.Now
 	a.Rand = rand.NewChaCha8(seed)
 	a.Loc = time.UTC
 	a.Detect = env.DetectOptions{SteamRoots: []string{e.Steam}, ManualRoots: []string{}, Home: e.Root, GOOS: "windows", SkipRegistry: true}
@@ -301,11 +303,13 @@ var offline = &http.Transport{
 	},
 }
 
-// Advance moves the fake clock.
-func (e *Env) Advance(d time.Duration) { e.now = e.now.Add(d) }
+// Advance moves the fake clock. A launch's work in the background may read it meanwhile.
+func (e *Env) Advance(d time.Duration) { e.setNow(e.Now().Add(d)) }
+
+func (e *Env) setNow(t time.Time) { e.now.Store(&t) }
 
 // Now is the fake clock's current time.
-func (e *Env) Now() time.Time { return e.now }
+func (e *Env) Now() time.Time { return *e.now.Load() }
 
 // Run executes an archo command line.
 func (e *Env) Run(args ...string) (out string, code int) {
@@ -430,7 +434,7 @@ func (e *Env) CopyTree(src, dst string) {
 // stamp gives a mod folder the fake clock's time, so what reads folder times (Mod library's
 // update date, 16 §2.9) is reproducible.
 func (e *Env) stamp(dir string) {
-	os.Chtimes(dir, e.now, e.now)
+	os.Chtimes(dir, e.Now(), e.Now())
 }
 
 // Move renames a file or directory.
