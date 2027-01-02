@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"net/http"
 	"runtime"
@@ -94,6 +95,7 @@ func TestRule17IndependentPreview(t *testing.T) {
 			from, to := "1.3.3", "1.3.4-network.1"
 			if mode == "leave" {
 				from, to = to, from
+				app.SetStableSchema(t, store.SchemaVersion) // 1.3.3 can open the data
 			}
 			a.SelfVersion = from
 			a.SelfVersionOf = func(context.Context, string) (string, error) { return to, nil }

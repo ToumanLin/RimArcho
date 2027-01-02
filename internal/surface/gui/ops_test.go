@@ -95,8 +95,13 @@ func TestFormRoutesRunnable(t *testing.T) {
 	if !strings.Contains(plans, `pop.confirm(T("Delete the list")`) {
 		t.Fatal("delete lost confirmation")
 	}
-	// going to a step or version runs directly, from the comparison (16 §2.5)
-	if compare := read("ordercompare"); strings.Contains(compare, "pop.confirm") || !strings.Contains(compare, "api.UseOrder") {
+	// going to a step or version runs directly, from the comparison (16 §2.5); only clearing the
+	// history, which cannot be undone, asks (#123)
+	compare := read("ordercompare")
+	if strings.Count(compare, "pop.confirm") != 1 || !strings.Contains(compare, `pop.confirm(T("Clear history")`) {
+		t.Fatal("clearing the history, and nothing else in its menu, must ask first")
+	}
+	if !strings.Contains(compare, "api.UseOrder") {
 		t.Fatal("history checkout must run directly with undo")
 	}
 }
