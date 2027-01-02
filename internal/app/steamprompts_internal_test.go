@@ -82,7 +82,16 @@ func TestSteamPromptAnswerGoesWhereThePromptWaits(t *testing.T) {
 				return nil
 			}}
 			stop := a.watchSteamPrompts(proc, false)
-			time.Sleep(150 * time.Millisecond)
+			// A busy runner takes its time to ask and type; then a while for an answer too many.
+			for end := time.Now().Add(time.Minute); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
+				mu.Lock()
+				n := len(typed)
+				mu.Unlock()
+				if asked.Load() > 0 && n >= len(tc.typed) {
+					break
+				}
+			}
+			time.Sleep(100 * time.Millisecond)
 			stop()
 			mu.Lock()
 			defer mu.Unlock()
