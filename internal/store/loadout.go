@@ -262,9 +262,66 @@ func scanVersion(row interface{ Scan(...any) error }) (*Version, error) {
 	return &v, nil
 }
 
-// Versions lists a plan's versions, newest first.
-func (s *Store) Versions(planID int64) ([]*Version, error) {
-	rows, err := s.DB.Query(`SELECT `+versionCols+` FROM loadout_version WHERE plan_id=? ORDER BY n DESC`, planID)
+// HistoryKey is the meta key of the version a plan's history starts at since it was cleared
+// (ClearHistory).
+func HistoryKey(plan int64) string { return fmt.Sprintf("history-from:%d", plan) }
+
+// sinceCleared leaves out the versions from before the history was cleared.
+const sinceCleared = ` AND n >= coalesce((SELECT CAST(value AS INTEGER) FROM meta WHERE key='history-from:'||plan_id), 0)`
+
+// Versions lists a plan's versions, newest first, without those from before its history was
+// cleared.
+func (s *Store) Versions(planID int64) ([]*Version, error) { return s.versions(planID, sinceCleared) }
+
+// AllVersions are also the older ones a cleared history left for what refers to them: the
+// lists of games played, and questions still open.
+func (s *Store) AllVersions(planID int64) ([]*Version, error) { return s.versions(planID, "") }
+
+// ClearHistory empties a plan's undo and redo steps and removes its versions but the newest.
+// An older one that keep names, or that a launch was played with (Mods' last played dates and
+// that game's log read it), stays in the database and is no longer listed.
+func (s *Store) ClearHistory(planID int64, keep []int) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`DELETE FROM workspace_undo WHERE plan_id=?`, planID); err != nil {
+			return err
+		}
+		var newest int
+		if err := tx.QueryRow(`SELECT coalesce(max(n), 0) FROM loadout_version WHERE plan_id=?`, planID).Scan(&newest); err != nil || newest == 0 {
+			return err
+		}
+		q, args := `DELETE FROM loadout_version WHERE plan_id=?1 AND n NOT IN (SELECT version_n FROM launch WHERE plan_id=?1) AND n NOT IN (?2`, []any{planID, newest}
+		for _, n := range keep {
+			q, args = q+`,?`, append(args, n)
+		}
+		if _, err := tx.Exec(q+`)`, args...); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`INSERT INTO meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, HistoryKey(planID), fmt.Sprint(newest))
+		return err
+	})
+}
+
+// WrittenVersions are the versions of a plan that a game's ModsConfig.xml was last written
+// with.
+func (s *Store) WrittenVersions(planID int64) ([]int, error) {
+	rows, err := s.DB.Query(`SELECT writer_version FROM modsconfig_state WHERE writer_plan=?`, planID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int
+	for rows.Next() {
+		var n int
+		if err := rows.Scan(&n); err != nil {
+			return nil, err
+		}
+		out = append(out, n)
+	}
+	return out, rows.Err()
+}
+
+func (s *Store) versions(planID int64, where string) ([]*Version, error) {
+	rows, err := s.DB.Query(`SELECT `+versionCols+` FROM loadout_version WHERE plan_id=?`+where+` ORDER BY n DESC`, planID)
 	if err != nil {
 		return nil, err
 	}
@@ -298,10 +355,10 @@ func (s *Store) LatestVersion(planID int64) (*Version, error) {
 	return v, err
 }
 
-// VersionCount is the number of versions of a plan.
+// VersionCount is the number of versions Versions lists.
 func (s *Store) VersionCount(planID int64) int {
 	var n int
-	s.DB.QueryRow(`SELECT count(*) FROM loadout_version WHERE plan_id=?`, planID).Scan(&n)
+	s.DB.QueryRow(`SELECT count(*) FROM loadout_version WHERE plan_id=?`+sinceCleared, planID).Scan(&n)
 	return n
 }
 

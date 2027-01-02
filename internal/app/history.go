@@ -62,6 +62,51 @@ func (a *App) History() (*History, error) {
 	return h, nil
 }
 
+// ClearHistory clears the open list's history (GitHub #123): its undo and redo steps and its
+// saved versions but the newest, which says what is unsaved. The list, its staging and the
+// game's files stay as they are. It returns how many steps and versions are no longer listed;
+// dry only counts them. It cannot be undone.
+func (a *App) ClearHistory(dry bool) (steps, versions int, err error) {
+	unlock, err := a.lockLaunch()
+	if err != nil {
+		return 0, 0, err
+	}
+	defer unlock()
+	st, err := a.Loadout()
+	if err != nil {
+		return 0, 0, err
+	}
+	p := st.Plan.ID
+	steps = a.Store.StepCount(p, "undo") + a.Store.StepCount(p, "redo")
+	versions = max(a.Store.VersionCount(p)-1, 0)
+	if dry || steps+versions == 0 {
+		return steps, versions, nil
+	}
+	// what still refers to an older version: where the list came from, an outside change not
+	// answered yet, and the list ModsConfig.xml was last written with
+	keep := []int{st.WS.OriginVersion, st.WS.Conflict}
+	rs, err := a.resetRecords(p)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, r := range rs {
+		keep = append(keep, r.Version, r.Base, r.Conflict)
+	}
+	var from, to int
+	if _, err := fmt.Sscanf(a.Store.Meta(droppedKey(p)), "%d %d", &from, &to); err == nil {
+		keep = append(keep, from, to)
+	}
+	written, err := a.Store.WrittenVersions(p)
+	if err != nil {
+		return 0, 0, err
+	}
+	if err := a.Store.ClearHistory(p, append(keep, written...)); err != nil {
+		return 0, 0, err
+	}
+	delete(a.histSteps, p)
+	return steps, versions, nil
+}
+
 // historySteps are the steps History keeps for a plan, with what they were worked out from.
 type historySteps struct {
 	key        string

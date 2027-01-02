@@ -14,6 +14,25 @@ import (
 func init() {
 	register(&Command{Name: "history", Summary: "the workspace's edits (undo/redo) and the saved versions", MaxArgs: 0, Run: readsStored(historyCmd),
 		Flags: []Flag{{Name: "all", Help: "every version (default: the newest 10)"}}})
+	register(&Command{Name: "history clear", Summary: "clear the open list's undo and redo steps and its saved versions but the newest; the list stays, and this cannot be undone", MaxArgs: 0, Run: historyClear,
+		Flags: []Flag{{Name: "dry-run", Help: "show what would be cleared"}}})
+}
+
+func historyClear(c *Ctx, a *Args) (*render.Doc, error) {
+	dry := a.Bool("dry-run")
+	steps, versions, err := c.App.ClearHistory(dry)
+	if err != nil {
+		return nil, err
+	}
+	what := fmt.Sprintf("%s and %s", render.Plural(steps, "step"), render.Plural(versions, "version"))
+	title := "history cleared: " + what
+	if steps+versions == 0 {
+		title = "nothing to clear: no steps and no older versions"
+	} else if dry {
+		title = "dry run, nothing changed: would clear " + what
+	}
+	d, _ := render.New(title)
+	return d, nil
 }
 
 func historyCmd(c *Ctx, a *Args) (*render.Doc, error) {

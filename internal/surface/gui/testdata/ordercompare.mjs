@@ -20,6 +20,7 @@ async function setup(over = {}) {
     open: (kind, title, build) => { const node = el("div", "pop"); shown.node = node; shown.kind = kind; build(node, {}); },
     close: () => { shown.closed++; },
     menu: (x, y, items, keys, opts) => menus.push({ items, opts, keys }),
+    confirm: (title, lines, label, go) => { shown.asked = { title, lines, label, go }; },
     pickFrom: (title, find, opts, pick) => { shown.picker = { title, find, opts, pick }; },
   };
   const m = await loadModules("./ordercompare.js", {
@@ -29,7 +30,7 @@ async function setup(over = {}) {
   });
   let undone = 0;
   const edits = [], editArgs = [];
-  m.initOrderCompare({ edited: (call, ...args) => { edits.push(call); editArgs.push(args); return call(); }, undoSort: () => undone++ });
+  m.initOrderCompare({ edited: (call, ...args) => { edits.push(call); editArgs.push(args); return call(); }, undoSort: () => undone++, clearHistory: () => shown.cleared = true });
   return { m, calls, said, menus, shown, edits, editArgs, undone: () => undone };
 }
 
@@ -72,12 +73,28 @@ test("History and compare: the saved versions, then other lists", async () => {
   await t.m.compareMenu(opener);
   const items = t.menus[0].items;
   const words = (is) => is.map((i) => i.sep ? "—" : i.head ? "#" + i.head : i.label).join(" | ");
-  assert.equal(words(items), "#History and compare | — | #Saved versions | Saved · v3 | v2  12-10 12:00  Saved | — | #Other lists | other");
+  assert.equal(words(items), "#History and compare | — | #Saved versions | Saved · v3 | v2  12-10 12:00  Saved | — | #Other lists | other | — | Clear history…");
   const none = await setup({ menu: { lists: [], versions: [] } });
   await none.m.compareMenu(opener);
   assert.ok(items[0].note.includes("changes nothing"), "the menu says what comparing does");
   assert.equal(none.menus[0].items.length, 4);
   assert.equal(none.menus[0].items[3].disabled, true);
+});
+
+// GitHub #123: the menu's last item clears the list's history, only after a yes.
+test("Clear history… asks first, and is not there when there is nothing to clear", async () => {
+  const t = await setup();
+  await t.m.compareMenu(new Element("button"));
+  const last = t.menus[0].items.at(-1);
+  assert.equal(last.cls, "danger");
+  last.run();
+  assert.equal(t.shown.cleared, undefined, "not before the answer");
+  assert.ok(t.shown.asked.lines[0].includes("cannot be brought back"));
+  t.shown.asked.go();
+  assert.equal(t.shown.cleared, true);
+  const only = await setup({ menu: { saved: { kind: "saved", ref: 1, label: "Saved · v1" }, lists: [], versions: [] } });
+  await only.m.compareMenu(new Element("button"));
+  assert.ok(!only.menus[0].items.some((i) => i.label === "Clear history…"));
 });
 
 // Many lists and a long history: the menu shows the first few of each group, then one
@@ -92,7 +109,7 @@ test("Compare… with many lists and a long history: All lists… and All older 
   await t.m.compareMenu(new Element("button"));
   const items = t.menus[0].items;
   const labels = items.filter((i) => i.label).map((i) => i.label);
-  assert.equal(labels.length, 1 + 8 + 1 + 10 + 1);
+  assert.equal(labels.length, 1 + 8 + 1 + 10 + 1 + 1); // and Clear history…
   const allLists = items.find((i) => i.label === "All lists (20)…");
   const allVersions = items.find((i) => i.label === "All older versions (39)…");
   assert.ok(allLists && allVersions);

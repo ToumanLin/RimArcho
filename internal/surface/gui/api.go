@@ -2286,6 +2286,22 @@ func (s *API) CompareChoices() (*view.CompareMenu, error) {
 	return view.CompareChoices(r)
 }
 
+// ClearHistory clears the open list's steps and older saved versions (GitHub #123).
+func (s *API) ClearHistory() (string, error) {
+	release, err := s.lockEdit()
+	if err != nil {
+		return "", err
+	}
+	defer release()
+	_, _, err = s.a.ClearHistory(false)
+	s.board = nil
+	if err != nil {
+		return "", errors.New(view.Humanize(s.boardState(), err.Error()))
+	}
+	s.sortSnap = nil
+	return view.T("History cleared"), nil
+}
+
 // CompareOrder sets the list kind and ref name beside the open list. Read-only.
 func (s *API) CompareOrder(kind string, ref int64) (*view.OrderCompare, error) {
 	r, err := s.detachedReader()

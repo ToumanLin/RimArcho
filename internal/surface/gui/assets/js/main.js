@@ -815,6 +815,15 @@ function viewChanged(gkey, k = 0) {
 // ctrl+r (localUndo.step), whose local draws the lists Go goes back to when they are known;
 // else they are drawn once an answer tells them (localundo.js).
 let editChain = Promise.resolve(), editsPending = 0, reloadWanted = false, editEpoch = 0;
+// clearHistory: the open list's steps and older versions go (GitHub #123), after the edits on
+// their way. The lists on screen stay; u has nothing left to draw.
+async function clearHistory() {
+  await editChain;
+  try { say("ok", await api.ClearHistory()); } catch (e) { return say("fail", errText(e)); }
+  localUndo.forget();
+  await reload();
+}
+
 async function edited(call, undoable = true, ids = null, local = null, answered = null, step = null) {
   const before = motion.snapshot();
   const undo = step ? null : localUndo.edit();
@@ -2031,7 +2040,7 @@ async function start() {
   problems.initProblems(ui);
   initSortSteps(ui);
   // View changes' Undo takes back only the sort (Go refuses once the list changed since)
-  initOrderCompare({ edited, undoSort: () => edited(() => api.UndoSort(), false) });
+  initOrderCompare({ edited, undoSort: () => edited(() => api.UndoSort(), false), clearHistory });
   shell.initShell(ui);
   homePage.initHome(ui);
   fullPage.initFull(ui);

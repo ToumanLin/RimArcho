@@ -30,6 +30,9 @@ const onScreen = () => S.cols.map((c) => ({ items: c.items, gl: c.gl, shown: new
 const push = (stack, list) => { stack.push(list); if (stack.length > LIMIT) stack.shift(); };
 function drop() { past = []; future = []; }
 
+// forget: the steps are gone from Go too (Clear history), so u has nothing to draw.
+export function forget() { drop(); depth = { undo: 0, redo: 0 }; }
+
 // build is a list's three columns to draw; null when it cannot be told here.
 function build(list) {
   if (!list || list.rows) return list && list.rows;

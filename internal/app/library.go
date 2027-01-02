@@ -1053,7 +1053,7 @@ func (a *App) libPlayed(st *LoadoutState) (map[string]time.Time, error) {
 			} else if r.PlanID != 0 {
 				vs, ok := versions[r.PlanID]
 				if !ok {
-					if vs, err = a.Store.Versions(r.PlanID); err != nil {
+					if vs, err = a.Store.AllVersions(r.PlanID); err != nil {
 						return nil, err
 					}
 					versions[r.PlanID] = vs
