@@ -105,6 +105,25 @@ test("detail identifiers copy only from their trailing icon, like addresses", as
   assert.equal(alias.querySelector(".address-copy"), null);
 });
 
+// Player request, 2027-01-02: a click on a Mod's folder or Workshop ID opens it, as the
+// field's button does; an address with nothing to open stays text, and the icon only copies.
+test("a click on a field's address opens its folder or web page", async () => {
+  const h = await setup();
+  let opened = 0;
+  const row = (f, acts) => h.fieldList([f], acts).querySelector(".address-text");
+  const press = (n, type, key = "") => n["on" + type](event(key, { type, preventDefault() {}, stopPropagation() {} }));
+  const folder = { kind: "path", label: "Folder", value: "D:/mods/Alpha", act: "folder", actLabel: "Open folder" };
+  const text = row(folder, { bare: true, folder: () => opened++ });
+  assert.equal(text.attributes.role, "button");
+  assert.equal(text.title, "D:/mods/Alpha\nOpen folder");
+  press(text, "click"); press(text, "keydown", "Enter");
+  assert.equal(opened, 2);
+  assert.equal(row({ kind: "workshop", label: "Workshop", value: "1", act: "url", actLabel: "Web page", url: "https://example.invalid/1", actions: [{ act: "steam", label: "Steam page" }] }, { bare: true }).title, "1\nWeb page");
+  assert.equal(row(folder, { bare: true }).attributes.role, undefined, "no way to open it here");
+  assert.equal(row({ kind: "package", label: "ID", value: "a.b" }, { bare: true }).attributes.role, undefined);
+  assert.deepEqual(h.copied, []);
+});
+
 test("decorating an existing address twice leaves one copy button and retains its display label", async () => {
   const h = await setup();
   const node = h.copyablePath(h.el("span", "", "Defs/file.xml"), "D:/mods/Alpha/Defs/file.xml");

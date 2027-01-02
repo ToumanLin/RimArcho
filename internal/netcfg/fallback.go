@@ -2,6 +2,7 @@ package netcfg
 
 import (
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -231,6 +232,7 @@ func (t *transport) routed(r *http.Request, host string) (*http.Response, error)
 	start := time.Now()
 	var tried []string
 	var last error
+	untrusted := false
 	for i, rt := range routes {
 		final := i == len(routes)-1
 		limit, ok := attemptLimit(r, rt, i, final, last, start)
@@ -275,11 +277,14 @@ func (t *transport) routed(r *http.Request, host string) (*http.Response, error)
 		}
 		tried = append(tried, rt.String())
 		last = err
+		if rt.kind != viaMirror && untrustedCertificate(err) {
+			untrusted = true
+		}
 	}
 	if r.Context().Err() != nil {
 		return nil, last
 	}
-	be := &blockedError{err: last, github: GitHubHost(host), steam: SteamHost(host), fallbackOff: settings.Fallback == "off"}
+	be := &blockedError{err: last, github: GitHubHost(host), steam: SteamHost(host), fallbackOff: settings.Fallback == "off", untrusted: untrusted}
 	if len(tried) > 1 {
 		be.tried = tried
 	} else if len(tried) == 1 && strings.HasPrefix(tried[0], "proxy ") {
@@ -625,6 +630,22 @@ func forgetLocal() {
 // the English advice with their own text (view.Humanize).
 const SteamHint = "if you use a game accelerator (UU, Xiaoheihe, Watt Toolkit), turn on its Steam Community acceleration"
 
+// UntrustedHint starts the advice when the site's certificate is not trusted.
+const UntrustedHint = "an accelerator or proxy on this computer answers for this site with its own certificate: install that certificate in the system's trusted root certificates, or turn the program off for this site"
+
+func untrustedCertificate(err error) bool {
+	_, ok := errors.AsType[x509.UnknownAuthorityError](err)
+	return ok
+}
+
+// GitHubUntrusted reports whether err is a GitHub host that answered with a certificate this
+// computer does not trust. RimArcho reads the system's root certificates, so a program's own
+// one counts as soon as it is installed there (17 §2.2).
+func GitHubUntrusted(err error) bool {
+	var be *blockedError
+	return errors.As(err, &be) && be.github && be.untrusted
+}
+
 // blockedError adds what was tried and what the player can do when a site cannot be reached.
 type blockedError struct {
 	err    error
@@ -634,6 +655,9 @@ type blockedError struct {
 	tried  []string // the routes tried, when more than one
 	// fallbackOff: network.fallback is off, so GitHub was tried without its mirrors.
 	fallbackOff bool
+	// untrusted: the site itself, not a mirror, answered with a certificate this computer does
+	// not trust (an accelerator that handles the site, its own certificate not installed).
+	untrusted bool
 }
 
 func (e *blockedError) Error() string { return fmt.Sprintf("%v (%s)", e.err, e.advice()) }
@@ -652,6 +676,9 @@ func (e *blockedError) advice() string {
 		if e.fallbackOff {
 			hint = "fallback network is off: turn it on to try GitHub mirrors (archo config set network.fallback on); or " + hint
 		}
+	}
+	if e.untrusted {
+		hint = UntrustedHint + "; or " + hint
 	}
 	if len(e.tried) > 0 {
 		hint = "tried " + strings.Join(e.tried, ", ") + "; " + hint

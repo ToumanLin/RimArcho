@@ -877,6 +877,7 @@
   "Turn on": "開啟",
   "Turn on RimArcho Steam Connector (RSC)?": "開啟 RimArcho Steam Connector（RSC）？",
   "This turns on Improve network stability. SteamCMD stays the backup. Settings › Privacy turns it off.": "這會開啟「改善網路連線」。SteamCMD 仍作備用。可隨時在「設定 › 隱私」中關閉。",
+  "community data not updated: this computer does not trust the certificate GitHub answered with. An accelerator or proxy program handles GitHub: install its certificate in the system's trusted root certificates, or turn it off for GitHub; the stored files are unchanged": "社群資料未更新：這台電腦不信任 GitHub 連線所用的憑證。有加速或代理工具接管了 GitHub：請把該工具的憑證安裝到系統的「受信任的根憑證授權單位」，或在工具中關閉 GitHub 加速；原有檔案沒有變更",
   "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged": "社群資料未更新：無法連線 GitHub。開啟網路備用線路（設定 › 帳號與網路）以嘗試 GitHub 鏡像；原有檔案沒有變更",
   "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged": "社群資料未更新：下載停住不動了；請檢查網路後重試。原有檔案沒有變更",
   "the download stood still; check the connection and try again": "下載停住不動了；請檢查網路後重試",

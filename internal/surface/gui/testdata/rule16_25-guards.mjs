@@ -642,7 +642,9 @@ test("rule16_25: the enabled line in the editor, and dragging a tag group's head
   const ui = {
     click(k, i, e) { calls.push(i); const h = g.headOf(c, c.view[i]); if (h && !e.shiftKey && !e.ctrlKey) g.setGroupOpen(h.key, !h.open); },
     moveGroup: (m) => moved.push([m.tag, m.target, m.after]),
+    palette: (o) => shown.push([o.kind, o.id]),
   };
+  const shown = [];
   lists.wireLists(ui);
   lists.renderRows(0);
   const tailsOf = () => boxes[0].querySelectorAll(".enabled-tail");
@@ -654,6 +656,12 @@ test("rule16_25: the enabled line in the editor, and dragging a tag group's head
   assert.deepEqual(calls, [], "a press on the line selects nothing");
   first.dispatchEvent({ type: "click", target: first.querySelector(".et-line") });
   assert.deepEqual(tailsOf()[0].querySelectorAll(".et-row").map((r) => r.textContent), ["Y"], "a click shows the names");
+  // a click on a name, or Enter on it, goes to the Mod's row in Enabled (player request, 2027-01-02)
+  const name = tailsOf()[0].querySelector(".et-row");
+  name.dispatchEvent({ type: "click", target: name });
+  name.dispatchEvent({ type: "keydown", key: "Enter", target: name, preventDefault() {}, stopPropagation() {} });
+  assert.deepEqual(shown, [[1, "y"], [1, "y"]]);
+  assert.deepEqual(calls, [], "it is no selection in Disabled");
 
   const header = (i) => boxes[0].querySelectorAll(".row").find((r) => String(r.dataset.i) === String(i));
   const press = (i, y0, y1) => {

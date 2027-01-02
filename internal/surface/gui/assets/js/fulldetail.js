@@ -261,7 +261,7 @@ function draw(loading, selection = null) {
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
     const fsHead = el("div", "fd-h", T("Information"));
-    fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates, copyFacts(c)), { bare: true }));
+    fs.append(fsHead, fieldList(fullFields(F.d, copies(), c, F.localUpdates, copyFacts(c)), { bare: true, folder: () => runOp("folder") }));
     side.append(fs);
     area(fs, fsHead, null, "");
   }

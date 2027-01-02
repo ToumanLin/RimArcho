@@ -118,6 +118,7 @@ func (a *App) UpdateData(keys []string, dryRun bool) ([]*DataUpdate, error) {
 const (
 	DataDownloadFailed = "community data not updated: a download failed or was invalid; the stored files are unchanged"
 	DataFallbackOff    = "community data not updated: GitHub could not be reached. Turn on fallback network (Settings › Accounts and network) to try GitHub mirrors; the stored files are unchanged"
+	DataUntrusted      = "community data not updated: this computer does not trust the certificate GitHub answered with. An accelerator or proxy program handles GitHub: install its certificate in the system's trusted root certificates, or turn it off for GitHub; the stored files are unchanged"
 	DataStalled        = "community data not updated: a download stood still; check the connection and try again. The stored files are unchanged"
 	DataReplaceFailed  = "community data not updated: another program is using a stored file, or the folder cannot be written; the stored files are unchanged"
 )
@@ -182,6 +183,8 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 			_, unreachable := errors.AsType[*unreachableError](err)
 			stop = unreachable
 			switch {
+			case netcfg.GitHubUntrusted(err):
+				why = DataUntrusted
 			case netcfg.GitHubFallbackOff(err) || a.githubDataWait(err):
 				why = DataFallbackOff
 			case errors.Is(err, netcfg.ErrStalled):

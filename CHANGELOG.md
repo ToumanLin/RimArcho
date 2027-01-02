@@ -31,6 +31,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Fixed: loading an earlier version of a list could put a Mod into the group of another Mod, and take that one out of it.
 - When ModsConfig.xml names two installed copies of a Mod (one in Mods/, one from the Workshop), the list now keeps only the one the game loads, the copy in Mods/. The same goes for imported lists and lists from saves.
 - Fixed: with two folders of the same Mod in Mods/, RimArcho could show a different one than the game loads, when their names differ in upper and lower case or start with `_`.
+- In the list editor's tag groups, a click on a Mod under "N already enabled" goes to that Mod in Enabled (player request).
+- In a Mod's details, a click on its folder opens the folder and a click on its Workshop ID opens the Workshop page. The copy icon after each still copies it (player request).
+- When an accelerator or proxy program on your computer handles GitHub and Windows does not trust its certificate, a failed update of the community data now says so and how to fix it. Before, it said that GitHub could not be reached (player report).
 - Undo in the window and in the terminal now says so when it takes back a change another RimArcho made, such as `archo` in a terminal or an AI client.
 - Fixed: after signing in to LoversLab, Settings could still say you were not logged in, however often you tried. RimArcho now takes the sign-in from the login window itself. Before, its own request afterwards had to get through too, and a slow connection or a browser check on the site made it look like a failed login.
 - Fixed: when a second performance analysis failed, the page went back to the earlier results without a word. It now says why above them. If Archo Monitor did not run in the new analysis, the earlier figures are no longer shown as the new result.
