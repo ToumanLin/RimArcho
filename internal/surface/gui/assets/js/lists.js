@@ -609,7 +609,7 @@ export function renderRows(k) {
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : (it.copyCount > 1 || org) && it.copyLabel ? "  " + it.copyLabel : "") + (relText ? "\n" + relText : "") + (original ? "\n" + original : "");
     if (k === 0) table?.tableRow(d, it);
   }
-  if (k === 0) tailRows(c, layout, first, last, box);
+  if (k === 0) tailRows(c, layout, first, last, box, listUI);
   if (wide) table.askCells(c.view.slice(Math.max(0, first - 40), last + 40).map((i) => c.items[i]));
   fillThumbs(box);
   const active = pool.get(c.cursor);
@@ -684,8 +684,9 @@ function headRow(k, c, i, g, layout, pool, box) {
 
 // tailRows draws the enabled lines of the groups in view (16 §2.5): "N already enabled"
 // under a group's last row; a click lists those Mods' names below it, muted, and hides them
-// again. They are not rows: no cursor, selection, drag or menu reaches them.
-function tailRows(c, layout, first, last, box) {
+// again. They are not rows: no cursor, selection, drag or menu reaches them. A click on a name
+// goes to that Mod's row in Enabled (player request, 2027-01-02), from the keyboard too.
+function tailRows(c, layout, first, last, box, ui) {
   const want = new Map();
   for (const [i, t] of tails(c)) {
     if (i < first - 1 || i >= last) continue;
@@ -694,7 +695,7 @@ function tailRows(c, layout, first, last, box) {
   }
   for (const [gk, d] of tailPool) if (!want.has(gk)) { d.remove(); tailPool.delete(gk); }
   for (const [gk, [top, t]] of want) {
-    const sig = [lang(), t.mods.length, t.open, top, !!t.g.up, t.open ? t.mods.map((m) => m.name).join("\n") : ""].join("|");
+    const sig = [lang(), t.mods.length, t.open, top, !!t.g.up, t.open ? t.mods.map((m) => m.id + " " + m.name).join("\n") : ""].join("|");
     let d = tailPool.get(gk);
     if (d && d.dataset.sig === sig) continue;
     if (!d) {
@@ -725,6 +726,16 @@ function tailRows(c, layout, first, last, box) {
       r.style.height = ROW_H + "px";
       r.append(el("span", "t", m.name));
       r.title = m.name;
+      if (m.id) {
+        r.setAttribute("role", "button");
+        r.tabIndex = 0;
+        r.addEventListener("click", () => ui?.palette({ kind: 1, id: m.id }));
+        r.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault(); e.stopPropagation();
+          if (!e.repeat) ui?.palette({ kind: 1, id: m.id });
+        });
+      }
       d.append(r);
     }
   }
@@ -801,7 +812,10 @@ export function pageDelta(k,direction) {
 
 // ---- wiring: scrolling, clicks, drags ----
 
+let listUI = null; // the page's handlers, for what renderRows draws with its own
+
 export function wireLists(ui) {
+  listUI = ui;
   // the folds open and close from their bars; dropping on a folded Staging's bar still stages
   $('.area[data-area="2"] .head').addEventListener("click", (e) => {
     if (e.target.closest("button")) return;

@@ -1433,9 +1433,12 @@ async function paletteChoice(o) {
     let v = at();
     if (v < 0 && k < 2) { S.bar.clear(); await barChanged(); show(); v = at(); }
     if (v < 0) { c.query = ""; $(`.area[data-area="${k}"] .search input`).value = ""; await refilter(k, id); v = at(); }
-    focusArea(k);
+    // a row out of sight comes to the middle of its column, one in sight stays where it is
+    const box = $(`.area[data-area="${k}"] .rows`), top = box?.scrollTop;
+    focusArea(k, false);
     c.cursor = v;
     ensureVisible(k);
+    if (box && box.scrollTop !== top) scrollBack(k, 0, true);
     renderLists();
     renderWhere();
     detailFollow();

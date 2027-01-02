@@ -49,22 +49,30 @@ export function copyButton(text) {
 export function editablePath(node, choose, file = false) {
   const paths = node.classList.contains("path-copy") ? [node] : node.querySelectorAll(".path-copy");
   for (const path of paths) {
-    const text = path.querySelector(".address-text");
-    if (!text) continue;
-    text.classList.add("address-pick");
-    text.tabIndex = 0; text.setAttribute("role", "button");
-    text.title = path.dataset.path + "\n" + T(file ? "Click to choose a file" : "Click to choose a folder");
-    text.setAttribute("aria-label", text.title);
-    text.onclick = e => {
-      e.preventDefault(); e.stopPropagation();
-      const selection = globalThis.getSelection?.();
-      if (!selection || selection.isCollapsed || !text.contains(selection.anchorNode)) choose();
-    };
-    text.onkeydown = e => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      e.preventDefault(); e.stopPropagation(); if (!e.repeat) choose();
-    };
+    openableAddress(path, choose, T(file ? "Click to choose a file" : "Click to choose a folder"));
   }
+  return node;
+}
+
+// openableAddress: a click on the text runs run (what the field's button does, label), selected
+// text stays selected; the copy icon remains independent. Player request, 2027-01-02: the
+// button is a small icon away from the address it opens.
+export function openableAddress(node, run, label) {
+  const text = node.querySelector(".address-text");
+  if (!text) return node;
+  text.classList.add("address-pick");
+  text.tabIndex = 0; text.setAttribute("role", "button");
+  text.title = node.dataset.path + "\n" + label;
+  text.setAttribute("aria-label", text.title);
+  text.onclick = e => {
+    e.preventDefault(); e.stopPropagation();
+    const selection = globalThis.getSelection?.();
+    if (!selection || selection.isCollapsed || !text.contains(selection.anchorNode)) run();
+  };
+  text.onkeydown = e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault(); e.stopPropagation(); if (!e.repeat) run();
+  };
   return node;
 }
 
@@ -191,7 +199,12 @@ export function fieldList(fields, acts = {}) {
       for (const s of f.auto || []) v.append(autoChip(s, f.target));
     } else {
       const t = el("span", "", f.value || "—");
-      if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
+      if (f.value && copyable.has(f.kind)) {
+        copyablePath(t, f.value);
+        // the field's first page or folder: the Workshop's web page before the Steam client's
+        const open = fieldActions(f).find((a) => a.act === "url" || a.act === "folder" && acts.folder);
+        if (open) openableAddress(t, () => runFieldAction(open, f, acts), open.label);
+      }
       v.append(t);
       if (f.tracking) v.append(el("span", "field-tracking", f.tracking));
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
